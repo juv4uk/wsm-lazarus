@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -20,6 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "wasi-check-imports.py"
 PROFILE = ROOT / "wasi" / "wasi-profile.snapshot.json"
+ENTRY = ROOT / "scripts" / "wasi-conformance.sh"
+# Абсолютний шлях до bash: частина тестів підміняє PATH цілком, щоб прибрати
+# рушій WASI, і тоді `bash` за іменем уже не знайти.
+BASH = shutil.which("bash") or "/bin/bash"
 
 
 def uleb(value: int) -> bytes:
@@ -244,6 +250,278 @@ class CommandLineTests(unittest.TestCase):
             capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 2)
+
+
+class ConformanceEntryPointTests(unittest.TestCase):
+    """The entry point is the whole adoption surface, so its exit codes are a contract.
+
+    Every case runs the script the way a consumer would: the files copied into an
+    otherwise empty directory, invoked from that directory. The failure this class
+    guards against is "it only works inside this repository".
+    """
+
+    def setUp(self) -> None:
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        shutil.copy2(SCRIPT, self.dir / "wasi-check-imports.py")
+        shutil.copy2(PROFILE, self.dir / "wasi-profile.snapshot.json")
+        shutil.copy2(ENTRY, self.dir / "wasi-conformance.sh")
+
+    # --- helpers ----------------------------------------------------------
+    def write_module(self, data: bytes, name: str = "module.wasm") -> Path:
+        path = self.dir / name
+        path.write_bytes(data)
+        return path
+
+    def run_entry(self, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
+        environment = dict(os.environ)
+        if env:
+            environment.update(env)
+        return subprocess.run(
+            [BASH, str(self.dir / "wasi-conformance.sh"), *args],
+            cwd=str(self.dir), capture_output=True, text=True, env=environment,
+        )
+
+    def summary(self, result: subprocess.CompletedProcess) -> str:
+        lines = [
+            line for line in result.stdout.splitlines()
+            if line.startswith("WASI-CONFORMANCE|")
+        ]
+        self.assertEqual(len(lines), 1, result.stdout + result.stderr)
+        return lines[0]
+
+    def profile_line(self, result: subprocess.CompletedProcess) -> str:
+        lines = [
+            line for line in result.stdout.splitlines()
+            if line.startswith("WASI-PROFILE|")
+        ]
+        self.assertEqual(len(lines), 1, result.stdout + result.stderr)
+        return lines[0]
+
+    def write_profile(self, **changes: object) -> None:
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        profile.update(changes)
+        (self.dir / "wasi-profile.snapshot.json").write_text(
+            json.dumps(profile, ensure_ascii=False), encoding="utf-8"
+        )
+
+    def fake_runtime(self, body: str) -> dict:
+        """Put a stand-in `wasmtime` first on PATH so the run path is deterministic."""
+        bindir = self.dir / "bin"
+        bindir.mkdir(exist_ok=True)
+        script = bindir / "wasmtime"
+        script.write_text("#!/usr/bin/env bash\n" + body + "\n", encoding="utf-8")
+        script.chmod(0o755)
+        return {"PATH": str(bindir) + os.pathsep + os.environ.get("PATH", "")}
+
+    def minimal_path(self) -> dict:
+        """A PATH with the tools the entry point needs and no WASI runtime at all."""
+        bindir = self.dir / "minbin"
+        bindir.mkdir(exist_ok=True)
+        for tool in ("python3", "grep", "head", "mktemp", "dirname", "rm"):
+            found = shutil.which(tool)
+            self.assertIsNotNone(found, f"потрібен {tool} для цього тесту")
+            link = bindir / tool
+            if not link.exists():
+                link.symlink_to(found)
+        return {"PATH": str(bindir)}
+
+    def fields(self, line: str) -> dict:
+        parts = line.split("|")
+        result: dict[str, str] = {}
+        for part in parts[2:]:
+            key, _, value = part.partition("=")
+            result[key] = value
+        return result
+
+    # --- exit codes -------------------------------------------------------
+    def test_a_conforming_module_exits_zero(self) -> None:
+        self.write_module(module([("wasi_snapshot_preview1", "fd_write")]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fields = self.fields(self.summary(result))
+        self.assertEqual(fields["tier"], "witness")
+        self.assertEqual(fields["run"], "skipped")
+        self.assertEqual(fields["imports"], "1")
+
+    def test_a_refused_module_exits_one_and_names_the_import(self) -> None:
+        self.write_module(module([("wasi_snapshot_preview1", "path_open")]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 1)
+        summary = self.summary(result)
+        self.assertIn("WASI-CONFORMANCE|refused", summary)
+        self.assertIn("path_open", summary)
+        self.assertIn("path_open", result.stderr)
+
+    def test_a_non_module_exits_two_with_a_reason(self) -> None:
+        (self.dir / "notes.txt").write_text("#!/bin/sh\n", encoding="utf-8")
+        result = self.run_entry("notes.txt", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("reason=not-a-core-module", self.summary(result))
+
+    def test_a_missing_module_exits_two(self) -> None:
+        result = self.run_entry("absent.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("reason=missing", self.summary(result))
+
+    def test_a_missing_profile_exits_four(self) -> None:
+        self.write_module(module([]))
+        result = self.run_entry(
+            "module.wasm", "--tier", "witness", "--profile", "absent.json", "--no-run"
+        )
+        self.assertEqual(result.returncode, 4)
+        self.assertIn("WASI-CONFORMANCE|profile-missing", self.summary(result))
+
+    def test_a_truncated_profile_exits_four_not_one(self) -> None:
+        """A broken snapshot must not read as a refusal of the module."""
+        (self.dir / "wasi-profile.snapshot.json").write_text(
+            '{"ratified": false, "tiers": {', encoding="utf-8"
+        )
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertIn("reason=unparseable", self.summary(result))
+
+    def test_an_unknown_tier_is_a_setup_error_not_a_refusal(self) -> None:
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "no-such-tier", "--no-run")
+        self.assertEqual(result.returncode, 64, result.stderr)
+        self.assertIn("reason=unknown-tier", self.summary(result))
+
+    def test_a_missing_expected_line_skips_execution_visibly(self) -> None:
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fields = self.fields(self.summary(result))
+        self.assertEqual(fields["run"], "skipped")
+        self.assertIn(fields["reason"], {"disabled", "no-runtime", "no-expected-line"})
+
+    def test_without_any_runtime_the_skip_is_named(self) -> None:
+        self.write_module(module([]))
+        result = self.run_entry(
+            "module.wasm", "--tier", "witness", "--expected", "x", env=self.minimal_path()
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fields = self.fields(self.summary(result))
+        self.assertEqual(fields["run"], "skipped")
+        self.assertEqual(fields["reason"], "no-runtime")
+
+    def test_a_matching_runtime_output_exits_zero(self) -> None:
+        self.write_module(module([]))
+        result = self.run_entry(
+            "module.wasm", "--tier", "witness", "--expected", "WASI-WITNESS|ok",
+            env=self.fake_runtime('echo "WASI-WITNESS|ok"'),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fields = self.fields(self.summary(result))
+        self.assertEqual(fields["run"], "ok")
+        self.assertEqual(fields["runtime"], "wasmtime")
+
+    def test_a_mismatched_runtime_output_exits_three(self) -> None:
+        """Conforming but not executing as promised is its own verdict, not a refusal."""
+        self.write_module(module([]))
+        result = self.run_entry(
+            "module.wasm", "--tier", "witness", "--expected", "WASI-WITNESS|ok",
+            env=self.fake_runtime('echo "щось інше"'),
+        )
+        self.assertEqual(result.returncode, 3, result.stderr)
+        summary = self.summary(result)
+        self.assertIn("WASI-CONFORMANCE|execution-failed", summary)
+        self.assertIn("reason=mismatch", summary)
+
+    def test_a_crashing_runtime_exits_three(self) -> None:
+        self.write_module(module([]))
+        result = self.run_entry(
+            "module.wasm", "--tier", "witness", "--expected", "x",
+            env=self.fake_runtime('echo "trap" >&2; exit 134'),
+        )
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("reason=runtime-exit-134", self.summary(result))
+
+    # --- honesty of the ratified claim ------------------------------------
+    def test_the_committed_snapshot_is_reported_as_a_proposal(self) -> None:
+        """The vendored profile says ratified=false; the output must say so too."""
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        profile = self.profile_line(result)
+        self.assertIn("ratified=false", profile)
+        self.assertIn("honest=yes", profile)
+        self.assertIn("status=proposal-awaiting-owner-ratification", profile)
+        self.assertIn("ratified=false", self.summary(result))
+        self.assertNotIn("ratified=true", result.stdout)
+
+    def test_a_claim_of_ratification_that_status_denies_is_not_repeated(self) -> None:
+        """`ratified: true` next to a proposal status is an unbacked claim.
+
+        It is reported as `unverified` — the consumer must not be able to read a
+        proposal as a ratified contract, whatever the file says.
+        """
+        self.write_profile(ratified=True)
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("ratified=unverified", result.stdout)
+        self.assertIn("honest=no", result.stdout)
+        self.assertNotIn("ratified=true", result.stdout)
+        self.assertIn("суперечить", result.stderr)
+
+    def test_a_claim_of_ratification_without_a_source_commit_is_not_repeated(self) -> None:
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        profile["ratified"] = True
+        profile["status"] = "ratified-by-owner"
+        profile["source"] = {"repository": "juv4uk/wsm-target-contract"}
+        (self.dir / "wasi-profile.snapshot.json").write_text(
+            json.dumps(profile, ensure_ascii=False), encoding="utf-8"
+        )
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertIn("ratified=unverified", result.stdout)
+        self.assertNotIn("ratified=true", result.stdout)
+
+    def test_a_corroborated_ratification_is_reported_as_true(self) -> None:
+        """The check must be able to say `true` when the profile really says so."""
+        self.write_profile(ratified=True, status="ratified-by-owner")
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("ratified=true", self.summary(result))
+        self.assertIn("honest=yes", result.stdout)
+        self.assertNotIn("суперечить", result.stderr)
+
+    def test_a_denial_next_to_a_ratified_status_is_also_flagged(self) -> None:
+        self.write_profile(ratified=False, status="ratified-by-owner")
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertIn("honest=no", result.stdout)
+        self.assertIn("ratified=unverified", result.stdout)
+
+    def test_a_profile_without_the_boolean_is_not_a_profile(self) -> None:
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        del profile["ratified"]
+        (self.dir / "wasi-profile.snapshot.json").write_text(
+            json.dumps(profile, ensure_ascii=False), encoding="utf-8"
+        )
+        self.write_module(module([]))
+        result = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        self.assertEqual(result.returncode, 4)
+        self.assertIn("reason=not-a-profile", self.summary(result))
+
+    # --- the summary is the machine surface -------------------------------
+    def test_the_summary_line_carries_the_verdict_and_the_tier(self) -> None:
+        self.write_module(module([
+            ("wasi_snapshot_preview1", "fd_write"),
+            ("wasi_snapshot_preview1", "path_open"),
+        ]))
+        refused = self.run_entry("module.wasm", "--tier", "witness", "--no-run")
+        allowed = self.run_entry("module.wasm", "--tier", "collector", "--no-run")
+        self.assertEqual(refused.returncode, 1)
+        self.assertEqual(allowed.returncode, 0, allowed.stderr)
+        self.assertIn("tier=witness", self.summary(refused))
+        self.assertIn("tier=collector", self.summary(allowed))
+        for line in (self.summary(refused), self.summary(allowed)):
+            self.assertTrue(line.startswith("WASI-CONFORMANCE|"), line)
+            self.assertNotIn("  ", line)
 
 
 if __name__ == "__main__":
