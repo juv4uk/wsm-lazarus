@@ -17,7 +17,7 @@ bad() { printf 'FAIL %s\n' "$*" >&2; fail=$((fail + 1)); }
 make_fake_path() {
     local destination="$1" include_as="$2"
     mkdir -p "$destination"
-    for tool in dirname realpath printenv wc tr head; do
+    for tool in bash dirname realpath printenv wc tr head; do
         local resolved
         resolved="$(command -v "$tool")"
         ln -s "$resolved" "$destination/$tool"
