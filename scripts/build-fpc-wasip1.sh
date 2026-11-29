@@ -136,6 +136,17 @@ require fpc
 require as
 require realpath
 require sha256sum
+require dirname
+require mkdir
+require mktemp
+require mv
+require wc
+require tr
+require cut
+if [ "$do_probe" -eq 1 ]; then
+    require head
+    require cmp
+fi
 bootstrap_fpc="$(command -v fpc 2>/dev/null || true)"
 bootstrap_version="unavailable"
 if [ -n "$bootstrap_fpc" ]; then
