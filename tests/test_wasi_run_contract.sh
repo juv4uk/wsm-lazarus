@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-Volnist
 #
-# Перевіряє контракт scripts/wasi-run.sh без WASI-модуля: підмінює середовище
-# виконання маленьким скриптом, який поводиться як wasmtime.
-#
-# Навіщо: сам скрипт не може бути перевірений у CI без справжнього .wasm, а
-# контракт кодів виходу — це те, на що спиратимуться інші репозиторії. Тому
-# перевіряємо саме контракт, а не наявність runtime.
+# Contract tests for scripts/wasi-run.sh (runner only — not real module proof).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,50 +19,78 @@ check() {
   set -e
   if [ "$code" -ne "$expected_code" ]; then
     echo "FAIL $name: exit $code, expected $expected_code" >&2
-    sed -n '1,3p' "$tmp/err" >&2 || true
+    sed -n '1,5p' "$tmp/err" >&2 || true
     fail=$((fail + 1))
   else
     echo "ok   $name"
   fi
 }
 
-# 1. Немає аргументів — 64.
-check "usage" 64 "$runner"
+install_fake_wasmtime() {
+  local body="$1"
+  mkdir -p "$tmp/bin"
+  cat > "$tmp/bin/wasmtime" <<EOF
+#!/usr/bin/env bash
+if [ "\${1-}" = "--version" ]; then
+  echo "wasmtime 51.0.0"
+  exit 0
+fi
+$body
+EOF
+  chmod +x "$tmp/bin/wasmtime"
+}
 
-# 2. Немає такого модуля — 64.
-check "missing-module" 64 "$runner" "$tmp/absent.wasm" "x"
-
-# 3. Модуль є, але немає runtime — 2.
 : > "$tmp/fake.wasm"
-mkdir -p "$tmp/bin"
-# PATH містить лише порожній каталог: жодного wasmtime/wasmer/wasm3/node. Сам
-# скрипт запускаємо через bash, бо `#!/usr/bin/env bash` теж шукає bash у PATH.
-check "no-runtime" 2 env PATH="$tmp/bin" /bin/bash "$runner" "$tmp/fake.wasm" "x"
+export WASI_RUNTIME=wasmtime
+export WASI_PIN=51.0.0
 
-# 4. Runtime підмінено: вивід збігається — 0.
+# 1. usage
+check "usage" 64 /bin/bash "$runner"
+
+# 2. missing module
+check "missing-module" 64 env WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 /bin/bash "$runner" "$tmp/absent.wasm" "x"
+
+# 3. no WASI_RUNTIME
+check "no-runtime-env" 2 env -u WASI_RUNTIME /bin/bash "$runner" "$tmp/fake.wasm" "x"
+
+# 4. non-wasmtime refused
+check "refuse-node" 2 env WASI_RUNTIME=node /bin/bash "$runner" "$tmp/fake.wasm" "x"
+
+# 5. parity: stdout match, exit 0
+install_fake_wasmtime 'echo "WASI-PROBE|ok|1000|500500"; exit 0'
+check "parity" 0 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 \
+  /bin/bash "$runner" "$tmp/fake.wasm" "WASI-PROBE|ok|1000|500500" 0
+
+# 6. stdout mismatch
+install_fake_wasmtime 'echo "other"; exit 0'
+check "stdout-mismatch" 1 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 \
+  /bin/bash "$runner" "$tmp/fake.wasm" "WASI-PROBE|ok|1000|500500" 0
+
+# 7. negative witness: expected guest exit 1
+install_fake_wasmtime 'echo "reject"; exit 1'
+check "negative-exit-ok" 0 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 \
+  /bin/bash "$runner" "$tmp/fake.wasm" "reject" 1
+
+# 8. unexpected guest exit
+install_fake_wasmtime 'echo "x"; exit 7'
+check "exit-mismatch" 1 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 \
+  /bin/bash "$runner" "$tmp/fake.wasm" "x" 0
+
+# 9. pin mismatch
+install_fake_wasmtime 'echo hi; exit 0'
+# overwrite version only
 cat > "$tmp/bin/wasmtime" <<'FAKE'
 #!/usr/bin/env bash
-echo "WASI-PROBE|ok|1000|500500"
+if [ "${1-}" = "--version" ]; then
+  echo "wasmtime 50.0.0"
+  exit 0
+fi
+echo hi
+exit 0
 FAKE
 chmod +x "$tmp/bin/wasmtime"
-check "parity" 0 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "WASI-PROBE|ok|1000|500500"
-
-# 5. Runtime підмінено: вивід інший — 1.
-cat > "$tmp/bin/wasmtime" <<'FAKE'
-#!/usr/bin/env bash
-echo "WASI-PROBE|ok|1000|0"
-FAKE
-chmod +x "$tmp/bin/wasmtime"
-check "mismatch" 1 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "WASI-PROBE|ok|1000|500500"
-
-# 6. Runtime підмінено: падає — 3.
-cat > "$tmp/bin/wasmtime" <<'FAKE'
-#!/usr/bin/env bash
-echo "trap" >&2
-exit 134
-FAKE
-chmod +x "$tmp/bin/wasmtime"
-check "runtime-failure" 3 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "x"
+check "pin-mismatch" 2 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 \
+  /bin/bash "$runner" "$tmp/fake.wasm" "hi" 0
 
 if [ "$fail" -ne 0 ]; then
   echo "$fail case(s) failed" >&2
