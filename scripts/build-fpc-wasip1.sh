@@ -113,7 +113,19 @@ for candidate in "$prefix_real" "$source_real" "$evidence_root_real"; do
             ;;
     esac
 done
-if [ "$source_real" = "$prefix_real" ] || [ "$source_real" = "$evidence_root_real" ] || [ "$prefix_real" = "$evidence_root_real" ]; then
+path_contains_or_equals() {
+    local parent="$1"
+    local child="$2"
+    if [ "$parent" = "/" ]; then return 0; fi
+    case "$child" in
+        "$parent"|"$parent"/*) return 0 ;;
+    esac
+    return 1
+}
+paths_overlap() {
+    path_contains_or_equals "$1" "$2" || path_contains_or_equals "$2" "$1"
+}
+if paths_overlap "$source_real" "$prefix_real" || paths_overlap "$source_real" "$evidence_root_real" || paths_overlap "$prefix_real" "$evidence_root_real"; then
     printf 'refusing overlapping source, prefix, and evidence paths\n' >&2
     exit 2
 fi
