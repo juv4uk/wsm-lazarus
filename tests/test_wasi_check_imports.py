@@ -190,7 +190,7 @@ class FixtureTests(unittest.TestCase):
         )
         self.assertEqual(
             (self.FIXTURES / "witness-refused.wasm").read_bytes(),
-            generator.build(extra_import="path_open"),
+            generator.build(extra_imports=("path_open",)),
         )
 
     def test_the_conforming_fixture_passes_the_checker(self) -> None:
@@ -217,6 +217,38 @@ class FixtureTests(unittest.TestCase):
         data = (self.FIXTURES / "witness-refused.wasm").read_bytes()
         problems = module.check(data, profile, "witness")
         self.assertTrue(any("path_open" in p for p in problems), problems)
+
+    def test_the_collector_fixture_passes_only_the_collector_tier(self) -> None:
+        """The tier the ecosystem added had no module to exercise it."""
+        spec = importlib.util.spec_from_file_location("wasi_check", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        data = (self.FIXTURES / "collector-ok.wasm").read_bytes()
+
+        self.assertEqual(module.check(data, profile, "collector"), [])
+        witness_problems = module.check(data, profile, "witness")
+        self.assertEqual(len(witness_problems), 5, witness_problems)
+        for name in ("path_open", "fd_prestat_get", "fd_prestat_dir_name",
+                     "path_filestat_get", "fd_close"):
+            with self.subTest(import_name=name):
+                self.assertTrue(any(name in p for p in witness_problems), name)
+
+    def test_the_collector_fixture_matches_its_generator(self) -> None:
+        generator = self.load_generator()
+        self.assertEqual(
+            (self.FIXTURES / "collector-ok.wasm").read_bytes(),
+            generator.build(
+                extra_imports=(
+                    "path_open",
+                    "fd_prestat_get",
+                    "fd_prestat_dir_name",
+                    "path_filestat_get",
+                    "fd_close",
+                )
+            ),
+        )
 
 
 class CommandLineTests(unittest.TestCase):
