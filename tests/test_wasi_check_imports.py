@@ -160,6 +160,59 @@ class CheckImportTests(unittest.TestCase):
         self.assertFalse(self.profile["ratified"])
 
 
+class FixtureTests(unittest.TestCase):
+    """The committed fixtures must be exactly what the generator produces.
+
+    A hand-committed binary drifts: someone regenerates, forgets to commit, and the
+    fixture stops matching the code that documents it. This test is the link.
+    """
+
+    FIXTURES = ROOT / "wasi" / "fixtures"
+    GENERATOR = ROOT / "wasi" / "make-fixtures.py"
+
+    def load_generator(self):
+        spec = importlib.util.spec_from_file_location("make_fixtures", self.GENERATOR)
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        return module
+
+    def test_the_fixtures_match_the_generator(self) -> None:
+        generator = self.load_generator()
+        self.assertEqual(
+            (self.FIXTURES / "witness-ok.wasm").read_bytes(), generator.build()
+        )
+        self.assertEqual(
+            (self.FIXTURES / "witness-refused.wasm").read_bytes(),
+            generator.build(extra_import="path_open"),
+        )
+
+    def test_the_conforming_fixture_passes_the_checker(self) -> None:
+        spec = importlib.util.spec_from_file_location("wasi_check", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        data = (self.FIXTURES / "witness-ok.wasm").read_bytes()
+        self.assertEqual(module.check(data, profile, "witness"), [])
+
+    def test_the_refused_fixture_is_refused_and_would_still_run(self) -> None:
+        """The point of the second fixture: running is not conforming.
+
+        It declares the same code as the first one plus an unused `path_open`
+        import, so a host that only checks "did it print the right line" accepts a
+        module the profile refuses.
+        """
+        spec = importlib.util.spec_from_file_location("wasi_check", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        data = (self.FIXTURES / "witness-refused.wasm").read_bytes()
+        problems = module.check(data, profile, "witness")
+        self.assertTrue(any("path_open" in p for p in problems), problems)
+
+
 class CommandLineTests(unittest.TestCase):
     def run_script(self, data: bytes, *extra: str) -> subprocess.CompletedProcess:
         directory = tempfile.mkdtemp()
