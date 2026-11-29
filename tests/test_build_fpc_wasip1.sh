@@ -112,7 +112,35 @@ grep -q 'acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6' "$tmp
 grep -q 'crossall -> crossinstall' "$tmp/out" || bad "the plan must name crossall -> crossinstall"
 grep -q -- '--check: prerequisites' "$tmp/out" || bad "--check must state that it did not build"
 
-# 6. Binutils is a required tool, not an optional warning.
+check_overlap_case() {
+    local label="$1" source_path="$2" prefix_path="$3" evidence_path="$4"
+    run_expect "$label" 2 env \
+        PATH="$good_bin" HOME="$tmp/home" \
+        FPC_SOURCE_DIR="$source_path" \
+        FPC_WASM_PREFIX="$prefix_path" \
+        FPC_WASM_EVIDENCE_DIR="$evidence_path" \
+        bash "$script" --check
+    grep -q 'overlapping source, prefix, and evidence paths' "$tmp/err" || bad "$label must explain path overlap"
+}
+
+# 6. Every pair of paths rejects both parent/child directions, not just equality.
+mkdir -p "$tmp/overlap"
+check_overlap_case "source inside prefix refused" \
+    "$tmp/overlap/a/source" "$tmp/overlap/a" "$tmp/overlap/evidence-a"
+check_overlap_case "prefix inside source refused" \
+    "$tmp/overlap/b" "$tmp/overlap/b/prefix" "$tmp/overlap/evidence-b"
+check_overlap_case "evidence inside prefix refused" \
+    "$tmp/overlap/c/source" "$tmp/overlap/c" "$tmp/overlap/c/evidence"
+check_overlap_case "prefix inside evidence refused" \
+    "$tmp/overlap/d/source" "$tmp/overlap/d/prefix" "$tmp/overlap/d"
+check_overlap_case "source inside evidence refused" \
+    "$tmp/overlap/e" "$tmp/overlap/e/prefix" "$tmp/overlap/e/source"
+check_overlap_case "evidence inside source refused" \
+    "$tmp/overlap/f" "$tmp/overlap/f/prefix" "$tmp/overlap/f/evidence"
+check_overlap_case "exact path equality refused" \
+    "$tmp/overlap/equal" "$tmp/overlap/equal" "$tmp/overlap/evidence-equal"
+
+# 7. Binutils is a required tool, not an optional warning.
 run_expect "missing assembler" 1 env \
     PATH="$missing_as_bin" HOME="$tmp/home" \
     FPC_SOURCE_DIR="$tmp/source-parent/source" \
