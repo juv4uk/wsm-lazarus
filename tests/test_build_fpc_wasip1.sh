@@ -11,6 +11,12 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 fail=0
+if bash -n "$script"; then
+    printf 'ok   bootstrap shell syntax\n'
+else
+    printf 'FAIL bootstrap shell syntax\n' >&2
+    exit 1
+fi
 note() { printf '%s\n' "$*"; }
 bad() { printf 'FAIL %s\n' "$*" >&2; fail=$((fail + 1)); }
 
