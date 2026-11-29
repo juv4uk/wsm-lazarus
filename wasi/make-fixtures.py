@@ -100,6 +100,10 @@ def build(extra_import: str | None = None) -> bytes:
     )
 
     body = bytearray()
+    # Лічильник оголошень локальних змінних. Без цього байта рушій читає перший
+    # opcode (0x41) як кількість локальних змінних і відхиляє модуль на
+    # валідації: «local decls count bigger than remaining function size».
+    body += b"\x00"
     body += b"\x41" + sleb(1)          # i32.const 1   (stdout)
     body += b"\x41" + sleb(IOVEC_ADDR)  # i32.const 0   (iovs)
     body += b"\x41" + sleb(1)          # i32.const 1   (iovs_len)
@@ -112,7 +116,13 @@ def build(extra_import: str | None = None) -> bytes:
     code = uleb(1) + uleb(len(body)) + bytes(body)
 
     # Дані: iovec {ptr=16, len=len(MESSAGE)} за адресою 0, рядок за адресою 16.
-    data_payload = struct.pack("<II", MESSAGE_ADDR, len(MESSAGE)) + MESSAGE
+    data_payload = (
+        struct.pack("<II", MESSAGE_ADDR, len(MESSAGE))
+        # Порожнеча до MESSAGE_ADDR: iovec займає 8 байт, а рядок мусить лежати
+        # саме за адресою, на яку вказує iovec, інакше fd_write читає нулі.
+        + b"\x00" * (MESSAGE_ADDR - 8)
+        + MESSAGE
+    )
     data = uleb(1) + b"\x00" + b"\x41" + sleb(IOVEC_ADDR) + b"\x0b" + uleb(
         len(data_payload)
     ) + data_payload
