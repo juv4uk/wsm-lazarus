@@ -769,6 +769,7 @@ class ChainTests(unittest.TestCase):
                          ["wasi_snapshot_preview1.fd_write", "wasi_snapshot_preview1.proc_exit"])
         self.assertTrue(record["imports"]["allowlist"], "allowlist не може бути порожнім")
         self.assertEqual(record["artifact"]["path"], "wasi/fixtures/witness-ok.wasm")
+        self.assertEqual(record["artifact_role"], "method-fixture")
         self.assertTrue(record["oracle"]["agrees"])
         self.assertIn("imports.allowlist", " ".join(record["gaps"]))
         self.assertIn("WASI-CHAIN|ok|", result.stdout)
