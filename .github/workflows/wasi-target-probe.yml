@@ -84,6 +84,12 @@ jobs:
           echo "FPC_SRC_BIN=/tmp/fpc-3.2.2/compiler/ppcx64" >> "$GITHUB_ENV"
           /tmp/fpc-3.2.2/compiler/ppcx64 -iV
 
+      - name: Check the cross-compiler build script contract
+        # Справжнє збирання FPC займає 20+ хвилин і потребує gitlab, тому в
+        # кожному коміті проганяється лише дешевий контракт: --check мусить
+        # назвати відсутні інструменти й не почати збирання.
+        run: bash ./tests/test_build_fpc_wasip1.sh
+
       - name: Check the refusal classifier contract
         # Причина відмови компілятора визначає, що робити далі: поставити
         # крос-компілятор, зібрати юніти чи змінити назву цілі. Один присудок
