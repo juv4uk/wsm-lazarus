@@ -48,12 +48,35 @@ if [ -z "$runtime" ]; then
   exit 2
 fi
 
+# Node не запускає .wasm як точку входу: `node file.wasm` — це спроба прочитати
+# модуль як JavaScript. Потрібен завантажувач, який створює WASI і викликає start.
+# Він пишеться в тимчасовий файл, а не лежить у репозиторії, щоб споживач не
+# копіював ще один файл.
+node_shim() {
+  printf '%s\n' \
+    'import { WASI } from "node:wasi";' \
+    'import { readFile } from "node:fs/promises";' \
+    'const wasi = new WASI({ version: "preview1", args: [process.argv[2]], env: {} });' \
+    'const bytes = await readFile(process.argv[2]);' \
+    'const { instance } = await WebAssembly.instantiate(bytes, wasi.getImportObject());' \
+    'const code = wasi.start(instance);' \
+    'if (code) { process.exitCode = code; }'
+}
+
 run() {
   case "$runtime" in
     wasmtime) wasmtime run "$module" ;;
     wasmer)   wasmer run "$module" ;;
     wasm3)    wasm3 "$module" ;;
-    node)     node --experimental-wasi-unstable-preview1 "$module" ;;
+    node)
+      local shim
+      shim="$(mktemp --suffix=.mjs)"
+      node_shim > "$shim"
+      node "$shim" "$module"
+      local code=$?
+      rm -f "$shim"
+      return $code
+      ;;
   esac
 }
 
