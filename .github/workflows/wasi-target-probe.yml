@@ -1,36 +1,19 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
 name: wasi-target-probe
 
-# Питання, на яке цей гейт відповідає фактом: чи здатен закріплений Free Pascal
-# зібрати модуль, що виконується під WASI Preview 1.
-#
-# Це потрібно екосистемі, а не одному репозиторію: у `cml` є експериментальна
-# ціль WASI Preview 1, у `sens` — браузерний WASM-гейт, а `wsm-target-contract`
-# описує нейтральну межу ABI. FPC тут — третє джерело модулів, і питання «чи
-# може він» досі не було виміряне.
-#
-# Гейт не валить збірку, коли цілі немає: відсутність `wasm32-wasi` у
-# закріпленому компіляторі — це результат, а не збій. Він валить збірку лише
-# тоді, коли модуль зібрано й він дає інший рядок, ніж нативний еталон.
-
-on:
-  # Бюджет FPC-workflow цього репозиторію (#805) обмежує кількість workflow, що
-  # ставлять fp-compiler на кожен push і pull_request. Зонд ставить ще й
-  # wasmtime, тому він не має права на pull_request-тригер: він іде нічним
-  # розкладом і вручну.
-  #
-  # Наслідок, названий прямо: результат зонда не перевіряється в PR. Він
-  # з'являється в артефакті найближчого нічного прогону або за ручним запуском.
+# This probe is scheduled/manual only. It must not consume the repository's
+# pull_request/push FPC runner budget (see issue #805).
+"on":
   schedule:
     - cron: '15 4 * * 1'
   workflow_dispatch:
     inputs:
-      fpc_version:
-        description: "Версія FPC з apt (типово 3.2.2 — та, що закріплена в CI)"
-        type: string
-        default: "3.2.2"
       build_from_source:
-        description: "Зібрати FPC із джерел (потрібно, щоб перевірити цілі, яких немає в apt)"
+        description: "Окремо зібрати контрольний host FPC 3.2.2 із source"
+        type: boolean
+        default: false
+      use_fpc_wasip1_snapshot:
+        description: "Завантажити офіційний FPC 3.3.1 wasm32-wasip1 snapshot (development build)"
         type: boolean
         default: false
 
@@ -44,50 +27,113 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Checkout witness
         uses: actions/checkout@v4
         with:
           submodules: false
 
-      - name: Install Free Pascal and a WASI runtime
+      - name: Install native host FPC and tools
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl build-essential
-          fpc -iV
-          # wasmtime — офіційний бінарник; якщо мережа недоступна, зонд це
-          # зафіксує, а не вдасть успіх.
-          timeout 120 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/latest/download/wasmtime-v27.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
-            && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
-            && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
-            && wasmtime --version \
-            || echo "wasmtime unavailable; the probe will record that"
+          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl build-essential wabt
+          FPC_HOST_BIN="$(command -v fpc)"
+          test -x "$FPC_HOST_BIN"
+          printf 'FPC_HOST_BIN=%s\n' "$FPC_HOST_BIN" >> "$GITHUB_ENV"
+          printf 'FPC_HOST_EXPECTED_VERSION=3.2.2\n' >> "$GITHUB_ENV"
+          "$FPC_HOST_BIN" -iV
 
-      - name: Optionally build Free Pascal from source
+      - name: Optionally build the FPC 3.2.2 host compiler from source
         if: inputs.build_from_source
         run: |
           set -euo pipefail
-          # Навіщо: apt дає лише 3.2.2, а питання «чи є WASI-ціль у FPC взагалі»
-          # інакше не відрізнити від «її немає в цій версії». Збирання з джерел
-          # дає відповідь для новішого компілятора.
-          #
-          # Це не робить зонд повільним за замовчуванням: крок виконується лише
-          # за ручним запуском з build_from_source=true.
-          timeout 900 bash -c 'curl -sSfL https://sourceforge.net/projects/freepascal/files/Source/3.2.2/fpc-3.2.2.source.tar.gz/download -o /tmp/fpc-src.tar.gz'
+          timeout 900 bash -c 'curl -fsSL https://sourceforge.net/projects/freepascal/files/Source/3.2.2/fpc-3.2.2.source.tar.gz/download -o /tmp/fpc-src.tar.gz'
           tar -xzf /tmp/fpc-src.tar.gz -C /tmp
           cd /tmp/fpc-3.2.2
-          timeout 1200 make all OVERRIDEVERSIONCHECK=1 \
-            PP=/usr/bin/ppcx64 > /tmp/fpc-build.log 2>&1 || {
-              echo "Збирання FPC із джерел не вдалося; хвіст логу:"; tail -n 40 /tmp/fpc-build.log; exit 1; }
-          echo "FPC_SRC_BIN=/tmp/fpc-3.2.2/compiler/ppcx64" >> "$GITHUB_ENV"
-          /tmp/fpc-3.2.2/compiler/ppcx64 -iV
+          timeout 1500 make all OVERRIDEVERSIONCHECK=1 PP=/usr/bin/ppcx64 > /tmp/fpc-build.log 2>&1 || {
+            echo "Збирання host FPC 3.2.2 не вдалося; хвіст логу:"
+            tail -n 60 /tmp/fpc-build.log
+            exit 1
+          }
+          FPC_HOST_BIN=/tmp/fpc-3.2.2/compiler/ppcx64
+          test -x "$FPC_HOST_BIN"
+          "$FPC_HOST_BIN" -iV
+          printf 'FPC_HOST_BIN=%s\n' "$FPC_HOST_BIN" >> "$GITHUB_ENV"
+          printf 'FPC_HOST_EXPECTED_VERSION=3.2.2\n' >> "$GITHUB_ENV"
 
-      - name: Probe the WASI target
-        env:
-          # Порожньо — зонд бере fpc із PATH (закріплена версія з apt).
-          FPC_BIN: ${{ inputs.build_from_source && env.FPC_SRC_BIN || '' }}
+      - name: Optionally install the exact official FPC WASI Preview 1 snapshot
+        if: inputs.use_fpc_wasip1_snapshot
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/wasi-target-probe /tmp/fpc-wasip1-snapshot
+          archive=/tmp/fpc-3.3.1.wasm32-wasip1.tar.gz
+          base=https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1
+          readme=README-fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux
+          source_commit=11fa6d5158226b9241960d0eac527399eeb97cdd
+          build_commit=8c8592ca6c25133a29df369c9188fa3bc4ea1695
+          compiler_id=3.3.1-22167-g11fa6d5158-unpushed
+
+          if ! timeout 300 curl -fsSL "$base/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz" -o "$archive"; then
+            echo "FPC WASIp1 snapshot download failed" | tee evidence/wasi-target-probe/fpc-snapshot-download.log
+            printf 'FPC_WASI_BIN=/tmp/fpc-wasip1-snapshot/missing-ppcrosswasm32\n' >> "$GITHUB_ENV"
+            printf 'FPC_WASI_EXPECTED_BUILD_ID=%s\n' "$compiler_id" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if ! timeout 120 curl -fsSL "$base/$readme" -o evidence/wasi-target-probe/fpc-snapshot.README; then
+            echo "FPC WASIp1 snapshot README download failed" | tee evidence/wasi-target-probe/fpc-snapshot-download.log
+            printf 'FPC_WASI_BIN=/tmp/fpc-wasip1-snapshot/missing-ppcrosswasm32\n' >> "$GITHUB_ENV"
+            printf 'FPC_WASI_EXPECTED_BUILD_ID=%s\n' "$compiler_id" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          grep -Fq "$source_commit" evidence/wasi-target-probe/fpc-snapshot.README
+          grep -Fq "$build_commit" evidence/wasi-target-probe/fpc-snapshot.README
+          grep -Fq "$compiler_id" evidence/wasi-target-probe/fpc-snapshot.README
+          sha256sum "$archive" | tee evidence/wasi-target-probe/fpc-snapshot.archive.sha256
+          cp evidence/wasi-target-probe/fpc-snapshot.README evidence/wasi-target-probe/
+          tar -xzf "$archive" -C /tmp/fpc-wasip1-snapshot
+
+          mapfile -t compilers < <(find /tmp/fpc-wasip1-snapshot -type f -name ppcrosswasm32 -perm -u+x -print)
+          if [ "${#compilers[@]}" -ne 1 ]; then
+            echo "Expected exactly one executable ppcrosswasm32; found ${#compilers[@]}" | tee evidence/wasi-target-probe/fpc-snapshot-install.log
+            printf 'FPC_WASI_BIN=/tmp/fpc-wasip1-snapshot/missing-ppcrosswasm32\n' >> "$GITHUB_ENV"
+            printf 'FPC_WASI_EXPECTED_BUILD_ID=%s\n' "$compiler_id" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          FPC_WASI_BIN="${compilers[0]}"
+          FPC_WASI_BUILD_ID="$("$FPC_WASI_BIN" -iVDW 2>&1)"
+          printf '%s\n' "$FPC_WASI_BIN" > evidence/wasi-target-probe/fpc-wasi-compiler.path
+          printf '%s\n' "$FPC_WASI_BUILD_ID" > evidence/wasi-target-probe/fpc-wasi-compiler.build-id
+          grep -Fq "$compiler_id" <<< "$FPC_WASI_BUILD_ID"
+          printf 'FPC_WASI_BIN=%s\n' "$FPC_WASI_BIN" >> "$GITHUB_ENV"
+          printf 'FPC_WASI_EXPECTED_BUILD_ID=%s\n' "$compiler_id" >> "$GITHUB_ENV"
+
+      - name: Install pinned Wasmtime 51.0.0
+        run: |
+          set -euo pipefail
+          archive=/tmp/wasmtime-v51.0.0-x86_64-linux.tar.xz
+          url=https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz
+          sha256=a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32
+          if timeout 120 curl -fsSL "$url" -o "$archive"; then
+            echo "$sha256  $archive" | sha256sum -c -
+            mkdir -p /tmp/wasmtime-51.0.0
+            tar -xJf "$archive" -C /tmp/wasmtime-51.0.0 --strip-components=1
+            test -x /tmp/wasmtime-51.0.0/wasmtime
+            sudo install -m 0755 /tmp/wasmtime-51.0.0/wasmtime /usr/local/bin/wasmtime
+            wasmtime --version
+          else
+            echo "Wasmtime 51.0.0 download failed; probe must report not-verified" | tee evidence/wasi-target-probe/wasmtime-install.log
+          fi
+          printf 'WASMTIME_BIN=/usr/local/bin/wasmtime\n' >> "$GITHUB_ENV"
+          printf 'WASMTIME_EXPECTED_VERSION=51.0.0\n' >> "$GITHUB_ENV"
+          printf 'FPC_WASI_FLAGS=-Pwasm32 -Twasip1\n' >> "$GITHUB_ENV"
+
+      - name: Test probe verdict state machine with fake tools
+        run: bash ./scripts/test-wasi-probe.sh
+
+      - name: Probe FPC WASI Preview 1
         run: bash ./scripts/wasi-probe.sh
 
       - name: Publish the verdict
@@ -95,13 +141,14 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "### Зонд цілі WASI"
+            echo "### Зонд цілі WASI Preview 1"
             echo ""
             echo '```'
             cat evidence/wasi-target-probe/verdict.env 2>/dev/null || echo "verdict.env відсутній"
             echo '```'
             echo ""
-            echo "Повний список цілей закріпленого fpc — в артефакті \`fpc-targets.txt\`."
+            echo "Версії й команди: summary.env, compiler info/version/build-id, wasi-build.command та WASM import inventory."
+            echo "FPC 3.3.1 snapshot — development build; його upstream README і SHA-256 завантаженого архіву зберігаються в artifact (digest виміряний під час прогону)."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the evidence
