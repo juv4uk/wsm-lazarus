@@ -14,18 +14,20 @@ name: wasi-target-probe
 # тоді, коли модуль зібрано й він дає інший рядок, ніж нативний еталон.
 
 on:
-  pull_request:
-    paths:
-      - "wasi/**"
-      - "scripts/wasi-probe.sh"
-      - ".github/workflows/wasi-target-probe.yml"
+  # Бюджет FPC-workflow цього репозиторію (#805) обмежує кількість workflow, що
+  # ставлять fp-compiler на кожен push і pull_request. Зонд ставить ще й
+  # wasmtime, тому він не має права на pull_request-тригер: він іде нічним
+  # розкладом і вручну.
+  #
+  # Наслідок, названий прямо: результат зонда не перевіряється в PR. Він
+  # з'являється в артефакті найближчого нічного прогону або за ручним запуском.
   schedule:
     - cron: '15 4 * * 1'
   workflow_dispatch:
 
 concurrency:
-  group: wasi-target-probe-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: wasi-target-probe-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
