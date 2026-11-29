@@ -65,7 +65,7 @@ def section(section_id: int, payload: bytes) -> bytes:
     return bytes([section_id]) + uleb(len(payload)) + payload
 
 
-def build(extra_import: str | None = None) -> bytes:
+def build(extra_imports: tuple[str, ...] = ()) -> bytes:
     """Мінімальний модуль: fd_write(fd=1, iov, 1, nwritten), proc_exit(0)."""
     # Типи: 0 = (i32,i32,i32,i32)->i32 (fd_write), 1 = (i32)->() (proc_exit),
     #        2 = ()->() (_start).
@@ -80,10 +80,10 @@ def build(extra_import: str | None = None) -> bytes:
         ("wasi_snapshot_preview1", "fd_write", 0),
         ("wasi_snapshot_preview1", "proc_exit", 1),
     ]
-    if extra_import:
+    for extra in extra_imports:
         # Той самий підпис, що fd_write, щоб дескриптор був простим; важливе лише
         # ім'я, бо саме його перевіряє профіль.
-        entries.append(("wasi_snapshot_preview1", extra_import, 0))
+        entries.append(("wasi_snapshot_preview1", extra, 0))
 
     imports = uleb(len(entries))
     for module_name, field_name, type_index in entries:
@@ -144,7 +144,21 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     fixtures = {
         "witness-ok.wasm": build(),
-        "witness-refused.wasm": build(extra_import="path_open"),
+        "witness-refused.wasm": build(extra_imports=("path_open",)),
+        # Модуль форми collector: оголошує доступ до попередньо відкритого дерева.
+        # Він структурний, а не виконуваний: перевіряє, що рівень collector
+        # приймає саме той набір, який для нього описали, і що рівень witness
+        # його відхиляє. Виконання такого модуля ніхто не бачив — і фікстура
+        # цього не заявляє.
+        "collector-ok.wasm": build(
+            extra_imports=(
+                "path_open",
+                "fd_prestat_get",
+                "fd_prestat_dir_name",
+                "path_filestat_get",
+                "fd_close",
+            )
+        ),
     }
     for filename, data in fixtures.items():
         path = OUT / filename
