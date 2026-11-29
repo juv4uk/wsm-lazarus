@@ -134,9 +134,11 @@ check_overlap_case "evidence inside prefix refused" \
 check_overlap_case "prefix inside evidence refused" \
     "$tmp/overlap/d/source" "$tmp/overlap/d/prefix" "$tmp/overlap/d"
 check_overlap_case "source inside evidence refused" \
-    "$tmp/overlap/e" "$tmp/overlap/e/prefix" "$tmp/overlap/e/source"
+    "$tmp/overlap/e/source" "$tmp/overlap/prefix-e" "$tmp/overlap/e"
 check_overlap_case "evidence inside source refused" \
-    "$tmp/overlap/f" "$tmp/overlap/f/prefix" "$tmp/overlap/f/evidence"
+    "$tmp/overlap/f" "$tmp/overlap/prefix-f" "$tmp/overlap/f/evidence"
+check_overlap_case "filesystem root cannot be a build path" \
+    "$tmp/overlap/g/source" "/" "$tmp/overlap/g/evidence"
 check_overlap_case "exact path equality refused" \
     "$tmp/overlap/equal" "$tmp/overlap/equal" "$tmp/overlap/evidence-equal"
 
