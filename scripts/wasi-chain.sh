@@ -35,6 +35,7 @@
 #                 [--owner 'хто веде лінію'] [--issue N] [--source-sha <40 hex>] \
 #                 [--toolchain <назва>] [--toolchain-version <версія>] \
 #                 [--runtime-version <рядок>] [--profile <шлях>] [--checker <шлях>]
+#                 [--artifact-role compiler-output|method-fixture]
 #
 # Коди виходу (0–9, 64) описані в docs/wasi-evidence-chain.md; стисло:
 #   0 — ланцюг пройдено;  1 — профіль відхилив модуль;  2 — модуль нечитабельний;
@@ -69,6 +70,7 @@ usage: wasi-chain.sh <module.wasm> [options]
   --source-sha <40 hex>      коміт джерела (типово: git rev-parse HEAD)
   --toolchain <name>         типово: python-generator
   --toolchain-version <ver>  типово: wasi/make-fixtures.py
+  --artifact-role <role>    типово: method-fixture; compiler-output — лише для реального toolchain output
   --runtime-version <text>   переписати версію рушія, зняту з самого рушія
   --oracle <text>            обов'язково для кроку 3: хто оракул цього рядка
   --baseline <text>          обов'язково для кроку 3: що еталон, який не знято
@@ -115,6 +117,7 @@ issue="75"
 source_sha=""
 toolchain="python-generator"
 toolchain_version="wasi/make-fixtures.py"
+artifact_role="method-fixture"
 runtime_version=""
 oracle=""
 baseline=""
@@ -145,6 +148,8 @@ while [ "$#" -gt 0 ]; do
     --toolchain=*)       toolchain="${1#*=}"; shift ;;
     --toolchain-version) [ "$#" -ge 2 ] || die_usage "--toolchain-version без значення"; toolchain_version="$2"; shift 2 ;;
     --toolchain-version=*) toolchain_version="${1#*=}"; shift ;;
+    --artifact-role)     [ "$#" -ge 2 ] || die_usage "--artifact-role без значення"; artifact_role="$2"; shift 2 ;;
+    --artifact-role=*)   artifact_role="${1#*=}"; shift ;;
     --runtime-version)   [ "$#" -ge 2 ] || die_usage "--runtime-version без значення"; runtime_version="$2"; shift 2 ;;
     --runtime-version=*) runtime_version="${1#*=}"; shift ;;
     --oracle)            [ "$#" -ge 2 ] || die_usage "--oracle без значення"; oracle="$2"; shift 2 ;;
@@ -159,6 +164,10 @@ while [ "$#" -gt 0 ]; do
 done
 
 [ -n "$module" ] || die_usage "немає шляху до модуля"
+case "$artifact_role" in
+  compiler-output|method-fixture) ;;
+  *) die_usage "неприпустимий --artifact-role: $artifact_role" ;;
+esac
 case "$tier" in *[!A-Za-z0-9_-]*) die_usage "неприпустимий рівень: $tier" ;; esac
 command -v python3 >/dev/null 2>&1 || die_usage "немає python3: перевіряч імпортів і генератор записів написані на ньому"
 
@@ -286,6 +295,7 @@ python3 "$generator" "$artifact_for_record" \
   --owner "$owner" \
   --source-sha "$source_sha" \
   --preview preview1 \
+  --artifact-role "$artifact_role" \
   --toolchain "$toolchain" \
   --toolchain-version "$toolchain_version" \
   --runtime "$runtime" \
