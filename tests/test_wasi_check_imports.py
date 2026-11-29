@@ -113,8 +113,51 @@ class CheckImportTests(unittest.TestCase):
             self.problems(b"#!/bin/sh\necho hello\n")
 
     def test_the_tier_must_exist(self) -> None:
+        """An unknown tier must be an error, not a silent fallback to witness."""
         with self.assertRaises(KeyError):
-            self.problems(module([]), tier="collector")
+            self.problems(module([]), tier="no-such-tier")
+
+    def test_a_collector_module_passes_the_collector_tier(self) -> None:
+        """The six FPC readers need a preopened tree; that is the collector tier."""
+        data = module([
+            ("wasi_snapshot_preview1", "fd_write"),
+            ("wasi_snapshot_preview1", "path_open"),
+            ("wasi_snapshot_preview1", "fd_prestat_get"),
+            ("wasi_snapshot_preview1", "fd_close"),
+            ("wasi_snapshot_preview1", "proc_exit"),
+        ])
+        self.assertEqual(self.problems(data, tier="collector"), [])
+
+    def test_a_collector_module_fails_the_witness_tier_naming_the_tier(self) -> None:
+        """A stronger tier's import is not a soft allow under a weaker one."""
+        data = module([("wasi_snapshot_preview1", "path_open")])
+        problems = self.problems(data, tier="witness")
+        self.assertTrue(any("path_open" in p and "witness" in p for p in problems), problems)
+
+    def test_a_write_import_fails_both_tiers(self) -> None:
+        data = module([("wasi_snapshot_preview1", "path_unlink_file")])
+        for tier in ("witness", "collector"):
+            with self.subTest(tier=tier):
+                problems = self.problems(data, tier=tier)
+                self.assertTrue(any("path_unlink_file" in p for p in problems), problems)
+
+    def test_ambient_authority_is_refused_in_the_collector_tier_too(self) -> None:
+        """environ_get hands the module the host's own credentials and paths."""
+        data = module([("wasi_snapshot_preview1", "environ_get")])
+        problems = self.problems(data, tier="collector")
+        self.assertTrue(any("environ_get" in p for p in problems), problems)
+
+    def test_fd_readdir_is_refused_because_directory_order_is_unspecified(self) -> None:
+        """Two hosts with byte-identical trees could hand entries in different orders."""
+        data = module([("wasi_snapshot_preview1", "fd_readdir")])
+        problems = self.problems(data, tier="collector")
+        self.assertTrue(any("fd_readdir" in p for p in problems), problems)
+
+    def test_the_snapshot_records_its_source_commit(self) -> None:
+        """A vendored copy that cannot be traced to a commit is a rumour."""
+        self.assertEqual(self.profile["source"]["repository"], "juv4uk/wsm-target-contract")
+        self.assertTrue(self.profile["source"]["commit"])
+        self.assertFalse(self.profile["ratified"])
 
 
 class CommandLineTests(unittest.TestCase):

@@ -1,37 +1,93 @@
 {
   "license": "LicenseRef-Volnist",
-  "_comment": "Знімок профілю з juv4uk/wsm-target-contract. Копія потрібна тому, що перевіряти імпорти треба локально, без мережі й без другого репозиторію в дереві. Джерело й хеш записані нижче: якщо знімок розійдеться з контрактом, це видно з хеша, а не з поведінки.",
+  "_comment": "Знімок профілю з juv4uk/wsm-target-contract. Копія потрібна тому, що перевіряти імпорти треба локально, без мережі й без другого репозиторію в дереві. Джерело й коміт записані нижче: якщо знімок розійдеться з контрактом, це видно з хеша, а не з поведінки.",
   "schema": "wsm-wasi-minimal-profile-v1",
   "version": "v0",
   "status": "proposal-awaiting-owner-ratification",
+  "ratified": false,
   "source": {
     "repository": "juv4uk/wsm-target-contract",
     "path": "wasi-profile.json",
-    "commit": "eafc315d",
-    "note": "Знімок знято 2026-11-29. Оновлювати разом із комітом, у якому профіль змінився."
+    "commit": "486de53",
+    "note": "Знімок знято 2026-11-29 разом із рівнем collector. Оновлювати разом із комітом, у якому профіль змінився."
   },
   "import_module": "wasi_snapshot_preview1",
   "module_layer": "core",
-  "required_exports": ["memory", "_start"],
-  "import_kinds": ["function"],
+  "required_exports": [
+    "memory",
+    "_start"
+  ],
+  "import_kinds": [
+    "function"
+  ],
+  "default_tier": "witness",
   "tiers": {
     "witness": {
-      "allowed": ["fd_read", "fd_write", "proc_exit"],
+      "allowed": [
+        "fd_read",
+        "fd_write",
+        "proc_exit"
+      ],
       "deferred": [
-        "args_get", "args_sizes_get", "clock_res_get", "clock_time_get",
-        "environ_get", "environ_sizes_get", "random_get"
+        "args_get",
+        "args_sizes_get",
+        "clock_res_get",
+        "clock_time_get",
+        "environ_get",
+        "environ_sizes_get",
+        "random_get"
       ]
+    },
+    "collector": {
+      "allowed": [
+        "fd_close",
+        "fd_prestat_dir_name",
+        "fd_prestat_get",
+        "fd_read",
+        "fd_write",
+        "path_filestat_get",
+        "path_open",
+        "proc_exit"
+      ],
+      "deferred": []
     }
   },
   "prohibited": [
-    "fd_advise", "fd_allocate", "fd_close", "fd_datasync", "fd_fdstat_get",
-    "fd_fdstat_set_flags", "fd_fdstat_set_rights", "fd_filestat_get",
-    "fd_filestat_set_size", "fd_filestat_set_times", "fd_pread",
-    "fd_prestat_dir_name", "fd_prestat_get", "fd_pwrite", "fd_readdir",
-    "fd_renumber", "fd_seek", "fd_sync", "fd_tell", "path_create_directory",
-    "path_filestat_get", "path_filestat_set_times", "path_link", "path_open",
-    "path_readlink", "path_remove_directory", "path_rename", "path_symlink",
-    "path_unlink_file", "poll_oneoff", "proc_raise", "sched_yield",
-    "sock_accept", "sock_recv", "sock_send", "sock_shutdown"
+    "fd_advise",
+    "fd_allocate",
+    "fd_close",
+    "fd_datasync",
+    "fd_fdstat_get",
+    "fd_fdstat_set_flags",
+    "fd_fdstat_set_rights",
+    "fd_filestat_get",
+    "fd_filestat_set_size",
+    "fd_filestat_set_times",
+    "fd_pread",
+    "fd_prestat_dir_name",
+    "fd_prestat_get",
+    "fd_pwrite",
+    "fd_readdir",
+    "fd_renumber",
+    "fd_seek",
+    "fd_sync",
+    "fd_tell",
+    "path_create_directory",
+    "path_filestat_get",
+    "path_filestat_set_times",
+    "path_link",
+    "path_open",
+    "path_readlink",
+    "path_remove_directory",
+    "path_rename",
+    "path_symlink",
+    "path_unlink_file",
+    "poll_oneoff",
+    "proc_raise",
+    "sched_yield",
+    "sock_accept",
+    "sock_recv",
+    "sock_send",
+    "sock_shutdown"
   ]
 }
