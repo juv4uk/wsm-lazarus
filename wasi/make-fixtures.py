@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+"""Згенерувати WASI-модулі-фікстури байтами, без компілятора.
+
+Навіщо: у екосистемі досі **немає жодного справжнього WASI-модуля**, який можна
+подати перевірячу або запустити. FPC не дає WASI на закріпленій версії
+(`ppcrosswasm32` відсутній), `cml` генерує свої модулі у своєму CI, а `sens` — у
+своєму. Тому профіль і перевірка імпортів не мали на чому перевірити себе
+наскрізь.
+
+Ці фікстури закривають саме цю прогалину: маленькі модулі, згенеровані тут
+байтами, з відомим наперед виводом. Вони не претендують бути продуктом FPC чи
+CML — вони інструмент перевірки, і так і названі.
+
+  witness-ok.wasm     відповідає рівню witness: fd_write + proc_exit, друкує
+                      рівно `WASI-WITNESS|ok` у stdout і виходить з 0;
+  witness-refused.wasm  той самий модуль, але з імпортом `path_open` — перевірка
+                      мусить його відхилити, хоч він і запускається.
+
+Другий модуль існує, щоб довести різницю: **модуль, що запускається, не
+обов'язково відповідає профілю**. Саме цю різницю `cml-wasm-imports` не ловить.
+"""
+
+from __future__ import annotations
+
+import struct
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent / "fixtures"
+MESSAGE = b"WASI-WITNESS|ok\n"
+MESSAGE_ADDR = 16
+IOVEC_ADDR = 0
+NWRITTEN_ADDR = 8
+
+
+def uleb(value: int) -> bytes:
+    out = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        if value:
+            out.append(byte | 0x80)
+        else:
+            out.append(byte)
+            return bytes(out)
+
+
+def sleb(value: int) -> bytes:
+    out = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        if (value == 0 and not byte & 0x40) or (value == -1 and byte & 0x40):
+            out.append(byte)
+            return bytes(out)
+        out.append(byte | 0x80)
+
+
+def name(text: str) -> bytes:
+    raw = text.encode()
+    return uleb(len(raw)) + raw
+
+
+def section(section_id: int, payload: bytes) -> bytes:
+    return bytes([section_id]) + uleb(len(payload)) + payload
+
+
+def build(extra_import: str | None = None) -> bytes:
+    """Мінімальний модуль: fd_write(fd=1, iov, 1, nwritten), proc_exit(0)."""
+    # Типи: 0 = (i32,i32,i32,i32)->i32 (fd_write), 1 = (i32)->() (proc_exit),
+    #        2 = ()->() (_start).
+    types = (
+        uleb(3)
+        + b"\x60" + uleb(4) + b"\x7f\x7f\x7f\x7f" + uleb(1) + b"\x7f"
+        + b"\x60" + uleb(1) + b"\x7f" + uleb(0)
+        + b"\x60" + uleb(0) + uleb(0)
+    )
+
+    entries = [
+        ("wasi_snapshot_preview1", "fd_write", 0),
+        ("wasi_snapshot_preview1", "proc_exit", 1),
+    ]
+    if extra_import:
+        # Той самий підпис, що fd_write, щоб дескриптор був простим; важливе лише
+        # ім'я, бо саме його перевіряє профіль.
+        entries.append(("wasi_snapshot_preview1", extra_import, 0))
+
+    imports = uleb(len(entries))
+    for module_name, field_name, type_index in entries:
+        imports += name(module_name) + name(field_name) + b"\x00" + uleb(type_index)
+
+    # Одна функція типу 2.
+    functions = uleb(1) + uleb(2)
+
+    # Одна сторінка пам'яті.
+    memory = uleb(1) + b"\x00" + uleb(1)
+
+    exports = uleb(2) + name("memory") + b"\x02" + uleb(0) + name("_start") + b"\x00" + uleb(
+        len(entries)
+    )
+
+    body = bytearray()
+    body += b"\x41" + sleb(1)          # i32.const 1   (stdout)
+    body += b"\x41" + sleb(IOVEC_ADDR)  # i32.const 0   (iovs)
+    body += b"\x41" + sleb(1)          # i32.const 1   (iovs_len)
+    body += b"\x41" + sleb(NWRITTEN_ADDR)  # i32.const 8 (nwritten)
+    body += b"\x10" + uleb(0)          # call fd_write
+    body += b"\x1a"                    # drop
+    body += b"\x41" + sleb(0)          # i32.const 0
+    body += b"\x10" + uleb(1)          # call proc_exit
+    body += b"\x0b"                    # end
+    code = uleb(1) + uleb(len(body)) + bytes(body)
+
+    # Дані: iovec {ptr=16, len=len(MESSAGE)} за адресою 0, рядок за адресою 16.
+    data_payload = struct.pack("<II", MESSAGE_ADDR, len(MESSAGE)) + MESSAGE
+    data = uleb(1) + b"\x00" + b"\x41" + sleb(IOVEC_ADDR) + b"\x0b" + uleb(
+        len(data_payload)
+    ) + data_payload
+
+    return (
+        b"\x00asm"
+        + struct.pack("<I", 1)
+        + section(1, types)
+        + section(2, imports)
+        + section(3, functions)
+        + section(5, memory)
+        + section(7, exports)
+        + section(10, code)
+        + section(11, data)
+    )
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    fixtures = {
+        "witness-ok.wasm": build(),
+        "witness-refused.wasm": build(extra_import="path_open"),
+    }
+    for filename, data in fixtures.items():
+        path = OUT / filename
+        path.write_bytes(data)
+        print(f"{path.relative_to(OUT.parent.parent)}  {len(data)} байт")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

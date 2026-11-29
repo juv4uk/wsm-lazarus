@@ -101,6 +101,17 @@ jobs:
         # який спиратимуться інші репозиторії.
         run: bash ./tests/test_wasi_run_contract.sh
 
+      - name: Run the witness fixture under a real runtime
+        # Модуль, згенерований байтами, виконується тут уперше. Без цього кроку
+        # «фікстура відповідає профілю» означало б лише «перевірка її приймає».
+        run: |
+          set -euo pipefail
+          if ! command -v wasmtime >/dev/null; then
+            echo "wasmtime недоступний; фікстура не виконана" >&2
+            exit 1
+          fi
+          bash ./scripts/wasi-run.sh wasi/fixtures/witness-ok.wasm 'WASI-WITNESS|ok'
+
       - name: Probe the WASI target
         env:
           # Порожньо — зонд бере fpc із PATH (закріплена версія з apt).
