@@ -34,6 +34,9 @@ jobs:
       - name: Materialize pinned authority slice
         run: ./scripts/sync-authority.sh
 
+      - name: Check reproducible FPC WASI bootstrap contract
+        run: bash ./tests/test_build_fpc_wasip1.sh
+
       - name: Run incremental M0 headless gate
         run: bash ./scripts/test.sh
 
