@@ -22,7 +22,7 @@ make_fake_path() {
         resolved="$(command -v "$tool")"
         ln -s "$resolved" "$destination/$tool"
     done
-    for tool in git make sha256sum; do
+    for tool in curl tar make sha256sum; do
         cat > "$destination/$tool" <<'FAKE'
 #!/bin/sh
 exit 0
@@ -84,7 +84,16 @@ run_expect "invalid source revision" 2 env \
     bash "$script" --check
 grep -q '40 lowercase hex' "$tmp/err" || bad "invalid source revision must name the 40-hex requirement"
 
-# 4. A normal --check reports a pinned source and the exact cross-build recipe,
+# 4. A custom source commit requires its own independently pinned archive digest.
+run_expect "custom source requires archive digest" 2 env \
+    PATH="$good_bin" HOME="$tmp/home" FPC_REVISION=0123456789abcdef0123456789abcdef01234567 \
+    FPC_SOURCE_DIR="$tmp/source-parent/source" \
+    FPC_WASM_PREFIX="$tmp/prefix-parent/prefix" \
+    FPC_WASM_EVIDENCE_DIR="$tmp/evidence-parent/evidence" \
+    bash "$script" --check
+grep -q 'without FPC_SOURCE_ARCHIVE_SHA256' "$tmp/err" || bad "custom source revision must require an archive digest"
+
+# 5. A normal --check reports a pinned source and the exact cross-build recipe,
 #    and never starts make.
 run_expect "pinned prerequisite check" 0 env \
     PATH="$good_bin" HOME="$tmp/home" \
@@ -92,11 +101,12 @@ run_expect "pinned prerequisite check" 0 env \
     FPC_WASM_PREFIX="$tmp/prefix-parent/prefix" \
     FPC_WASM_EVIDENCE_DIR="$tmp/evidence-parent/evidence" \
     bash "$script" --check
-grep -q '6b9f45334fc8dee59286ae778c693e36d7cb8271' "$tmp/out" || bad "default source SHA must be pinned"
+grep -q '6b9f45334fc8dee59286ae778c693e36d7cb8271' "$tmp/out" || bad "default source commit must be pinned"
+grep -q 'acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6' "$tmp/out" || bad "default source archive digest must be pinned"
 grep -q 'crossall -> crossinstall' "$tmp/out" || bad "the plan must name crossall -> crossinstall"
 grep -q -- '--check: prerequisites' "$tmp/out" || bad "--check must state that it did not build"
 
-# 5. Binutils is a required tool, not an optional warning.
+# 6. Binutils is a required tool, not an optional warning.
 run_expect "missing assembler" 1 env \
     PATH="$missing_as_bin" HOME="$tmp/home" \
     FPC_SOURCE_DIR="$tmp/source-parent/source" \
@@ -105,7 +115,7 @@ run_expect "missing assembler" 1 env \
     bash "$script" --check
 grep -q 'MISS as' "$tmp/out" || bad "missing as must be reported explicitly"
 
-# 6. --probe preflight accepts only the exact Wasmtime version.
+# 7. --probe preflight accepts only the exact Wasmtime version.
 cat > "$good_bin/wasmtime" <<'FAKE'
 #!/bin/sh
 if [ "$1" = "--version" ]; then
@@ -136,7 +146,7 @@ run_expect "wrong Wasmtime version refused" 1 env \
     bash "$script" --check --probe
 grep -q 'MISS wasmtime' "$tmp/out" || bad "wrong Wasmtime version must be a preflight failure"
 
-# 7. Refuse any generated output path inside the source checkout.
+# 8. Refuse any generated output path inside the source checkout.
 run_expect "repository output path refused" 2 env \
     PATH="$good_bin" HOME="$tmp/home" \
     FPC_SOURCE_DIR="$tmp/source-parent/source" \
@@ -145,10 +155,14 @@ run_expect "repository output path refused" 2 env \
     bash "$script" --check
 grep -q 'inside Git checkout' "$tmp/err" || bad "repository path refusal must name the reason"
 
-# 8. Static recipe invariants: no native build and no fake parity claim.
+# 9. Static recipe invariants: archive digest is checked before extraction,
+#    crossall/crossinstall are used, and runtime smoke is not called parity.
+grep -Fq 'curl --fail --location' "$script" || bad "source archive download must fail closed"
+grep -Fq 'observed_archive_sha' "$script" || bad "source archive digest must be checked"
 grep -Fq 'make -C "$source_real" crossall' "$script" || bad "build must use crossall"
 grep -Fq 'make -C "$source_real" crossinstall' "$script" || bad "install must use crossinstall"
 if grep -Fq 'clean all' "$script"; then bad "old clean all recipe must be absent"; fi
+if grep -Fq 'git clone' "$script"; then bad "build must use the pinned source archive, not a moving Git clone"; fi
 grep -Fq 'result=runtime-smoke' "$script" || bad "probe must be labelled runtime-smoke"
 if grep -Fq 'result=parity' "$script"; then bad "runtime smoke must never be labelled parity"; fi
 
