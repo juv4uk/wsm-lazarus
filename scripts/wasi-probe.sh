@@ -25,9 +25,36 @@ mkdir -p "$out"
 # джерел ppcx64, і той, що стоїть у системі. Без цього «немає цілі» завжди
 # означало б «немає в тому компіляторі, що випадково перший у PATH».
 FPC_BIN="${FPC_BIN:-fpc}"
+if ! command -v "$FPC_BIN" >/dev/null; then
+  {
+    echo "result=no-compiler"
+    echo "note=Компілятора $FPC_BIN немає в PATH; перевіряти ціль нема чим."
+  } > "$out/verdict.env"
+  cat "$out/verdict.env"
+  exit 0
+fi
+
 fpc_version="$("$FPC_BIN" -iV)"
 printf '%s\n' "$fpc_version" | tee "$out/summary.env"
 "$FPC_BIN" -i > "$out/fpc-info.txt" 2>&1 || true
+
+# Крос-компілятор — окреме питання від цілі.
+#
+# `fpc -Twasm32-wasi` виконує /usr/bin/ppcx64, звичайний x86_64-компілятор, який
+# просто не знає такої цілі. Це доводить «немає в закріпленому пакеті», і НЕ
+# доводить «немає в джерелах FPC»: справжній WASI-вивід робить ppcrosswasm32,
+# якого в пакеті може просто не бути.
+#
+# Тому зонд фіксує наявність крос-компіляторів окремо. Без цього рядка
+# target-absent читається як вирок мові, а не як властивість пакування.
+cross_compilers=""
+for candidate in ppcrosswasm32 ppcrosswasm64 ppcrossa64wasm32; do
+  if command -v "$candidate" >/dev/null; then
+    cross_compilers="${cross_compilers}${candidate} "
+  fi
+done
+cross_compilers="$(printf '%s' "$cross_compilers" | sed 's/ *$//')"
+echo "cross_compilers=${cross_compilers:-none}" | tee -a "$out/summary.env"
 
 # 1. Нативний еталон: той самий код, звичайний бінарник.
 "$FPC_BIN" -O2 -Mobjfpc -Sh -FE"$out" -owasi-probe-native "$root/wasi/probe.pas" >/dev/null
