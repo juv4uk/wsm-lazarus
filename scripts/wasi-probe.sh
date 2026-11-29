@@ -40,25 +40,60 @@ echo "native=$native_line"
 # Одна назва — це одна спроба, і невдала назва не доводить відсутності цілі. Тому
 # пробуємо всі відомі імена: `wasm32-wasi` (WASI Preview 1) і `wasm32` (голий
 # WebAssembly без системного інтерфейсу). Прийнята ціль і є відповіддю.
+# ВАЖЛИВО ПРО НАЗВИ. У FPC `-T` задає ОПЕРАЦІЙНУ СИСТЕМУ, а не процесор, і
+# правильна сучасна форма — `-Pwasm32 -Twasip1` (CPU + OS). Спроби
+# `-Twasm32-wasi` і `-Twasm32` — це Rust-подібні трійки, яких FPC не знає:
+# компілятор відповідає «Illegal parameter», і зонд доповідав відсутність цілі
+# через власну помилку в назві.
+#
+# Друге: у гілці 3.2.x генератора коду для wasm32 НЕМАЄ взагалі — у дереві
+# джерел є лише інертні записи cpu_wasm/system_wasm_wasm32 без каталогу
+# кодогенератора. Тому 3.2.2 не збере wasm за жодної назви, і жоден пакунок
+# Debian/Ubuntu не містить ppcrosswasm32. Ціль з'являється у 3.3.1/trunk.
+# Зонд має це показати, а не змішувати з помилкою прапорця.
 accepted=""
-for target in wasm32-wasi wasm32; do
+for spec in "wasm32-wasip1:-Pwasm32 -Twasip1" \
+            "wasm32-wasip1threads:-Pwasm32 -Twasip1threads" \
+            "wasm32-embedded:-Pwasm32 -Tembedded" \
+            "wasm32-wasi:-Twasm32-wasi" \
+            "wasm32:-Twasm32"; do
+  target="${spec%%:*}"
+  flags="${spec#*:}"
   log="$out/build-${target}.log"
-  if "$FPC_BIN" -O2 -Mobjfpc -Sh -T"$target" -FE"$out" -o"wasi-probe-${target}.wasm" \
+  # shellcheck disable=SC2086
+  if "$FPC_BIN" -O2 -Mobjfpc -Sh $flags -FE"$out" -o"wasi-probe-${target}.wasm" \
        "$root/wasi/probe.pas" >"$log" 2>&1; then
     echo "target_${target}=accepted" | tee -a "$out/summary.env"
     accepted="$target"
   else
+    # Не всі відмови означають «цілі немає». Немає крос-компілятора — це інша
+    # дія, ніж немає юнітів, і зовсім інша, ніж компілятор не знає такої назви.
+    # Один присудок на всі три робить зонд непроходимим там, де він мав би
+    # пройти, і не каже, що робити далі.
+    reason="$(bash "$root/scripts/classify-fpc-refusal.sh" "$log")"
     echo "target_${target}=refused" | tee -a "$out/summary.env"
+    echo "target_${target}_reason=${reason}" | tee -a "$out/summary.env"
     echo "  said: $(tail -n 2 "$log" | tr '\n' ' ')"
   fi
 done
 
 if [ -z "$accepted" ]; then
   {
-    echo "result=target-absent"
+    # Присудок береться з причин, а не з факту відмови: «немає крос-компілятора»
+    # і «немає такої цілі» вимагають різних дій, і плутати їх означає знову
+    # доповідати відсутність цілі через власну помилку.
+    reasons="$(grep -oE 'target_[a-z0-9_-]+_reason=.*' "$out/summary.env" 2>/dev/null | cut -d= -f2 | sort -u | tr '\n' ' ')"
+    case "$reasons" in
+      *cross-compiler-missing*) echo "result=cross-compiler-missing" ;;
+      *units-missing*)          echo "result=units-missing" ;;
+      *unsupported-flag*)       echo "result=probe-flag-error" ;;
+      *unrecognised-refusal*)   echo "result=unrecognised-refusal" ;;
+      *)                        echo "result=target-absent" ;;
+    esac
     echo "note=Закріплений fpc ${fpc_version} відмовив на всі кандидатні цілі; тексти у build-*.log."
     echo "native_reference=$native_line"
-    for target in wasm32-wasi wasm32; do
+    for target in wasm32-wasip1 wasm32-wasip1threads wasm32-embedded wasm32-wasi wasm32; do
+      [ -f "$out/build-${target}.log" ] || continue
       echo "compiler_said_${target}=$(tail -n 2 "$out/build-${target}.log" | tr '\n' ' ')"
     done
   } > "$out/verdict.env"
