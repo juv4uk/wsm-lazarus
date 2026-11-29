@@ -101,7 +101,7 @@ set +e
 printf '1000\n' | "$native_bin" > "$out/native.stdout" 2> "$out/native.stderr"
 native_exit=$?
 set -e
-printf 'native_exit=%d\n' "$native_exit" >> "$out/summary.env"
+printf 'native_exit=%s\n' "$native_exit" >> "$out/summary.env"
 if [ "$native_exit" -ne 0 ]; then
   write_verdict "not-verified" "reason=native-witness-failed" "native_exit=$native_exit"
   exit 1
@@ -113,12 +113,17 @@ wasi_cmd=("$wasi_bin" "${wasi_args[@]}" -O2 -Mobjfpc -Sh -FE"$out" -owasi-probe.
 printf '%q ' "${wasi_cmd[@]}" > "$out/wasi-build.command"
 printf '\n' >> "$out/wasi-build.command"
 if ! "${wasi_cmd[@]}" > "$out/wasi-build.log" 2>&1; then
-  if grep -Eiq 'Illegal parameter|Unknown option|Invalid option' "$out/wasi-build.log"; then
-    result="wrong-invocation"
-    reason="compiler-rejected-command-line"
+  if grep -Eiq 'Illegal parameter: -Twasip1|Unknown option.*-Twasip1|Invalid option.*-Twasip1' "$out/wasi-build.log"; then
+    # The invocation was pre-validated against the documented FPC CPU/OS pair.
+    # Refusal of this exact OS selector means this compiler build lacks wasip1.
+    result="target-absent"
+    reason="compiler-does-not-recognize-wasip1-os-target"
   elif grep -Eiq "does(n't| not) support target.*wasm32-wasip1|target.*wasip1.*not supported" "$out/wasi-build.log"; then
     result="target-absent"
     reason="compiler-reported-wasip1-target-absent"
+  elif grep -Eiq 'Illegal parameter|Unknown option|Invalid option' "$out/wasi-build.log"; then
+    result="wrong-invocation"
+    reason="compiler-rejected-unexpected-command-line-option"
   else
     result="not-verified"
     reason="wasi-build-failed-for-unclassified-reason"
