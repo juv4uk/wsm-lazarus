@@ -69,6 +69,20 @@ FAKE
 chmod +x "$tmp/bin/wasmtime"
 check "runtime-failure" 3 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "x"
 
+# 7. Гілка node: `node file.wasm` не працює — потрібен завантажувач. Підмінюємо
+# node скриптом, який перевіряє, що йому дали .mjs-шим, а не сам модуль.
+cat > "$tmp/bin/node" <<'FAKE'
+#!/usr/bin/env bash
+case "$1" in
+  *.mjs) ;;
+  *) echo "node got a non-shim argument: $1" >&2; exit 9 ;;
+esac
+echo "WASI-PROBE|ok|1000|500500"
+FAKE
+chmod +x "$tmp/bin/node"
+rm -f "$tmp/bin/wasmtime"
+check "node-shim" 0 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "WASI-PROBE|ok|1000|500500"
+
 if [ "$fail" -ne 0 ]; then
   echo "$fail case(s) failed" >&2
   exit 1
