@@ -29,8 +29,15 @@ git_url="$(printenv FPC_GIT_URL 2>/dev/null || true)"
 if [ -z "$git_url" ]; then git_url="https://gitlab.com/freepascal.org/fpc/source.git"; fi
 evidence_root="$(printenv FPC_WASM_EVIDENCE_DIR 2>/dev/null || true)"
 if [ -z "$evidence_root" ]; then evidence_root="$HOME/fpcwasm-evidence"; fi
-wasmtime_bin="$(printenv WASMTIME_BIN 2>/dev/null || true)"
-if [ -z "$wasmtime_bin" ]; then wasmtime_bin="$(command -v wasmtime 2>/dev/null || true)"; fi
+wasmtime_override="$(printenv WASMTIME_BIN 2>/dev/null || true)"
+if [ -n "$wasmtime_override" ]; then
+    case "$wasmtime_override" in
+        */*) wasmtime_bin="$wasmtime_override" ;;
+        *) wasmtime_bin="$(command -v "$wasmtime_override" 2>/dev/null || true)" ;;
+    esac
+else
+    wasmtime_bin="$(command -v wasmtime 2>/dev/null || true)"
+fi
 expected_bootstrap="$(printenv FPC_BOOTSTRAP_VERSION 2>/dev/null || true)"
 if [ -z "$expected_bootstrap" ]; then expected_bootstrap="3.2.2"; fi
 
@@ -171,9 +178,8 @@ evidence_dir="$(mktemp -d "$evidence_root_real/fpc-wasip1-$pinned_revision.XXXXX
 # The next run must use a fresh FPC_SOURCE_DIR rather than overwriting it.
 
 printf '\n== source checkout ==\n'
-git clone --no-checkout --filter=blob:none --depth 1 "$git_url" "$source_real"
-git -C "$source_real" fetch --depth 1 origin "$pinned_revision"
-git -C "$source_real" checkout --detach FETCH_HEAD
+git clone --no-checkout --filter=blob:none "$git_url" "$source_real"
+git -C "$source_real" checkout --detach "$pinned_revision"
 revision="$(git -C "$source_real" rev-parse HEAD)"
 if [ "$revision" != "$pinned_revision" ]; then
     printf 'source revision mismatch: expected %s got %s\n' "$pinned_revision" "$revision" >&2
