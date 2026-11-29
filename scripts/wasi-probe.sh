@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-Volnist
 #
-# Зонд цілі WASI: спершу факт, потім збирання, потім запуск.
+# Зонд цілі WASI: спершу нативний еталон, потім спроба збирання під WASI, потім запуск.
 #
-# Порядок навмисний. Спершу з'ясовуємо, які цілі знає закріплений компілятор
-# (`fpc -iT`), і лише якщо `wasm32-wasi` серед них — збираємо. Якщо цілі немає,
-# скрипт завершується з кодом 0 і пише це в evidence: відсутність цілі в
-# закріпленій версії — це теж результат, і він потрібен екосистемі, щоб не
-# будувати план на припущенні.
+# Ціль перевіряється СПРОБОЮ ЗБИРАННЯ, а не читанням списку цілей. Перша версія
+# цього скрипта питала `fpc -iT`, якого не існує: компілятор відповідав "Illegal
+# parameter", список був порожній, і порожній список виглядав як «цілі немає».
+# Тобто зонд доповідав target-absent через власну помилку — найгірший різновид
+# перевірки, бо вона не може пройти.
 #
-# Нативне збирання й запуск виконуються завжди: вони дають еталонний рядок, з
-# яким порівнюється вивід модуля. Без цього «модуль працює» означало б лише
-# «модуль щось надрукував».
+# Тепер доказом є відмова компілятора на `-Twasm32-wasi` (з його власним текстом
+# у wasi-build.log) або успішне збирання й запуск.
+#
+# Нативне збирання й запуск виконуються завжди: вони дають еталонний рядок, з яким
+# порівнюється вивід модуля. Без цього «модуль працює» означало б лише «модуль
+# щось надрукував».
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,20 +22,8 @@ out="${root}/evidence/wasi-target-probe"
 mkdir -p "$out"
 
 fpc_version="$(fpc -iV)"
-fpc_targets="$(fpc -iT 2>/dev/null || true)"
-printf '%s\n' "$fpc_targets" > "$out/fpc-targets.txt"
-
-{
-  echo "fpc_version=$fpc_version"
-  echo "targets=$fpc_targets"
-} | tee "$out/summary.env"
-
-has_wasi=0
-# `fpc -iT` друкує список цілей через кому; шукаємо саме wasm32-wasi.
-if printf '%s' "$fpc_targets" | tr ',' '\n' | grep -qx 'wasm32-wasi'; then
-  has_wasi=1
-fi
-echo "has_wasm32_wasi=$has_wasi" | tee -a "$out/summary.env"
+printf '%s\n' "$fpc_version" | tee "$out/summary.env"
+fpc -i > "$out/fpc-info.txt" 2>&1 || true
 
 # 1. Нативний еталон: той самий код, звичайний бінарник.
 fpc -O2 -Mobjfpc -Sh -FE"$out" -owasi-probe-native "$root/wasi/probe.pas" >/dev/null
@@ -40,18 +31,22 @@ native_line="$(printf '1000\n' | "$out/wasi-probe-native")"
 printf '%s\n' "$native_line" > "$out/native.stdout"
 echo "native=$native_line"
 
-if [ "$has_wasi" -eq 0 ]; then
+# 2. Спроба збирання під WASI — це і є перевірка цілі.
+build_log="$out/wasi-build.log"
+if fpc -O2 -Mobjfpc -Sh -Twasm32-wasi -FE"$out" -owasi-probe.wasm \
+     "$root/wasi/probe.pas" >"$build_log" 2>&1; then
+  echo "build=accepted" | tee -a "$out/summary.env"
+else
+  echo "build=refused" | tee -a "$out/summary.env"
   {
     echo "result=target-absent"
-    echo "note=Закріплений fpc ${fpc_version} не має цілі wasm32-wasi; модуль не збирався."
+    echo "note=Закріплений fpc ${fpc_version} відмовив на -Twasm32-wasi; див. wasi-build.log."
     echo "native_reference=$native_line"
+    echo "compiler_said=$(tail -n 3 "$build_log" | tr '\n' ' ')"
   } > "$out/verdict.env"
   cat "$out/verdict.env"
   exit 0
 fi
-
-# 2. Збирання під WASI.
-fpc -O2 -Mobjfpc -Sh -Twasm32-wasi -FE"$out" -owasi-probe.wasm "$root/wasi/probe.pas" >/dev/null
 
 # 3. Запуск під першим доступним середовищем виконання.
 run_wasi() {
