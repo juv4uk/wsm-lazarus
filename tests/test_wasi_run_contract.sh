@@ -68,17 +68,23 @@ check stderr-mismatch 1 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDERR=warning "$
 check runtime-trap 3 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_EXIT=134 FAKE_STDERR='wasm trap: unreachable' "$runner" "$tmp/module.wasm" ''
 check pinned-wasmer 0 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=wasmer WASI_RUNTIME_VERSION=5.0.0 FAKE_STDOUT=ok "$runner" "$tmp/module.wasm" ok
 
-# Two simultaneous invocations have distinct temporary files and keep outputs separate.
+# File-based expected output also preserves a trailing newline byte-for-byte.
+printf 'file-output\n' > "$tmp/expected.stdout"
+printf 'file-error\n' > "$tmp/expected.stderr"
+check expected-files 0 env PATH="$tmp/bin:/usr/bin:/bin" WASI_EXPECTED_STDOUT_FILE="$tmp/expected.stdout" WASI_EXPECTED_STDERR_FILE="$tmp/expected.stderr" FAKE_STDOUT=$'file-output\n' FAKE_STDERR=$'file-error\n' "$runner" "$tmp/module.wasm" ''
+
+# Concurrent runtime failures must retain their own stderr, not overwrite a shared path.
 set +e
-env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDOUT=alpha "$runner" "$tmp/module.wasm" alpha >"$tmp/a.out" 2>"$tmp/a.err" & pid_a=$!
-env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDOUT=beta "$runner" "$tmp/module.wasm" beta >"$tmp/b.out" 2>"$tmp/b.err" & pid_b=$!
+env PATH="$tmp/bin:/usr/bin:/bin" FAKE_EXIT=134 FAKE_STDERR='wasm trap: alpha' "$runner" "$tmp/module.wasm" '' >"$tmp/a.out" 2>"$tmp/a.err" & pid_a=$!
+env PATH="$tmp/bin:/usr/bin:/bin" FAKE_EXIT=134 FAKE_STDERR='wasm trap: beta' "$runner" "$tmp/module.wasm" '' >"$tmp/b.out" 2>"$tmp/b.err" & pid_b=$!
 wait "$pid_a"; code_a=$?
 wait "$pid_b"; code_b=$?
 set -e
-if [ "$code_a" -eq 0 ] && [ "$code_b" -eq 0 ] && grep -q 'runtime=wasmtime' "$tmp/a.out" && grep -q 'runtime=wasmtime' "$tmp/b.out"; then
-  echo 'ok   concurrent-invocations'
+if [ "$code_a" -eq 3 ] && [ "$code_b" -eq 3 ] && grep -q 'alpha' "$tmp/a.err" && grep -q 'beta' "$tmp/b.err"; then
+  echo 'ok   concurrent-private-stderr'
 else
-  echo "FAIL concurrent-invocations (a=$code_a b=$code_b)" >&2
+  echo "FAIL concurrent-private-stderr (a=$code_a b=$code_b)" >&2
+  cat "$tmp/a.err" "$tmp/b.err" >&2
   fail=$((fail+1))
 fi
 
