@@ -48,14 +48,30 @@ for target in wasm32-wasi wasm32; do
     echo "target_${target}=accepted" | tee -a "$out/summary.env"
     accepted="$target"
   else
+    # Не всі відмови означають «цілі немає». Немає крос-компілятора — це інша
+    # дія, ніж немає юнітів, і зовсім інша, ніж компілятор не знає такої назви.
+    # Один присудок на всі три робить зонд непроходимим там, де він мав би
+    # пройти, і не каже, що робити далі.
+    reason="$(bash "$root/scripts/classify-fpc-refusal.sh" "$log")"
     echo "target_${target}=refused" | tee -a "$out/summary.env"
+    echo "target_${target}_reason=${reason}" | tee -a "$out/summary.env"
     echo "  said: $(tail -n 2 "$log" | tr '\n' ' ')"
   fi
 done
 
 if [ -z "$accepted" ]; then
   {
-    echo "result=target-absent"
+    # Присудок береться з причин, а не з факту відмови: «немає крос-компілятора»
+    # і «немає такої цілі» вимагають різних дій, і плутати їх означає знову
+    # доповідати відсутність цілі через власну помилку.
+    reasons="$(grep -oE 'target_[a-z0-9_-]+_reason=.*' "$out/summary.env" 2>/dev/null | cut -d= -f2 | sort -u | tr '\n' ' ')"
+    case "$reasons" in
+      *cross-compiler-missing*) echo "result=cross-compiler-missing" ;;
+      *units-missing*)          echo "result=units-missing" ;;
+      *unsupported-flag*)       echo "result=probe-flag-error" ;;
+      *unrecognised-refusal*)   echo "result=unrecognised-refusal" ;;
+      *)                        echo "result=target-absent" ;;
+    esac
     echo "note=Закріплений fpc ${fpc_version} відмовив на всі кандидатні цілі; тексти у build-*.log."
     echo "native_reference=$native_line"
     for target in wasm32-wasi wasm32; do
