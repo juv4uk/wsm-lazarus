@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "wasi-check-imports.py"
 PROFILE = ROOT / "wasi" / "wasi-profile.snapshot.json"
 ENTRY = ROOT / "scripts" / "wasi-conformance.sh"
+CHAIN = ROOT / "scripts" / "wasi-chain.sh"
 # Абсолютний шлях до bash: частина тестів підміняє PATH цілком, щоб прибрати
 # рушій WASI, і тоді `bash` за іменем уже не знайти.
 BASH = shutil.which("bash") or "/bin/bash"
@@ -522,6 +523,223 @@ class ConformanceEntryPointTests(unittest.TestCase):
         for line in (self.summary(refused), self.summary(allowed)):
             self.assertTrue(line.startswith("WASI-CONFORMANCE|"), line)
             self.assertNotIn("  ", line)
+
+
+class ChainTests(unittest.TestCase):
+    """The chain's contract is which step it stops at, not only whether it fails.
+
+    A chain that reports "failed" without naming the step teaches the next line
+    nothing, and the two defects real records already carried — absolute sandbox
+    paths, an empty allowlist — were both invisible for exactly that reason. So
+    every case here asserts the step number and the machine-readable reason.
+
+    The record steps need `juv4uk/ecosystem` in the tree (or `WASI_ECOSYSTEM`).
+    They are skipped, not faked, when it is absent: a chain validated against a
+    stub generator would be validated against nothing.
+    """
+
+    def setUp(self) -> None:
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.out = self.dir / "record.json"
+
+    def ecosystem(self) -> Path | None:
+        candidate = os.environ.get("WASI_ECOSYSTEM")
+        if candidate and (Path(candidate) / "tools" / "wasi_record_from_wasm.py").is_file():
+            return Path(candidate)
+        sibling = ROOT.parent / "ecosystem"
+        if (sibling / "tools" / "wasi_record_from_wasm.py").is_file():
+            return sibling
+        return None
+
+    def run_chain(self, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
+        environment = dict(os.environ)
+        if env:
+            environment.update(env)
+        return subprocess.run(
+            [BASH, str(CHAIN), *args],
+            cwd=str(ROOT), capture_output=True, text=True, env=environment,
+        )
+
+    def stopped(self, result: subprocess.CompletedProcess) -> dict:
+        lines = [
+            line for line in result.stdout.splitlines()
+            if line.startswith("WASI-CHAIN|stopped|")
+        ]
+        self.assertEqual(len(lines), 1, result.stdout + result.stderr)
+        return self.fields(lines[0])
+
+    def fields(self, line: str) -> dict:
+        result: dict[str, str] = {}
+        for part in line.split("|")[2:]:
+            key, _, value = part.partition("=")
+            result[key] = value
+        return result
+
+    def fake_runtime(self, body: str) -> dict:
+        bindir = self.dir / "bin"
+        bindir.mkdir(exist_ok=True)
+        script = bindir / "wasmtime"
+        script.write_text("#!/usr/bin/env bash\n" + body + "\n", encoding="utf-8")
+        script.chmod(0o755)
+        return {"PATH": str(bindir) + os.pathsep + os.environ.get("PATH", "")}
+
+    def minimal_path(self) -> dict:
+        """Everything the chain needs except a WASI runtime."""
+        bindir = self.dir / "minbin"
+        bindir.mkdir(exist_ok=True)
+        tools = ("bash", "python3", "grep", "head", "tail", "sed", "mktemp", "dirname",
+                 "basename", "mkdir", "rm", "mv", "tr", "wc", "cat", "git")
+        for tool in tools:
+            found = shutil.which(tool)
+            self.assertIsNotNone(found, f"потрібен {tool} для цього тесту")
+            link = bindir / tool
+            if not link.exists():
+                link.symlink_to(found)
+        return {"PATH": str(bindir)}
+
+    # --- step 1 -----------------------------------------------------------
+    def test_a_refused_module_stops_at_step_one(self) -> None:
+        result = self.run_chain(
+            "wasi/fixtures/witness-refused.wasm",
+            "--expected", "WASI-WITNESS|ok", "--out", str(self.out),
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "1")
+        self.assertEqual(fields["reason"], "refused")
+        self.assertFalse(self.out.exists(), "запис не має з'являтися після відмови профілю")
+
+    def test_a_missing_module_stops_at_step_one(self) -> None:
+        result = self.run_chain("wasi/fixtures/absent.wasm", "--out", str(self.out))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "1")
+        self.assertEqual(fields["reason"], "unreadable")
+
+    # --- step 2 -----------------------------------------------------------
+    def test_a_mismatched_run_stops_at_step_two(self) -> None:
+        result = self.run_chain(
+            "wasi/fixtures/witness-ok.wasm",
+            "--expected", "WASI-WITNESS|ok", "--out", str(self.out),
+            env=self.fake_runtime('echo "щось інше"'),
+        )
+        self.assertEqual(result.returncode, 3, result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "2")
+        self.assertEqual(fields["reason"], "mismatch")
+        self.assertFalse(self.out.exists())
+
+    def test_without_a_runtime_the_chain_stops_before_the_record(self) -> None:
+        """A record naming a runtime that never ran would be the defect, not the fix."""
+        result = self.run_chain(
+            "wasi/fixtures/witness-ok.wasm",
+            "--expected", "WASI-WITNESS|ok", "--out", str(self.out),
+            env=self.minimal_path(),
+        )
+        self.assertEqual(result.returncode, 9, result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "2")
+        self.assertEqual(fields["reason"], "no-runtime")
+        self.assertFalse(self.out.exists())
+
+    # --- step 3: the record is not invented --------------------------------
+    def test_without_the_ecosystem_the_chain_stops_before_the_record(self) -> None:
+        absent = self.dir / "no-ecosystem"
+        result = self.run_chain(
+            "wasi/fixtures/witness-ok.wasm",
+            "--ecosystem", str(absent), "--out", str(self.out),
+        )
+        self.assertEqual(result.returncode, 5, result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "3")
+        self.assertEqual(fields["reason"], "ecosystem-missing")
+        self.assertFalse(self.out.exists(), "без інструментів екосистеми запису бути не має")
+
+    def test_a_directory_without_the_generator_is_treated_as_absent(self) -> None:
+        """`tools/` present but the generator missing is still "no tooling"."""
+        hollow = self.dir / "hollow-ecosystem"
+        (hollow / "tools").mkdir(parents=True)
+        (hollow / "tools" / "wasi_evidence.py").write_text("", encoding="utf-8")
+        result = self.run_chain(
+            "wasi/fixtures/witness-ok.wasm",
+            "--ecosystem", str(hollow), "--out", str(self.out),
+        )
+        self.assertEqual(result.returncode, 5, result.stderr)
+        self.assertEqual(self.stopped(result)["reason"], "ecosystem-missing")
+        self.assertFalse(self.out.exists())
+
+    def test_the_chain_does_not_invent_the_oracle_or_the_baseline(self) -> None:
+        """The generator leaves both fields empty on purpose; the caller states them."""
+        hollow = self.dir / "generator-ecosystem"
+        (hollow / "tools").mkdir(parents=True)
+        (hollow / "tools" / "wasi_record_from_wasm.py").write_text("", encoding="utf-8")
+        result = self.run_chain(
+            "wasi/fixtures/witness-ok.wasm",
+            "--ecosystem", str(hollow), "--out", str(self.out),
+        )
+        self.assertEqual(result.returncode, 64, result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "3")
+        self.assertEqual(fields["reason"], "missing-oracle-or-baseline")
+        self.assertFalse(self.out.exists())
+
+    def test_a_failing_generator_stops_at_step_three(self) -> None:
+        """A generator that dies must not leave a half-written record behind."""
+        hollow = self.dir / "broken-generator-ecosystem"
+        (hollow / "tools").mkdir(parents=True)
+        (hollow / "tools" / "wasi_record_from_wasm.py").write_text(
+            "import sys\nsys.exit(3)\n", encoding="utf-8"
+        )
+        result = self.run_chain(
+            "wasi/fixtures/witness-ok.wasm", "--oracle", "o", "--baseline", "b",
+            "--ecosystem", str(hollow), "--out", str(self.out),
+        )
+        self.assertEqual(result.returncode, 6, result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "3")
+        self.assertEqual(fields["reason"], "generator-failed")
+        self.assertFalse(self.out.exists())
+
+    # --- steps 4 and 5: against the real tooling ---------------------------
+    def test_an_absolute_artifact_path_fails_the_record_check(self) -> None:
+        """The defect two real records carried: a path only its author could resolve."""
+        ecosystem = self.ecosystem()
+        if ecosystem is None:
+            self.skipTest("juv4uk/ecosystem не знайдено: перевірку запису нема на чому прогнати")
+        outside = Path(tempfile.mkdtemp()) / "outside.wasm"
+        self.addCleanup(shutil.rmtree, outside.parent, True)
+        shutil.copy2(ROOT / "wasi" / "fixtures" / "witness-ok.wasm", outside)
+        result = self.run_chain(
+            str(outside), "--expected", "WASI-WITNESS|ok",
+            "--oracle", "фікстура", "--baseline", "фікстура",
+            "--ecosystem", str(ecosystem), "--out", str(self.out),
+        )
+        self.assertEqual(result.returncode, 7, result.stdout + result.stderr)
+        fields = self.stopped(result)
+        self.assertEqual(fields["step"], "4")
+        self.assertEqual(fields["reason"], "absolute-path")
+        self.assertIn("artifact.path", result.stdout)
+
+    def test_a_complete_run_writes_a_record_that_passes_its_own_check(self) -> None:
+        ecosystem = self.ecosystem()
+        if ecosystem is None:
+            self.skipTest("juv4uk/ecosystem не знайдено: повний ланцюг нема на чому прогнати")
+        result = self.run_chain(
+            "wasi/fixtures/witness-ok.wasm", "--expected", "WASI-WITNESS|ok",
+            "--oracle", "wasi/make-fixtures.py", "--baseline", "нативний білд",
+            "--ecosystem", str(ecosystem), "--out", str(self.out),
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(self.out.is_file())
+        record = json.loads(self.out.read_text(encoding="utf-8"))
+        self.assertEqual(record["imports"]["observed"],
+                         ["wasi_snapshot_preview1.fd_write", "wasi_snapshot_preview1.proc_exit"])
+        self.assertTrue(record["imports"]["allowlist"], "allowlist не може бути порожнім")
+        self.assertEqual(record["artifact"]["path"], "wasi/fixtures/witness-ok.wasm")
+        self.assertTrue(record["oracle"]["agrees"])
+        self.assertIn("imports.allowlist", " ".join(record["gaps"]))
+        self.assertIn("WASI-CHAIN|ok|", result.stdout)
 
 
 if __name__ == "__main__":
