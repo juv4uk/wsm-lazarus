@@ -125,6 +125,30 @@ jobs:
           fi
           bash ./scripts/wasi-run.sh wasi/fixtures/witness-ok.wasm 'WASI-WITNESS|ok'
 
+      - name: Run the end-to-end evidence chain
+        # Ланцюг проходить п'ять кроків (профіль → виконання → запис → перевірка
+        # запису → зведення прогалин) і зупиняється на першому, який не пройшов.
+        # Тут він перевіряє те, що цей репозиторій справді може перевірити сам:
+        # кроки 1–2 і чесну зупинку перед записом.
+        #
+        # `juv4uk/ecosystem` приватний і в цьому CI недоступний, тому крок 3 не
+        # виконується: ланцюг зупиняється з кодом 5 і каже це вголос. Приймаємо
+        # рівно цей код — і жоден інший. Зелений результат тут означає «ланцюг
+        # дійшов до тієї межі, до якої міг», а не «запис створено».
+        run: |
+          set -uo pipefail
+          code=0
+          bash ./scripts/wasi-chain.sh wasi/fixtures/witness-ok.wasm \
+            --expected 'WASI-WITNESS|ok' \
+            --oracle 'wasi/make-fixtures.py — рядок WASI-WITNESS|ok зашитий у генератор' \
+            --baseline 'нативний білд того самого коду (WASI-PROBE)' \
+            --out "$RUNNER_TEMP/wasi-chain-record.json" || code=$?
+          case "$code" in
+            0) echo "ланцюг пройдено повністю: запис створено й перевірено";;
+            5) echo "інструментів екосистеми немає: ланцюг зупинився перед кроком 3, запис не створено";;
+            *) echo "ланцюг зупинився на кроці з кодом $code" >&2; exit "$code";;
+          esac
+
       - name: Probe the WASI target
         env:
           # Порожньо — зонд бере fpc із PATH (закріплена версія з apt).
