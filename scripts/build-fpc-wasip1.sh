@@ -23,13 +23,6 @@ default_archive_sha256="acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67
 pinned_revision="$(printenv FPC_REVISION 2>/dev/null || true)"
 if [ -z "$pinned_revision" ]; then pinned_revision="$default_revision"; fi
 archive_sha256="$(printenv FPC_SOURCE_ARCHIVE_SHA256 2>/dev/null || true)"
-if [ -z "$archive_sha256" ]; then
-    if [ "$pinned_revision" != "$default_revision" ]; then
-        printf 'refusing custom FPC_REVISION without FPC_SOURCE_ARCHIVE_SHA256\n' >&2
-        exit 2
-    fi
-    archive_sha256="$default_archive_sha256"
-fi
 
 prefix="$(printenv FPC_WASM_PREFIX 2>/dev/null || true)"
 if [ -z "$prefix" ]; then prefix="$HOME/fpcwasm"; fi
@@ -87,6 +80,13 @@ revision_length="$(printf '%s' "$pinned_revision" | wc -c | tr -d ' ')"
 if [ "$revision_length" -ne 40 ]; then
     printf 'refusing invalid FPC_REVISION: expected 40 lowercase hex characters\n' >&2
     exit 2
+fi
+if [ -z "$archive_sha256" ]; then
+    if [ "$pinned_revision" != "$default_revision" ]; then
+        printf 'refusing custom FPC_REVISION without FPC_SOURCE_ARCHIVE_SHA256\n' >&2
+        exit 2
+    fi
+    archive_sha256="$default_archive_sha256"
 fi
 case "$archive_sha256" in
     *[!0-9a-f]*|'')
