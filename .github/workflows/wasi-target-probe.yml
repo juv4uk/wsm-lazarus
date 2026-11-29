@@ -84,6 +84,12 @@ jobs:
           echo "FPC_SRC_BIN=/tmp/fpc-3.2.2/compiler/ppcx64" >> "$GITHUB_ENV"
           /tmp/fpc-3.2.2/compiler/ppcx64 -iV
 
+      - name: Check the refusal classifier contract
+        # Причина відмови компілятора визначає, що робити далі: поставити
+        # крос-компілятор, зібрати юніти чи змінити назву цілі. Один присудок
+        # на всі випадки робить зонд непроходимим там, де він мав би пройти.
+        run: bash ./tests/test_classify_fpc_refusal.sh
+
       - name: Check the WASI runner contract
         # Контракт кодів виходу перевіряється без справжнього .wasm: підмінюємо
         # середовище виконання скриптом. Це дешево й ловить зміну контракту, на
