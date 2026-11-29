@@ -1,76 +1,89 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-Volnist
-#
-# Перевіряє контракт scripts/wasi-run.sh без WASI-модуля: підмінює середовище
-# виконання маленьким скриптом, який поводиться як wasmtime.
-#
-# Навіщо: сам скрипт не може бути перевірений у CI без справжнього .wasm, а
-# контракт кодів виходу — це те, на що спиратимуться інші репозиторії. Тому
-# перевіряємо саме контракт, а не наявність runtime.
+# Fake-runtime contract tests only; these do NOT constitute a real guest receipt.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 runner="$root/scripts/wasi-run.sh"
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+
+mkdir -p "$tmp/bin" "$tmp/empty"
+: > "$tmp/module.wasm"
+cat > "$tmp/bin/wasmtime" <<'FAKE'
+#!/usr/bin/env bash
+if [ "${1-}" = "--version" ]; then
+  echo "wasmtime ${FAKE_VERSION:-51.0.0}"
+  exit 0
+fi
+[ "${1-}" = run ] && shift
+cat >/dev/null
+printf '%s' "${FAKE_STDOUT-}"
+printf '%s' "${FAKE_STDERR-}" >&2
+exit "${FAKE_EXIT:-0}"
+FAKE
+cat > "$tmp/bin/wasmer" <<'FAKE'
+#!/usr/bin/env bash
+if [ "${1-}" = "--version" ]; then
+  echo "wasmer ${FAKE_VERSION:-5.0.0}"
+  exit 0
+fi
+[ "${1-}" = run ] && shift
+cat >/dev/null
+printf '%s' "${FAKE_STDOUT-}"
+printf '%s' "${FAKE_STDERR-}" >&2
+exit "${FAKE_EXIT:-0}"
+FAKE
+chmod +x "$tmp/bin/wasmtime" "$tmp/bin/wasmer"
 
 fail=0
 check() {
-  local name="$1" expected_code="$2"
+  local name=$1 expected=$2
   shift 2
   set +e
-  "$@" >"$tmp/out" 2>"$tmp/err"
-  local code=$?
+  "$@" >"$tmp/result.out" 2>"$tmp/result.err"
+  local actual=$?
   set -e
-  if [ "$code" -ne "$expected_code" ]; then
-    echo "FAIL $name: exit $code, expected $expected_code" >&2
-    sed -n '1,3p' "$tmp/err" >&2 || true
-    fail=$((fail + 1))
+  if [ "$actual" -eq "$expected" ]; then
+    printf 'ok   %s (exit %s)\n' "$name" "$actual"
   else
-    echo "ok   $name"
+    printf 'FAIL %s (exit %s; expected %s)\n' "$name" "$actual" "$expected" >&2
+    cat "$tmp/result.err" >&2
+    fail=$((fail+1))
   fi
 }
 
-# 1. Немає аргументів — 64.
-check "usage" 64 "$runner"
+check usage 64 env PATH="$tmp/bin:/usr/bin:/bin" /bin/bash "$runner"
+check missing-module 64 env PATH="$tmp/bin:/usr/bin:/bin" /bin/bash "$runner" "$tmp/no.wasm" ok
+check invalid-expected-exit 64 env PATH="$tmp/bin:/usr/bin:/bin" /bin/bash "$runner" "$tmp/module.wasm" ok '' 999
+check no-runtime 2 env PATH="$tmp/empty" /bin/bash "$runner" "$tmp/module.wasm" ok
+check runtime-version-mismatch 2 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_VERSION=50.0.0 "$runner" "$tmp/module.wasm" ok
+check unsupported-runtime 64 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=node "$runner" "$tmp/module.wasm" ok
 
-# 2. Немає такого модуля — 64.
-check "missing-module" 64 "$runner" "$tmp/absent.wasm" "x"
+check positive-exact-bytes 0 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDOUT=$'hello\n' "$runner" "$tmp/module.wasm" $'hello\n'
+check expected-negative-exit 0 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_EXIT=1 FAKE_STDOUT= FAKE_STDERR=$'refused\n' "$runner" "$tmp/module.wasm" '' '' 1 $'refused\n'
+check unexpected-exit 1 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_EXIT=1 "$runner" "$tmp/module.wasm" ''
+check stdout-mismatch 1 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDOUT=wrong "$runner" "$tmp/module.wasm" expected
+check stderr-mismatch 1 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDERR=warning "$runner" "$tmp/module.wasm" ''
+check runtime-trap 3 env PATH="$tmp/bin:/usr/bin:/bin" FAKE_EXIT=134 FAKE_STDERR='wasm trap: unreachable' "$runner" "$tmp/module.wasm" ''
+check pinned-wasmer 0 env PATH="$tmp/bin:/usr/bin:/bin" WASI_RUNTIME=wasmer WASI_RUNTIME_VERSION=5.0.0 FAKE_STDOUT=ok "$runner" "$tmp/module.wasm" ok
 
-# 3. Модуль є, але немає runtime — 2.
-: > "$tmp/fake.wasm"
-mkdir -p "$tmp/bin"
-# PATH містить лише порожній каталог: жодного wasmtime/wasmer/wasm3/node. Сам
-# скрипт запускаємо через bash, бо `#!/usr/bin/env bash` теж шукає bash у PATH.
-check "no-runtime" 2 env PATH="$tmp/bin" /bin/bash "$runner" "$tmp/fake.wasm" "x"
-
-# 4. Runtime підмінено: вивід збігається — 0.
-cat > "$tmp/bin/wasmtime" <<'FAKE'
-#!/usr/bin/env bash
-echo "WASI-PROBE|ok|1000|500500"
-FAKE
-chmod +x "$tmp/bin/wasmtime"
-check "parity" 0 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "WASI-PROBE|ok|1000|500500"
-
-# 5. Runtime підмінено: вивід інший — 1.
-cat > "$tmp/bin/wasmtime" <<'FAKE'
-#!/usr/bin/env bash
-echo "WASI-PROBE|ok|1000|0"
-FAKE
-chmod +x "$tmp/bin/wasmtime"
-check "mismatch" 1 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "WASI-PROBE|ok|1000|500500"
-
-# 6. Runtime підмінено: падає — 3.
-cat > "$tmp/bin/wasmtime" <<'FAKE'
-#!/usr/bin/env bash
-echo "trap" >&2
-exit 134
-FAKE
-chmod +x "$tmp/bin/wasmtime"
-check "runtime-failure" 3 env PATH="$tmp/bin:/usr/bin:/bin" "$runner" "$tmp/fake.wasm" "x"
+# Two simultaneous invocations have distinct temporary files and keep outputs separate.
+set +e
+env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDOUT=alpha "$runner" "$tmp/module.wasm" alpha >"$tmp/a.out" 2>"$tmp/a.err" & pid_a=$!
+env PATH="$tmp/bin:/usr/bin:/bin" FAKE_STDOUT=beta "$runner" "$tmp/module.wasm" beta >"$tmp/b.out" 2>"$tmp/b.err" & pid_b=$!
+wait "$pid_a"; code_a=$?
+wait "$pid_b"; code_b=$?
+set -e
+if [ "$code_a" -eq 0 ] && [ "$code_b" -eq 0 ] && grep -q 'runtime=wasmtime' "$tmp/a.out" && grep -q 'runtime=wasmtime' "$tmp/b.out"; then
+  echo 'ok   concurrent-invocations'
+else
+  echo "FAIL concurrent-invocations (a=$code_a b=$code_b)" >&2
+  fail=$((fail+1))
+fi
 
 if [ "$fail" -ne 0 ]; then
-  echo "$fail case(s) failed" >&2
+  printf '\n%d test(s) failed\n' "$fail" >&2
   exit 1
 fi
-echo "wasi-run contract: all cases ok"
+printf '\nwasi-run contract: all fake-runtime tests passed; no real WASM guest was executed\n'
