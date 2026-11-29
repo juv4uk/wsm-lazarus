@@ -24,11 +24,7 @@ if [ -z "$pinned_revision" ]; then pinned_revision="$default_revision"; fi
 prefix="$(printenv FPC_WASM_PREFIX 2>/dev/null || true)"
 if [ -z "$prefix" ]; then prefix="$HOME/fpcwasm"; fi
 source_dir="$(printenv FPC_SOURCE_DIR 2>/dev/null || true)"
-if [ -z "$source_dir" ]; then
-    tmpdir="$(printenv TMPDIR 2>/dev/null || true)"
-    if [ -z "$tmpdir" ]; then tmpdir=/tmp; fi
-    source_dir="$(mktemp -u "$tmpdir/fpc-wasip1-source.XXXXXX")"
-fi
+if [ -z "$source_dir" ]; then source_dir="$HOME/fpc-source-$pinned_revision"; fi
 git_url="$(printenv FPC_GIT_URL 2>/dev/null || true)"
 if [ -z "$git_url" ]; then git_url="https://gitlab.com/freepascal.org/fpc/source.git"; fi
 evidence_root="$(printenv FPC_WASM_EVIDENCE_DIR 2>/dev/null || true)"
