@@ -12,23 +12,35 @@
 # --probe виконує runtime smoke фіксованої hello-програми.
 # Це НЕ native parity: native FPC oracle тут не компілюється і не запускається.
 #
-# Рецепт звірено з FreeBSD lang/fpc-wasip1-devel:
-# PP=fpc, CPU_TARGET=wasm32, OS_TARGET=wasip1, crossall -> crossinstall.
+# Source commit і archive SHA звірені з FreeBSD lang/fpc-wasip1-devel.
+# Cross-build recipe: PP=fpc, CPU_TARGET=wasm32, OS_TARGET=wasip1,
+# crossall -> crossinstall.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 default_revision="6b9f45334fc8dee59286ae778c693e36d7cb8271"
+default_archive_sha256="acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6"
 pinned_revision="$(printenv FPC_REVISION 2>/dev/null || true)"
 if [ -z "$pinned_revision" ]; then pinned_revision="$default_revision"; fi
+archive_sha256="$(printenv FPC_SOURCE_ARCHIVE_SHA256 2>/dev/null || true)"
+if [ -z "$archive_sha256" ]; then
+    if [ "$pinned_revision" != "$default_revision" ]; then
+        printf 'refusing custom FPC_REVISION without FPC_SOURCE_ARCHIVE_SHA256\n' >&2
+        exit 2
+    fi
+    archive_sha256="$default_archive_sha256"
+fi
 
 prefix="$(printenv FPC_WASM_PREFIX 2>/dev/null || true)"
 if [ -z "$prefix" ]; then prefix="$HOME/fpcwasm"; fi
 source_dir="$(printenv FPC_SOURCE_DIR 2>/dev/null || true)"
 if [ -z "$source_dir" ]; then source_dir="$HOME/fpc-source-$pinned_revision"; fi
-git_url="$(printenv FPC_GIT_URL 2>/dev/null || true)"
-if [ -z "$git_url" ]; then git_url="https://gitlab.com/freepascal.org/fpc/source.git"; fi
 evidence_root="$(printenv FPC_WASM_EVIDENCE_DIR 2>/dev/null || true)"
 if [ -z "$evidence_root" ]; then evidence_root="$HOME/fpcwasm-evidence"; fi
+source_url="$(printenv FPC_SOURCE_ARCHIVE_URL 2>/dev/null || true)"
+if [ -z "$source_url" ]; then
+    source_url="https://gitlab.com/freepascal.org/fpc/source/-/archive/$pinned_revision/source-$pinned_revision.tar.gz"
+fi
 wasmtime_override="$(printenv WASMTIME_BIN 2>/dev/null || true)"
 if [ -n "$wasmtime_override" ]; then
     case "$wasmtime_override" in
@@ -76,10 +88,19 @@ if [ "$revision_length" -ne 40 ]; then
     printf 'refusing invalid FPC_REVISION: expected 40 lowercase hex characters\n' >&2
     exit 2
 fi
+case "$archive_sha256" in
+    *[!0-9a-f]*|'')
+        printf 'refusing invalid FPC_SOURCE_ARCHIVE_SHA256: expected 64 lowercase hex characters\n' >&2
+        exit 2
+        ;;
+esac
+archive_sha_length="$(printf '%s' "$archive_sha256" | wc -c | tr -d ' ')"
+if [ "$archive_sha_length" -ne 64 ]; then
+    printf 'refusing invalid FPC_SOURCE_ARCHIVE_SHA256: expected 64 lowercase hex characters\n' >&2
+    exit 2
+fi
 
-resolve_path() {
-    realpath -m "$1"
-}
+resolve_path() { realpath -m "$1"; }
 root_real="$(resolve_path "$root")"
 prefix_real="$(resolve_path "$prefix")"
 source_real="$(resolve_path "$source_dir")"
@@ -108,7 +129,8 @@ require() {
 }
 
 printf '== prerequisites ==\n'
-require git
+require curl
+require tar
 require make
 require fpc
 require as
@@ -145,12 +167,13 @@ if [ "$do_probe" -eq 1 ]; then
 fi
 
 printf '\n== pinned build plan ==\n'
-printf 'source URL:       %s\n' "$git_url"
-printf 'source revision:  %s\n' "$pinned_revision"
+printf 'source commit:    %s\n' "$pinned_revision"
+printf 'source archive:   %s\n' "$source_url"
+printf 'archive SHA-256:  %s\n' "$archive_sha256"
 printf 'bootstrap FPC:    %s (%s)\n' "$bootstrap_version" "$bootstrap_fpc"
 printf 'target:           CPU_TARGET=wasm32 OS_TARGET=wasip1\n'
 printf 'build recipe:     crossall -> crossinstall\n'
-printf 'source checkout:  %s\n' "$source_real"
+printf 'source directory: %s\n' "$source_real"
 printf 'install prefix:   %s\n' "$prefix_real"
 printf 'evidence output:  %s\n' "$evidence_root_real"
 if [ "$do_probe" -eq 1 ]; then printf 'runtime:          %s\n' "$wasmtime_version_line"; fi
@@ -160,7 +183,7 @@ if [ "$missing" -ne 0 ]; then
     exit 1
 fi
 if [ "$do_check" -eq 1 ]; then
-    printf '\n--check: prerequisites and pinned plan verified; no build was started\n'
+    printf '\n--check: prerequisites and pinned plan verified; no download or build was started\n'
     exit 0
 fi
 if [ -e "$source_real" ]; then
@@ -174,23 +197,29 @@ fi
 
 mkdir -p "$(dirname "$source_real")" "$prefix_real" "$evidence_root_real"
 evidence_dir="$(mktemp -d "$evidence_root_real/fpc-wasip1-$pinned_revision.XXXXXX")"
-# Keep the pinned source tree and build products for audit/reproduction.
-# The next run must use a fresh FPC_SOURCE_DIR rather than overwriting it.
+archive="$evidence_dir/source-$pinned_revision.tar.gz"
+stage="$evidence_dir/extract"
+mkdir -p "$stage"
 
-printf '\n== source checkout ==\n'
-git clone --no-checkout --filter=blob:none "$git_url" "$source_real"
-git -C "$source_real" checkout --detach "$pinned_revision"
-revision="$(git -C "$source_real" rev-parse HEAD)"
-if [ "$revision" != "$pinned_revision" ]; then
-    printf 'source revision mismatch: expected %s got %s\n' "$pinned_revision" "$revision" >&2
+printf '\n== download pinned source archive ==\n'
+curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 30 \
+    "$source_url" --output "$archive"
+observed_archive_sha="$(sha256sum "$archive" | cut -d' ' -f1)"
+if [ "$observed_archive_sha" != "$archive_sha256" ]; then
+    printf 'source archive digest mismatch: expected %s got %s\n' "$archive_sha256" "$observed_archive_sha" >&2
     exit 1
 fi
-dirty="$(git -C "$source_real" status --porcelain --untracked-files=all)"
-if [ -n "$dirty" ]; then
-    printf 'refusing dirty source checkout:\n%s\n' "$dirty" >&2
+archive_bytes="$(wc -c < "$archive" | tr -d ' ')"
+printf 'archive_bytes=%s\narchive_sha256=%s\n' "$archive_bytes" "$observed_archive_sha"
+
+tar -xzf "$archive" -C "$stage"
+extracted_source="$stage/source-$pinned_revision"
+if [ ! -d "$extracted_source" ]; then
+    printf 'expected archive root not found: %s\n' "$extracted_source" >&2
     exit 1
 fi
-printf 'source revision verified: %s\n' "$revision"
+mv "$extracted_source" "$source_real"
+printf 'source archive extracted to %s\n' "$source_real"
 
 printf '\n== cross compiler build ==\n'
 make -C "$source_real" crossall \
@@ -216,8 +245,10 @@ case "$cross_compiler_version" in
 esac
 
 {
-    printf 'source_url=%s\n' "$git_url"
-    printf 'source_revision=%s\n' "$revision"
+    printf 'source_commit=%s\n' "$pinned_revision"
+    printf 'source_archive_url=%s\n' "$source_url"
+    printf 'source_archive_sha256=%s\n' "$observed_archive_sha"
+    printf 'source_archive_bytes=%s\n' "$archive_bytes"
     printf 'bootstrap_version=%s\n' "$bootstrap_version"
     printf 'cross_compiler_version=%s\n' "$cross_compiler_version"
     printf 'cross_compiler=%s\n' "$cross_compiler"
