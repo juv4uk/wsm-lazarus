@@ -84,6 +84,12 @@ jobs:
           echo "FPC_SRC_BIN=/tmp/fpc-3.2.2/compiler/ppcx64" >> "$GITHUB_ENV"
           /tmp/fpc-3.2.2/compiler/ppcx64 -iV
 
+      - name: Check the WASI runner contract
+        # Контракт кодів виходу перевіряється без справжнього .wasm: підмінюємо
+        # середовище виконання скриптом. Це дешево й ловить зміну контракту, на
+        # який спиратимуться інші репозиторії.
+        run: bash ./tests/test_wasi_run_contract.sh
+
       - name: Probe the WASI target
         env:
           # Порожньо — зонд бере fpc із PATH (закріплена версія з apt).
