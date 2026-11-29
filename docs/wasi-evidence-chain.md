@@ -110,6 +110,7 @@ WASI-RUN|ok|runtime=node|WASI-WITNESS|ok
 python3 ../ecosystem/tools/wasi_record_from_wasm.py wasi/fixtures/witness-ok.wasm \
     --repository juv4uk/wsm-lazarus --issue 75 --owner "wsm-lazarus agent" \
     --source-sha 56853fa541bd5874fdd19426fabe99ceea6790b8 --preview preview1 \
+    --artifact-role method-fixture \
     --toolchain python-generator --toolchain-version wasi/make-fixtures.py \
     --runtime node --runtime-version v20.20.2 \
     --allowlist wasi_snapshot_preview1.fd_read wasi_snapshot_preview1.fd_write wasi_snapshot_preview1.proc_exit \
@@ -131,6 +132,7 @@ cat /tmp/wasi-chain-step3.json
   "owner": "wsm-lazarus agent",
   "source_sha": "56853fa541bd5874fdd19426fabe99ceea6790b8",
   "wasi_preview": "preview1",
+  "artifact_role": "method-fixture",
   "target_triple": "wasm32-wasip1",
   "toolchain": {
     "name": "python-generator",
@@ -546,6 +548,7 @@ EXIT=7
 $ python3 ../ecosystem/tools/wasi_record_from_wasm.py wasi/fixtures/witness-ok.wasm \
     --repository juv4uk/wsm-lazarus --issue 75 --owner "wsm-lazarus agent" \
     --source-sha 56853fa541bd5874fdd19426fabe99ceea6790b8 --preview preview1 \
+    --artifact-role method-fixture \
     --toolchain python-generator --toolchain-version wasi/make-fixtures.py \
     --runtime node --runtime-version v20.20.2 > /tmp/wasi-chain-no-grant.json
 EXIT=0
