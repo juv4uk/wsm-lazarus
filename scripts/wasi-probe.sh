@@ -21,12 +21,16 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="${root}/evidence/wasi-target-probe"
 mkdir -p "$out"
 
-fpc_version="$(fpc -iV)"
+# Компілятор можна підмінити змінною: зонд має вміти перевірити і зібраний із
+# джерел ppcx64, і той, що стоїть у системі. Без цього «немає цілі» завжди
+# означало б «немає в тому компіляторі, що випадково перший у PATH».
+FPC_BIN="${FPC_BIN:-fpc}"
+fpc_version="$("$FPC_BIN" -iV)"
 printf '%s\n' "$fpc_version" | tee "$out/summary.env"
-fpc -i > "$out/fpc-info.txt" 2>&1 || true
+"$FPC_BIN" -i > "$out/fpc-info.txt" 2>&1 || true
 
 # 1. Нативний еталон: той самий код, звичайний бінарник.
-fpc -O2 -Mobjfpc -Sh -FE"$out" -owasi-probe-native "$root/wasi/probe.pas" >/dev/null
+"$FPC_BIN" -O2 -Mobjfpc -Sh -FE"$out" -owasi-probe-native "$root/wasi/probe.pas" >/dev/null
 native_line="$(printf '1000\n' | "$out/wasi-probe-native")"
 printf '%s\n' "$native_line" > "$out/native.stdout"
 echo "native=$native_line"
@@ -39,7 +43,7 @@ echo "native=$native_line"
 accepted=""
 for target in wasm32-wasi wasm32; do
   log="$out/build-${target}.log"
-  if fpc -O2 -Mobjfpc -Sh -T"$target" -FE"$out" -o"wasi-probe-${target}.wasm" \
+  if "$FPC_BIN" -O2 -Mobjfpc -Sh -T"$target" -FE"$out" -o"wasi-probe-${target}.wasm" \
        "$root/wasi/probe.pas" >"$log" 2>&1; then
     echo "target_${target}=accepted" | tee -a "$out/summary.env"
     accepted="$target"

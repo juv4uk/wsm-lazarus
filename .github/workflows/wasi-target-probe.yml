@@ -24,6 +24,15 @@ on:
   schedule:
     - cron: '15 4 * * 1'
   workflow_dispatch:
+    inputs:
+      fpc_version:
+        description: "Версія FPC з apt (типово 3.2.2 — та, що закріплена в CI)"
+        type: string
+        default: "3.2.2"
+      build_from_source:
+        description: "Зібрати FPC із джерел (потрібно, щоб перевірити цілі, яких немає в apt)"
+        type: boolean
+        default: false
 
 concurrency:
   group: wasi-target-probe-${{ github.ref }}
@@ -46,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl
+          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl build-essential
           fpc -iV
           # wasmtime — офіційний бінарник; якщо мережа недоступна, зонд це
           # зафіксує, а не вдасть успіх.
@@ -56,7 +65,29 @@ jobs:
             && wasmtime --version \
             || echo "wasmtime unavailable; the probe will record that"
 
+      - name: Optionally build Free Pascal from source
+        if: inputs.build_from_source
+        run: |
+          set -euo pipefail
+          # Навіщо: apt дає лише 3.2.2, а питання «чи є WASI-ціль у FPC взагалі»
+          # інакше не відрізнити від «її немає в цій версії». Збирання з джерел
+          # дає відповідь для новішого компілятора.
+          #
+          # Це не робить зонд повільним за замовчуванням: крок виконується лише
+          # за ручним запуском з build_from_source=true.
+          timeout 900 bash -c 'curl -sSfL https://sourceforge.net/projects/freepascal/files/Source/3.2.2/fpc-3.2.2.source.tar.gz/download -o /tmp/fpc-src.tar.gz'
+          tar -xzf /tmp/fpc-src.tar.gz -C /tmp
+          cd /tmp/fpc-3.2.2
+          timeout 1200 make all OVERRIDEVERSIONCHECK=1 \
+            PP=/usr/bin/ppcx64 > /tmp/fpc-build.log 2>&1 || {
+              echo "Збирання FPC із джерел не вдалося; хвіст логу:"; tail -n 40 /tmp/fpc-build.log; exit 1; }
+          echo "FPC_SRC_BIN=/tmp/fpc-3.2.2/compiler/ppcx64" >> "$GITHUB_ENV"
+          /tmp/fpc-3.2.2/compiler/ppcx64 -iV
+
       - name: Probe the WASI target
+        env:
+          # Порожньо — зонд бере fpc із PATH (закріплена версія з apt).
+          FPC_BIN: ${{ inputs.build_from_source && env.FPC_SRC_BIN || '' }}
         run: bash ./scripts/wasi-probe.sh
 
       - name: Publish the verdict
