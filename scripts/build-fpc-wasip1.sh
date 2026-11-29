@@ -167,11 +167,8 @@ fi
 
 mkdir -p "$(dirname "$source_real")" "$prefix_real" "$evidence_root_real"
 evidence_dir="$(mktemp -d "$evidence_root_real/fpc-wasip1-$pinned_revision.XXXXXX")"
-cleanup_source=1
-cleanup() {
-    if [ "$cleanup_source" -eq 1 ] && [ -d "$source_real" ]; then rm -rf "$source_real"; fi
-}
-trap cleanup EXIT HUP INT TERM
+# Keep the pinned source tree and build products for audit/reproduction.
+# The next run must use a fresh FPC_SOURCE_DIR rather than overwriting it.
 
 printf '\n== source checkout ==\n'
 git clone --no-checkout --filter=blob:none --depth 1 "$git_url" "$source_real"
