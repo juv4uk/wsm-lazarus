@@ -1,76 +1,147 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-Volnist
 #
-# Запустити WASI-модуль і порівняти його stdout з очікуваним рядком.
+# Спільний acceptance-адаптер запуску WASI-модуля для екосистеми власника.
 #
-# Навіщо окремий скрипт: у екосистемі власника кілька репозиторіїв мають
-# перевіряти WASI-модулі (CML генерує, SENS хоче виконувати свідки, wsm-os-lisp
-# планує зовнішній host). Кожен із них інакше писатиме власний вибір runtime і
-# власне порівняння — і «модуль працює» означатиме в кожному різне.
+# usage:
+#   wasi-run.sh <module.wasm> <expected-stdout-file-or--> [expected-exit]
+#   printf 'line\n' | wasi-run.sh mod.wasm - 0
 #
-# Контракт простий і навмисно вузький:
-#   wasi-run.sh <module.wasm> <expected-line> [stdin-text]
+# Якщо другий аргумент є «-», очікуваний stdout читається з stdin скрипта
+# (не з guest). Для guest stdin використовуйте WASI_STDIN_FILE.
 #
-# Коди виходу:
-#   0 — модуль виконано, stdout збігається з очікуваним рядком;
-#   1 — виконано, але stdout інший (розбіжність);
-#   2 — немає середовища виконання WASI;
-#   3 — середовище є, але модуль не запустився.
+# Змінні середовища:
+#   WASI_RUNTIME   — лише «wasmtime» для acceptance (обов'язково)
+#   WASI_PIN       — default 51.0.0; exact match із `wasmtime --version`
+#   WASI_STDIN_FILE — опційний файл як stdin guest
 #
-# Це не замінює перевірку імпортів: модуль може мати заборонені capability і все
-# одно надрукувати правильний рядок. Тут перевіряється лише вивід.
+# Коди виходу runner-а (не guest):
+#   0  — guest exit і stdout збіглися з очікуваним
+#   1  — mismatch (exit або stdout)
+#   2  — немає/не той runtime або pin
+#   3  — runtime є, invoke впав (не guest exit)
+#   64 — usage / bad args
+#
+# Це не перевірка import allowlist і не semantic oracle мови.
 set -euo pipefail
 
-if [ "$#" -lt 2 ]; then
-  echo "usage: $0 <module.wasm> <expected-line> [stdin-text]" >&2
+usage() {
+  echo "usage: $0 <module.wasm> <expected-stdout-file|-> [expected-exit]" >&2
+  echo "  WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 (acceptance)" >&2
   exit 64
-fi
+}
+
+[ "$#" -ge 2 ] || usage
 
 module="$1"
-expected="$2"
-stdin_text="${3-}"
+expected_arg="$2"
+expected_exit="${3:-0}"
 
-[ -f "$module" ] || { echo "no such module: $module" >&2; exit 64; }
+case "$expected_exit" in
+  ''|*[!0-9]*)
+    echo "WASI-RUN|bad-args|expected-exit must be non-negative integer" >&2
+    exit 64
+    ;;
+esac
 
-runtime=""
-if command -v wasmtime >/dev/null; then
-  runtime="wasmtime"
-elif command -v wasmer >/dev/null; then
-  runtime="wasmer"
-elif command -v wasm3 >/dev/null; then
-  runtime="wasm3"
-elif command -v node >/dev/null; then
-  runtime="node"
-fi
+[ -f "$module" ] || {
+  echo "WASI-RUN|bad-args|no such module: $module" >&2
+  exit 64
+}
+
+# --- runtime selection: acceptance = explicit wasmtime only ---
+runtime="${WASI_RUNTIME-}"
+pin="${WASI_PIN:-51.0.0}"
 
 if [ -z "$runtime" ]; then
-  echo "WASI-RUN|no-runtime|wasmtime, wasmer, wasm3 and node are all absent" >&2
+  echo "WASI-RUN|no-runtime|set WASI_RUNTIME=wasmtime for acceptance" >&2
   exit 2
 fi
 
-run() {
-  case "$runtime" in
-    wasmtime) wasmtime run "$module" ;;
-    wasmer)   wasmer run "$module" ;;
-    wasm3)    wasm3 "$module" ;;
-    node)     node --experimental-wasi-unstable-preview1 "$module" ;;
-  esac
-}
+if [ "$runtime" != "wasmtime" ]; then
+  echo "WASI-RUN|no-runtime|acceptance allows only wasmtime, got: $runtime" >&2
+  exit 2
+fi
 
-if ! actual="$(printf '%s' "$stdin_text" | run 2>/tmp/wasi-run.err)"; then
-  echo "WASI-RUN|failed|runtime=$runtime" >&2
-  tail -n 5 /tmp/wasi-run.err >&2 || true
+if ! command -v wasmtime >/dev/null 2>&1; then
+  echo "WASI-RUN|no-runtime|wasmtime binary absent" >&2
+  exit 2
+fi
+
+ver_line="$(wasmtime --version 2>/dev/null | head -n1 || true)"
+# Examples: "wasmtime 51.0.0" or "wasmtime-cli 51.0.0"
+if ! printf '%s' "$ver_line" | grep -Eq "(^| )${pin}([ -]|\$)"; then
+  echo "WASI-RUN|no-runtime|pin=$pin actual=$ver_line" >&2
+  exit 2
+fi
+
+# --- expected stdout (preserve trailing newlines) ---
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+
+expected_file="$tmp_dir/expected.stdout"
+actual_file="$tmp_dir/actual.stdout"
+err_file="$tmp_dir/actual.stderr"
+
+if [ "$expected_arg" = "-" ]; then
+  cat >"$expected_file"
+elif [ -f "$expected_arg" ]; then
+  cp "$expected_arg" "$expected_file"
+else
+  # Treat as literal single line without requiring caller to make a file.
+  # Append newline only if the string is non-empty and has no trailing LF.
+  printf '%s' "$expected_arg" >"$expected_file"
+  if [ -s "$expected_file" ] && [ "$(tail -c1 "$expected_file" | wc -l)" -eq 0 ]; then
+    printf '\n' >>"$expected_file"
+  fi
+fi
+
+# --- run guest ---
+set +e
+if [ -n "${WASI_STDIN_FILE-}" ]; then
+  wasmtime run "$module" <"$WASI_STDIN_FILE" >"$actual_file" 2>"$err_file"
+else
+  wasmtime run "$module" < /dev/null >"$actual_file" 2>"$err_file"
+fi
+guest_ec=$?
+set -e
+
+# Distinguish runner crash (signal/abnormal) from normal guest exit codes.
+# wasmtime returns guest exit code for normal proc_exit.
+if [ "$guest_ec" -ge 128 ]; then
+  echo "WASI-RUN|failed|runtime=wasmtime pin=$pin guest_ec=$guest_ec" >&2
+  tail -n 20 "$err_file" >&2 || true
   exit 3
 fi
 
-if [ "$actual" = "$expected" ]; then
-  echo "WASI-RUN|ok|runtime=$runtime|$actual"
+stdout_ok=0
+if cmp -s "$expected_file" "$actual_file"; then
+  stdout_ok=1
+fi
+
+exit_ok=0
+if [ "$guest_ec" -eq "$expected_exit" ]; then
+  exit_ok=1
+fi
+
+if [ "$stdout_ok" -eq 1 ] && [ "$exit_ok" -eq 1 ]; then
+  echo "WASI-RUN|ok|runtime=wasmtime|pin=$pin|guest_exit=$guest_ec"
   exit 0
 fi
 
 {
-  echo "WASI-RUN|mismatch|runtime=$runtime"
-  echo "expected=$expected"
-  echo "actual=$actual"
+  echo "WASI-RUN|mismatch|runtime=wasmtime|pin=$pin"
+  echo "expected_exit=$expected_exit actual_exit=$guest_ec"
+  echo "stdout_ok=$stdout_ok"
+  if [ "$stdout_ok" -eq 0 ]; then
+    echo "--- expected stdout (hex) ---"
+    head -c 256 "$expected_file" | od -An -tx1
+    echo "--- actual stdout (hex) ---"
+    head -c 256 "$actual_file" | od -An -tx1
+  fi
+  if [ -s "$err_file" ]; then
+    echo "--- stderr (tail) ---"
+    tail -n 10 "$err_file"
+  fi
 } >&2
 exit 1
