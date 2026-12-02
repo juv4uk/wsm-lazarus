@@ -68,22 +68,37 @@ def section(section_id: int, payload: bytes) -> bytes:
 def build(extra_imports: tuple[str, ...] = ()) -> bytes:
     """Мінімальний модуль: fd_write(fd=1, iov, 1, nwritten), proc_exit(0)."""
     # Типи: 0 = (i32,i32,i32,i32)->i32 (fd_write), 1 = (i32)->() (proc_exit),
-    #        2 = ()->() (_start).
+    #        2 = ()->() (_start), 3 = path_open, 4 = path_filestat_get.
+    #
+    # Справжні підписи, а не «той самий, що fd_write». Це важливо: рушій звіряє
+    # тип кожного імпорту при інстанціюванні, і модуль із неправильним підписом
+    # не запускається взагалі — тобто фікстура, яка мала показати «запускається,
+    # але профіль відхиляє», не показала нічого, поки її не виконали під рушієм.
     types = (
-        uleb(3)
+        uleb(5)
         + b"\x60" + uleb(4) + b"\x7f\x7f\x7f\x7f" + uleb(1) + b"\x7f"
         + b"\x60" + uleb(1) + b"\x7f" + uleb(0)
         + b"\x60" + uleb(0) + uleb(0)
+        # path_open(dirfd, dirflags, path, path_len, oflags, rights_base,
+        #           rights_inheriting, fdflags, opened_fd) -> errno
+        + b"\x60" + uleb(9) + b"\x7f\x7f\x7f\x7f\x7f\x7e\x7e\x7f\x7f" + uleb(1) + b"\x7f"
+        # path_filestat_get(fd, flags, path, path_len, buf) -> errno
+        + b"\x60" + uleb(5) + b"\x7f\x7f\x7f\x7f\x7f" + uleb(1) + b"\x7f"
     )
 
     entries = [
         ("wasi_snapshot_preview1", "fd_write", 0),
         ("wasi_snapshot_preview1", "proc_exit", 1),
     ]
+    # Справжні підписи тих імпортів, які фікстури оголошують додатково.
+    # Інакше рушій відхиляє модуль на інстанціюванні, і фікстура доводить лише
+    # те, що перевірка імпортів читає імена — а це й так видно з коду.
+    signatures = {
+        "path_open": 3,
+        "path_filestat_get": 4,
+    }
     for extra in extra_imports:
-        # Той самий підпис, що fd_write, щоб дескриптор був простим; важливе лише
-        # ім'я, бо саме його перевіряє профіль.
-        entries.append(("wasi_snapshot_preview1", extra, 0))
+        entries.append(("wasi_snapshot_preview1", extra, signatures.get(extra, 0)))
 
     imports = uleb(len(entries))
     for module_name, field_name, type_index in entries:

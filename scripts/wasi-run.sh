@@ -65,7 +65,29 @@ node_shim() {
 
 run() {
   case "$runtime" in
-    wasmtime) wasmtime run "$module" ;;
+    wasmtime)
+      # Wasmtime резервує 4 ГБ адресного простору на пам'ять модуля. У контейнері
+      # або під лімітом це не вдається («mmap failed to reserve 0x104000000
+      # bytes»), і виглядає як відмова модуля, а не як межа середовища.
+      # Тому на саме цю помилку — одна повторна спроба з обмеженим статичним
+      # розміром пам'яті. Повторюємо лише на ній, а не на будь-якому збої.
+      local output
+      if output="$(wasmtime run "$module" 2>&1)"; then
+        printf '%s\n' "$output"
+        return 0
+      fi
+      case "$output" in
+        *"mmap failed to reserve"*)
+          printf '%s\n' "wasi-run: резервування пам'яті не вдалося; повтор із обмеженим статичним розміром" >&2
+          wasmtime run -O static-memory-maximum-size=16777216 "$module"
+          return $?
+          ;;
+        *)
+          printf '%s\n' "$output"
+          return 1
+          ;;
+      esac
+      ;;
     wasmer)   wasmer run "$module" ;;
     wasm3)    wasm3 "$module" ;;
     node)
