@@ -1,0 +1,58 @@
+{
+  "record_id": "wsm-lazarus-preview1-20261202150344",
+  "timestamp": "2026-12-02T15:03:44Z",
+  "repository": "juv4uk/wsm-lazarus",
+  "issue": 75,
+  "owner": "wsm-lazarus agent",
+  "source_sha": "3c690f311630cb3f050157504223251f097e2fe9",
+  "wasi_preview": "preview1",
+  "target_triple": "wasm32-wasip1",
+  "artifact_role": "method-fixture",
+  "toolchain": {
+    "name": "python-generator",
+    "version": "wasi/make-fixtures.py"
+  },
+  "runtime": {
+    "name": "wasmtime",
+    "version": "wasmtime 51.0.0 (32656dc48 2026-11-20)"
+  },
+  "artifact": {
+    "bytes": 211,
+    "path": "wasi/fixtures/witness-ok.wasm",
+    "identity_policy": "digest",
+    "sha256": "e7e8b98b6233bdcfd0148644b29d7ebd0aea4135dfd133afb60d227c96ef9265"
+  },
+  "imports": {
+    "allowlist": [
+      "wasi_snapshot_preview1.fd_read",
+      "wasi_snapshot_preview1.fd_write",
+      "wasi_snapshot_preview1.proc_exit"
+    ],
+    "observed": [
+      "wasi_snapshot_preview1.fd_write",
+      "wasi_snapshot_preview1.proc_exit"
+    ],
+    "enumeration_command": "python3 prototypes/wasi_capability/wasm_imports.py wasi/fixtures/witness-ok.wasm"
+  },
+  "witness": {
+    "path": "wasi/fixtures/witness-ok.wasm",
+    "expected_exit": 0,
+    "observed_exit": 0
+  },
+  "oracle": {
+    "authority": "wasi/make-fixtures.py",
+    "agrees": true
+  },
+  "negative_tests": [],
+  "baseline": {
+    "path": "native",
+    "unchanged": true
+  },
+  "gaps": [
+    "negative_tests: not measured by this tool - state it by hand",
+    "imports.allowlist: узято з рівня 'witness' знімка профілю; фактичний grant господаря не вимірювався.",
+    "oracle.authority: названо викликом ланцюга (--oracle); ланцюг її не вимірює і не доводить.",
+    "baseline.path: названо викликом ланцюга (--baseline); baseline.unchanged=true — це правило схеми, а не вимір.",
+    "witness.observed_exit: 0 з кроку 2 (wasi-run.sh); інші входи не перевірялися."
+  ]
+}
