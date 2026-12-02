@@ -110,6 +110,7 @@ profile=""
 checker=""
 ecosystem="${WASI_ECOSYSTEM:-}"
 out=""
+artifact_role=""
 owner="wsm-lazarus agent"
 issue="75"
 source_sha=""
@@ -271,6 +272,13 @@ PY
 # shellcheck disable=SC2206  # токени allowlist перевірені граматикою генератора
 allowlist_tokens=($allowlist)
 
+if [ -z "$artifact_role" ]; then
+  case "$artifact_for_record" in
+    */wasi/fixtures/*|wasi/fixtures/*) artifact_role="method-fixture" ;;
+    *) artifact_role="compiler-output" ;;
+  esac
+fi
+
 if [ -z "$out" ]; then
   base="$(basename "$module")"
   out="$root/evidence/wasi-chain/${base%.wasm}.json"
@@ -286,6 +294,7 @@ python3 "$generator" "$artifact_for_record" \
   --owner "$owner" \
   --source-sha "$source_sha" \
   --preview preview1 \
+  --artifact-role "$artifact_role" \
   --toolchain "$toolchain" \
   --toolchain-version "$toolchain_version" \
   --runtime "$runtime" \
