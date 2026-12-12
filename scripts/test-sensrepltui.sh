@@ -98,6 +98,10 @@ if command -v script >/dev/null; then
     echo "pty.txt (останні 1200 байт, ESC→^):" >&2
     echo "--- навколо '2 3)' у сирому потоці (cat -v):" >&2
     grep -a -o '2 3).\{0,500\}' "$TMP/pty.out" | tail -3 | cat -v | sed 's/M-PM-[^ ]*//g' >&2
+    echo "--- після стрілки (E2 86 92):" >&2
+    LC_ALL=C grep -a -o $'\xe2\x86\x92.\{0,40\}' "$TMP/pty.out" | cat -v | head -8 >&2
+    echo "--- рядок 3 (поле вводу) і далі:" >&2
+    LC_ALL=C grep -a -o $'\x1b\[3;3H.\{0,60\}' "$TMP/pty.out" | cat -v | tail -6 >&2
     bad 'у вікні немає результату 5 поруч із формою'
   }
   ok 'TUI у псевдотерміналі: Enter обчислив, Alt-X завершив (код 0)'
