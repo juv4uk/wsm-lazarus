@@ -44,8 +44,9 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          choco install freepascal --version=3.2.2 -y --no-progress | Out-Null
-          Get-ChildItem C:\FPC\3.2.2\bin -Directory | ForEach-Object { $_.FullName }
+          choco install freepascal --version=3.2.2 -y --no-progress
+          Get-ChildItem C:\ -Directory | ForEach-Object Name
+          Get-ChildItem C:\FPC,'C:\Program Files\*pascal*','C:\Program Files (x86)\*pascal*','C:\tools' -Recurse -Filter fpc.exe -ErrorAction SilentlyContinue | ForEach-Object FullName
 
       - name: Зібрати FPC trunk з pinned коміту
         if: steps.cache.outputs.cache-hit != 'true'
