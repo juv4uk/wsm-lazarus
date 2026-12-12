@@ -80,7 +80,10 @@ ok 'бінарник запускається й завершується (бе�
 # Саму кирилицю перевіряє крок 2б.
 if command -v script >/dev/null; then
   PRC=0
-  { printf '(додати 2 3)'; sleep 2; printf '\r'; sleep 2; printf '\033x'; sleep 1; } |
+  # FPC 3.3.1: keyboard/video при старті опитують термінал (kitty, DA1,
+  # modifyOtherKeys) і відкидають уже набране. Тому форму набираємо лише
+  # після того, як TUI готовий, а не одразу з запуском.
+  { sleep 4; printf '(додати 2 3)'; sleep 2; printf '\r'; sleep 2; printf '\033x'; sleep 1; } |
     timeout 45s script -q -c "$BIN" /dev/null >"$TMP/pty.out" 2>"$TMP/pty.err" ||
     PRC=$?
   [[ "$PRC" -eq 0 ]] || {
@@ -94,7 +97,11 @@ if command -v script >/dev/null; then
   grep -aq '2 3).*5' "$TMP/pty.txt" || {
     echo "pty.txt (останні 1200 байт, ESC→^):" >&2
     echo "--- навколо '2 3)' у сирому потоці (cat -v):" >&2
-    grep -a -o '.\{0,120\}2 3).\{0,400\}' "$TMP/pty.out" | head -3 | cat -v >&2
+    grep -a -o '2 3).\{0,500\}' "$TMP/pty.out" | tail -3 | cat -v | sed 's/M-PM-[^ ]*//g' >&2
+    echo "--- після стрілки (E2 86 92):" >&2
+    LC_ALL=C grep -a -o $'\xe2\x86\x92.\{0,40\}' "$TMP/pty.out" | cat -v | head -8 >&2
+    echo "--- рядок 3 (поле вводу) і далі:" >&2
+    LC_ALL=C grep -a -o $'\x1b\[3;3H.\{0,60\}' "$TMP/pty.out" | cat -v | tail -6 >&2
     bad 'у вікні немає результату 5 поруч із формою'
   }
   ok 'TUI у псевдотерміналі: Enter обчислив, Alt-X завершив (код 0)'
@@ -152,6 +159,9 @@ headless() {  # $1 — текст форми, $2 — очікуваний stdout
     cat "$TMP/hl.err" >&2
     exit 1
   }
+  # FPC 3.3.1: RTL при виході дописує ESC[?2004l навіть без термінала —
+  # це не результат обчислення, тож прибираємо саме цю послідовність.
+  LC_ALL=C sed -i $'s/\x1b\\[?2004l//g' "$TMP/hl.out"
   [[ "$(cat "$TMP/hl.out")" == "$wanted" ]] || {
     echo "SENS-REPL-TUI-ЗБІЙ: «$zapyt» дала «$(cat "$TMP/hl.out")»," \
       "а не «$wanted»" >&2
@@ -178,6 +188,8 @@ ok 'headless межі D12: 0+0, -5+2, 2047+(-2048)'
 
 # Рівно байти «5\n», без жодного зайвого байта в stdout.
 timeout 30s "$BIN" --без-вікон '(додати 2 3)' >"$TMP/piat.out" 2>/dev/null
+# FPC 3.3.1 RTL дописує ESC[?2004l при виході; інших зайвих байтів бути не повинно.
+LC_ALL=C sed -i $'s/\x1b\\[?2004l//g' "$TMP/piat.out"
 printf '5\n' >"$TMP/piat.wanted"
 cmp "$TMP/piat.wanted" "$TMP/piat.out" || bad 'stdout не рівно «5\n»'
 ok 'stdout рівно «5\n» — жодного декору навколо числа'
@@ -191,6 +203,7 @@ vidmova() {  # $1 — текст, $2 — підрядок діагностики
     echo "SENS-REPL-TUI-ЗБІЙ: «$zapyt» прийнято (код 0)" >&2
     exit 1
   }
+  LC_ALL=C sed -i $'s/\x1b\\[?2004l//g' "$TMP/neg.out"  # RTL FPC 3.3.1
   [[ ! -s "$TMP/neg.out" ]] || {
     echo "SENS-REPL-TUI-ЗБІЙ: «$zapyt» щось надрукувала в stdout" >&2
     exit 1
