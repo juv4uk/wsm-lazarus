@@ -68,6 +68,9 @@ timeout 20s "$BIN" </dev/null >"$TMP/tui.out" 2>"$TMP/tui.err" || RC=$?
 [[ "$RC" -eq 3 ]] || bad "без термінала код $RC, а не 3"
 grep -Fq 'SENS-REPL-TUI-ВІДМОВА' "$TMP/tui.err" || \
   bad 'відмова без термінала не названа'
+# FPC 3.3.1 (trunk): RTL при завершенні шле ESC[?2004l (вимкнення bracketed
+# paste) навіть без термінала. Дозволяємо рівно цю послідовність, нічого іншого.
+if [[ "$(od -An -c "$TMP/tui.out" | tr -d ' \n')" == '033[?2004l' ]]; then : > "$TMP/tui.out"; fi
 [[ ! -s "$TMP/tui.out" ]] || { echo "stdout (перші 200 байт):" >&2; head -c 200 "$TMP/tui.out" | od -c >&2; bad 'без термінала щось надруковано в stdout'; }
 ok 'бінарник запускається й завершується (без термінала код 3)'
 
