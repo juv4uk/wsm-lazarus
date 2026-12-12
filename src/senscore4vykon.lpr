@@ -157,7 +157,7 @@ begin
     raise Exception.Create(Ukr('неприпустима кількість вихідних exact слів'));
 
   try
-    TempPath := GetTempFileName(
+    TempPath := SysUtils.GetTempFileName(
       ExtractFilePath(ExpandFileName(OutputPath)), 'cr4');
     if TempPath = '' then
       raise Exception.Create(Ukr('не вдалося створити тимчасовий файл'));
@@ -220,7 +220,7 @@ begin
     {$ENDIF}
   finally
     if TempOwned and (TempPath <> '') then
-      DeleteFile(TempPath);
+      SysUtils.DeleteFile(TempPath);
   end;
   WriteLn(Ukr('CORE4-ВИКОНАНО двійкові-байти='), Length(ResultPhysical),
     Ukr(' закони=pinned-SENS результат=.sens форм='), Length(Words));

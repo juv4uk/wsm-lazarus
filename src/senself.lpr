@@ -2,7 +2,7 @@
   Вихід — новий машинний файл, не канонічний .sens. }
 program senself;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, Classes, BaseUnix, wsm.elfd1, wsm.t5m;
+uses SysUtils, Classes, wsm.hostos, wsm.elfd1, wsm.t5m;
 function UkrBytes(const S:UnicodeString):RawByteString;
 begin Result:=RawByteString(UTF8Encode(S)); end;
 var F:TFileStream; Input,OutputPath,Tmp:String;
@@ -38,14 +38,14 @@ begin
     F:=TFileStream.Create(Tmp,fmCreate);
     try F.WriteBuffer(Executable[1],Length(Executable));
     finally F.Free; end;
-    if fpChmod(PChar(Tmp),$1ED)<>0 then
+    if not MakeExecutable(Tmp) then
       raise EELFD1Error.Create('Не вдалося встановити права виконання ELF');
     { Важливо: попередній FileExists не є захистом від гонки.
       RenameFile у Linux замінив би чужий файл або навіть dangling
       symlink, створений після перевірки. Атомарний hardlink робить
       публікацію лише якщо імені ще НЕ існує (EEXIST => відмова).
       Тимчасовий ELF лежить у тій самій файловій системі. }
-    if fpLink(PChar(Tmp),PChar(OutputPath))<>0 then
+    if not LinkNoClobber(Tmp,OutputPath) then
       raise EELFD1Error.Create(
         'Не вдалося атомарно створити ELF без перезапису');
     DeleteFile(Tmp);
