@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 fail=0
 total=$(ls .github/workflows/*.yml | wc -l)
-guarded=$(grep -l "command -v fpc" .github/workflows/*.yml | wc -l)
+guarded=$( (grep -l "command -v fpc" .github/workflows/*.yml || true) | wc -l)
 # «Безумовне» = встановлює ЛИШЕ fp-compiler/git, але без захисту.
 # Рядки з lazarus/xvfb/binutils захищати не можна: command -v fpc
 # пропустив би й ці пакети — саме ця помилка зламала Lazarus-прогін.

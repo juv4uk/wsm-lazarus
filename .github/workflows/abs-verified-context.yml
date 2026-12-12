@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   checked-fpc-elf:
-    name: "FPC 3.2.2 / D6 abs / 14 ELF / 15 негативів"
+    name: "FPC 3.3.1 trunk / D6 abs / 14 ELF / 15 негативів"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -17,12 +17,18 @@ jobs:
         with:
           submodules: false
           persist-credentials: false
-      - name: "Встановити тільки FPC і утиліти"
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          timeout 240s sudo apt-get update
-          timeout 240s sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl git python3
-          test "$(fpc -iV)" = "3.2.2"
+          bash ./scripts/fpc-restore.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git python3
+          fpc -iV
       - name: "Звірити синтаксис, pinned SENS та негативні тести"
         run: |
           set -euo pipefail

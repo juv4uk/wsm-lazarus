@@ -33,7 +33,7 @@ Contract 12.0 забороняє активні SID8/Sens8/Function8 маршр�
 
 ## Мінімальні перевірки
 
-Потрібен Free Pascal 3.2.x і матеріалізований pinned authority slice:
+Потрібен Free Pascal trunk **3.3.1**, закріплений у [`refs/fpc-toolchain.properties`](refs/fpc-toolchain.properties) (точний коміт `FPC_SOURCE_COMMIT`; CI збирає його через `scripts/fpc-restore.sh`), і матеріалізований pinned authority slice. Локально той самий коміт ставить fpcupdeluxe (`C:\fpcupdeluxe`). Lazarus IDE-вертикаль у CI поки лишається на apt FPC 3.2.2 / Lazarus 3.0 — її міграція окрема:
 
 ```sh
 ./scripts/sync-authority.sh

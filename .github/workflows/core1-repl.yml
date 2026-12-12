@@ -85,7 +85,7 @@ permissions:
 
 jobs:
   repl:
-    name: FPC 3.2.2 та pinned Core1 — сеанс REPL
+    name: FPC 3.3.1 trunk та pinned Core1 — сеанс REPL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -107,11 +107,15 @@ jobs:
       - name: Агрегатор називає зламаний крок
         shell: bash
         run: bash ./scripts/test-gh-annotate-aggregator.sh
-      - name: Установити Free Pascal
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          sudo apt-get update
-          command -v fpc >/dev/null || sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fv fp-units-fcl git
+          bash ./scripts/fpc-restore.sh
           fpc -iV
       - name: Синхронізувати pinned SENS
         run: |
