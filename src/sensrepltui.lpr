@@ -435,7 +435,11 @@ end;
   відрізняє обчислення від echo-loop. }
 function ObrazMaieAdd(const Obraz: RawByteString; out Zsuv: LongInt): Boolean;
 begin
+  {$IFDEF WINDOWS}
+  Zsuv := D12DesiatkaPEHeaderBytes + D12DesiatkaAddOpcodeAt;
+  {$ELSE}
   Zsuv := D12DesiatkaHeaderBytes + D12DesiatkaAddOpcodeAt;
+  {$ENDIF}
   Result := False;
   if Length(Obraz) < Zsuv + 2 then Exit;
   Result := (Ord(Obraz[Zsuv + 1]) = D12DesiatkaAddOpcodeLo) and
@@ -445,25 +449,13 @@ end;
 { Записує образ у тимчасовий каталог, дає право на виконання, запускає
   і читає stdout. Каталог прибирається у finally — навіть на відмові. }
 {$IFDEF WINDOWS}
-{ Шлях Windows -> шлях WSL: C:\a\b -> /mnt/c/a/b. }
-function ShliakhWsl(const P: RawByteString): RawByteString;
-var
-  I: SizeInt;
-begin
-  Result := P;
-  for I := 1 to Length(Result) do
-    if Result[I] = '\' then Result[I] := '/';
-  if (Length(Result) >= 2) and (Result[2] = ':') then
-    Result := '/mnt/' + LowerCase(Result[1]) + Copy(Result, 3, MaxInt);
-end;
-
-{ Запуск образа в WSL без вікна й без виводу в наш екран. Повертає код
-  виходу образа або -1, якщо wsl.exe не запустився. }
-function ZapustytyVWsl(const Elf, Vyhid: RawByteString): LongInt;
+{ Запуск PE-образа без вікна: stdout образа — у файл, stdin/stderr — NUL.
+  Повертає код виходу образа або -1, якщо процес не запустився. }
+function ZapustytyEXE(const Exe, Vyhid: RawByteString): LongInt;
 var
   Si: TStartupInfoW;
   Pi: TProcessInformation;
-  Nul: THandle;
+  Nul, Out: THandle;
   Sa: TSecurityAttributes;
   Cmd: UnicodeString;
   Kod: DWORD;
@@ -475,15 +467,15 @@ begin
   Nul := CreateFileW('NUL', GENERIC_READ or GENERIC_WRITE,
     FILE_SHARE_READ or FILE_SHARE_WRITE, @Sa, OPEN_EXISTING, 0, 0);
   if Nul = INVALID_HANDLE_VALUE then Exit;
+  Out := CreateFileW(PWideChar(UTF8Decode(Vyhid)), GENERIC_WRITE,
+    FILE_SHARE_READ, @Sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
   try
+    if Out = INVALID_HANDLE_VALUE then Exit;
     FillChar(Si, SizeOf(Si), 0);
     Si.cb := SizeOf(Si);
     Si.dwFlags := STARTF_USESTDHANDLES;
-    Si.hStdInput := Nul; Si.hStdOutput := Nul; Si.hStdError := Nul;
-    Cmd := 'wsl.exe -e sh -c "cp \"$1\" /tmp/sensimg.$$ && chmod 755 ' +
-      '/tmp/sensimg.$$ && /tmp/sensimg.$$ > \"$2\" 2>/dev/null; r=$?; ' +
-      'rm -f /tmp/sensimg.$$; exit $r" sh ' +
-      UTF8Decode(ShliakhWsl(Elf)) + ' ' + UTF8Decode(ShliakhWsl(Vyhid));
+    Si.hStdInput := Nul; Si.hStdOutput := Out; Si.hStdError := Nul;
+    Cmd := '"' + UTF8Decode(Exe) + '"';
     UniqueString(Cmd);
     if not CreateProcessW(nil, PWideChar(Cmd), nil, nil, True,
          CREATE_NO_WINDOW, nil, nil, Si, Pi) then Exit;
@@ -493,6 +485,7 @@ begin
     CloseHandle(Pi.hThread);
   finally
     CloseHandle(Nul);
+    if Out <> INVALID_HANDLE_VALUE then CloseHandle(Out);
   end;
 end;
 {$ENDIF}
@@ -517,8 +510,12 @@ begin
     Diahnostyka := UA('не вдалося створити тимчасовий каталог: ') + Kataloh;
     Exit;
   end;
+  {$IFDEF WINDOWS}
+  ShliakhElf := Kataloh + '\obraz.exe';
+  {$ELSE}
   ShliakhElf := Kataloh + '/obraz.elf';
-  ShliakhVyhid := Kataloh + '/stdout';
+  {$ENDIF}
+  ShliakhVyhid := Kataloh + {$IFDEF WINDOWS}'\stdout'{$ELSE}'/stdout'{$ENDIF};
   try
     try
       F := TFileStream.Create(ShliakhElf, fmCreate);
@@ -544,13 +541,11 @@ begin
     Komanda := '"' + ShliakhElf + '" > "' + ShliakhVyhid + '" 2>/dev/null';
     Kod := fpSystem(Komanda);
     {$ELSE}
-    { Образ — Linux x86-64 ELF: на Windows його виконує WSL. Файл
-      копіюється в /tmp дистрибутива (на /mnt немає права виконання),
-      запускається там і прибирається. }
-    Kod := ZapustytyVWsl(ShliakhElf, ShliakhVyhid);
+    { Windows: образ — власний PE64 (той самий add, WriteFile замість
+      Linux-syscall), запускається напряму. }
+    Kod := ZapustytyEXE(ShliakhElf, ShliakhVyhid);
     if Kod = -1 then begin
-      Diahnostyka := UA('на Windows образ виконує WSL, але wsl.exe не ' +
-        'запустився; встановіть: wsl --install');
+      Diahnostyka := UA('PE-образ не запустився: ') + ShliakhElf;
       Exit;
     end;
     {$ENDIF}
@@ -621,7 +616,11 @@ begin
     end;
     { Числова механіка — тільки в наявному модулі; тут жодного
       Pascal-додавання. }
+    {$IFDEF WINDOWS}
+    Obraz := BuildD12AddDecimalPE64(Livo, Pravo);
+    {$ELSE}
     Obraz := BuildD12AddDecimalELF(Livo, Pravo);
+    {$ENDIF}
   except
     on E: Exception do begin
       Result.Diahnostyka := RawByteString(E.Message);
