@@ -4,6 +4,8 @@ name: windows-build
 # зібраний на Windows, і scripts/build-win.ps1 над усіма переносимими програмами.
 # Лише ручний запуск і нічний schedule — бюджет PR-перевірок не чіпаємо.
 on:
+  push:
+    branches: [ci/windows-build]
   schedule:
     - cron: '15 3 * * *'
   workflow_dispatch:
