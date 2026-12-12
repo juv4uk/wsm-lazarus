@@ -159,6 +159,9 @@ headless() {  # $1 — текст форми, $2 — очікуваний stdout
     cat "$TMP/hl.err" >&2
     exit 1
   }
+  # FPC 3.3.1: RTL при виході дописує ESC[?2004l навіть без термінала —
+  # це не результат обчислення, тож прибираємо саме цю послідовність.
+  LC_ALL=C sed -i $'s/\x1b\\[?2004l//g' "$TMP/hl.out"
   [[ "$(cat "$TMP/hl.out")" == "$wanted" ]] || {
     echo "SENS-REPL-TUI-ЗБІЙ: «$zapyt» дала «$(cat "$TMP/hl.out")»," \
       "а не «$wanted»" >&2
