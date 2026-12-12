@@ -37,7 +37,7 @@ jobs:
         id: cache
         uses: actions/cache@v4
         with:
-          path: C:\fpc-trunk
+          path: C:\fpc32
           key: fpc-trunk-win64-${{ hashFiles('refs/fpc-toolchain.properties') }}
 
       - name: Бутстрап FPC 3.2.2 (лише для збирання trunk)
@@ -60,7 +60,7 @@ jobs:
           git -C C:\fpcsrc checkout -q FETCH_HEAD
           if ((git -C C:\fpcsrc rev-parse HEAD) -ne "${{ steps.pin.outputs.commit }}") { throw 'не той коміт' }
           # Рецепт FPC wiki «Win32 -> Win64»: 1) trunk i386 зі старого ppc386;
-          # 2) з нього кросс ppcrossx64; 3) ним — нативний win64 trunk.
+          # 2) з нього кросс ppcrossx64 + RTL win64 (кросс збирає 64-бітні exe).
           Push-Location C:\fpcsrc
           make all OS_TARGET=win32 CPU_TARGET=i386 PP=ppc386.exe
           if ($LASTEXITCODE -ne 0) { throw 'крок 1 (win32 trunk) не вдався' }
@@ -69,21 +69,14 @@ jobs:
           $env:Path = 'C:\fpc32\bin\i386-win32;' + $env:Path
           make crossall crossinstall OS_TARGET=win64 CPU_TARGET=x86_64 PP=C:\fpc32\bin\i386-win32\ppc386.exe INSTALL_PREFIX=C:\fpc32
           if ($LASTEXITCODE -ne 0) { throw 'крок 2 (cross win64) не вдався' }
-          $cross = (Get-ChildItem C:\fpc32 -Recurse -Filter ppcrossx64.exe | Select-Object -First 1).FullName
-          if (-not $cross) { throw 'ppcrossx64.exe не знайдено' }
-          make distclean
-          make all OS_TARGET=win64 CPU_TARGET=x86_64 PP=$cross
-          if ($LASTEXITCODE -ne 0) { throw 'крок 3 (win64 trunk) не вдався' }
-          make install OS_TARGET=win64 CPU_TARGET=x86_64 PP=$cross INSTALL_PREFIX=C:\fpc-trunk
-          if ($LASTEXITCODE -ne 0) { throw 'install win64 не вдався' }
+          & C:\fpc32\bin\i386-win32\fpcmkcfg.exe -d basepath=C:\fpc32 -o C:\fpc32\bin\i386-win32\fpc.cfg
+          Get-ChildItem C:\fpc32\units -Directory | ForEach-Object Name
           Pop-Location
-          Get-ChildItem C:\fpc-trunk\bin -Recurse -Filter fpc.exe | ForEach-Object FullName
 
-      - name: Знайти fpc і зібрати все
+      - name: Зібрати все (trunk i386-win32 драйвер + cross x86_64-win64)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $fpc = Get-ChildItem C:\fpc-trunk -Recurse -Filter fpc.exe | Select-Object -First 1
-          if (-not $fpc) { throw 'fpc.exe не знайдено' }
-          & $fpc.FullName -iV
-          .\scripts\build-win.ps1 -Fpc $fpc.FullName
+          $fpc = 'C:\fpc32\bin\i386-win32\fpc.exe'
+          & $fpc -iV
+          .\scripts\build-win.ps1 -Fpc $fpc -FpcArgs '-Px86_64','-Twin64'

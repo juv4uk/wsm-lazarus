@@ -4,6 +4,7 @@
 # Використання: pwsh scripts\build-win.ps1 [-Fpc C:\fpcupdeluxe\fpc\bin\x86_64-win64\fpc.exe]
 param(
   [string]$Fpc = 'C:\fpcupdeluxe\fpc\bin\x86_64-win64\fpc.exe',
+  [string[]]$FpcArgs = @(),
   [string]$Out = "$PSScriptRoot\..\build\win"
 )
 $ErrorActionPreference = 'Stop'
@@ -23,7 +24,7 @@ $ok = 0; $skip = 0; $fail = @()
 foreach ($p in Get-ChildItem "$root\src" -Filter *.lpr | Sort-Object Name) {
   $n = $p.BaseName
   if ($LinuxOnly -contains $n) { $skip++; continue }
-  $log = & $Fpc -Mobjfpc -Sh- "-Fu$root\src" "-FU$u" "-FE$b" $p.FullName 2>&1 | Out-String
+  $log = & $Fpc @FpcArgs -Mobjfpc -Sh- "-Fu$root\src" "-FU$u" "-FE$b" $p.FullName 2>&1 | Out-String
   if ($LASTEXITCODE -eq 0) { $ok++ }
   else {
     $err = ($log -split "`n" | Where-Object { $_ -match '\b(Error|Fatal):' } | Select-Object -First 1).Trim()
