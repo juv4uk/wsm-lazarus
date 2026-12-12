@@ -17,10 +17,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: FPC
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          command -v fpc >/dev/null || { sudo apt-get update; sudo apt-get install -y --no-install-recommends fp-compiler; }
+          bash ./scripts/fpc-restore.sh
           fpc -iV
       - name: Синхронізувати pinned SENS
         run: timeout 240s bash scripts/sync-authority.sh

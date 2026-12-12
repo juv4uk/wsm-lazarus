@@ -19,14 +19,12 @@ jobs:
           persist-credentials: false
       # fp-compiler: обліковується чинним FPC-BUDGET як кешований nightly,
       # а не як зниклий тест після заміни безумовного apt-get.
-      - name: Кеш FPC 3.2.2 (спільний між nightly workflow)
+      - name: Кеш Free Pascal trunk (спільний між nightly workflow)
         uses: actions/cache@v4
         with:
           path: ~/.cache/fpc-root
-          key: fpc-root-${{ runner.os }}-24.04-3.2.2-v1
-          restore-keys: |
-            fpc-root-${{ runner.os }}-24.04-3.2.2-
-      - name: Відновити FPC 3.2.2 (теплий кеш або холодний apt)
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Відновити FPC 3.3.1 trunk (теплий кеш або холодний apt)
         run: bash ./scripts/fpc-restore.sh
       - name: Перевірити GNU binutils для доказу машинного ELF64
         shell: bash

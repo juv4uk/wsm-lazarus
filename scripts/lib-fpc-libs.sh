@@ -132,6 +132,14 @@ fpc_write_user_cfg() {
 fpc_ensure_lib_flags() {
   local shim need="" name soname missing=""
 
+  # -lc/-ldl — вимога лише glibc/Linux. На Windows (fpcupdeluxe) і macOS
+  # ці бібліотеки не лінкуються, тож шим не потрібен і не створюється.
+  case "$(uname -s 2>/dev/null)" in
+    Linux) ;;
+    *) printf 'FPC-LIBS state=not-applicable os=%s\n' "$(uname -s 2>/dev/null)" >&2
+       return 0 ;;
+  esac
+
   shim=$(_fpc_libs_shim_dir)
 
   for name in c dl; do

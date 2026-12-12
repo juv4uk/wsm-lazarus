@@ -16,10 +16,15 @@ jobs:
         with:
           submodules: false
 
-      - name: Встановити FPC 3.2.2, fpmkunit і його FCL-залежності
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-base fp-units-fcl
+          set -euo pipefail
+          bash ./scripts/fpc-restore.sh
           fpc -iV
 
       - name: Зібрати FPMake-пакети та перевірити consumer API

@@ -7,16 +7,21 @@ permissions:
   contents: read
 jobs:
   wide-t5m:
-    name: FPC 3.2.2 — narrow/wide D2 і негативні свідки
+    name: FPC 3.3.1 trunk — narrow/wide D2 і негативні свідки
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Завантажити код
         uses: actions/checkout@v4
-      - name: Встановити компілятор
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
-          sudo apt-get update
-          command -v fpc >/dev/null || sudo apt-get install -y --no-install-recommends fp-compiler
+          set -euo pipefail
+          bash ./scripts/fpc-restore.sh
           fpc -iV
       - name: Зібрати й фізично перевірити вузький та широкий потоки
         run: bash scripts/test-t5m-wide-stream.sh
