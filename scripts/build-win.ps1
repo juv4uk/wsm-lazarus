@@ -12,8 +12,8 @@ $LinuxOnly = @(
   'senswideatompaketelf',  # libc mkdtemp/renameat2
   'senselfvykon',          # запуск ELF: fork/exec
   'senswidefrontelf',      # fork/exec/pipe
-  'senswidepotikelf',      # fork/exec/pipe
-  'sensrepltui'            # Free Vision TTY, Unix stat/pty
+  'senswidepotikelf'       # fork/exec/pipe
+  # (немає: sensrepltui тепер переносимий)
 )
 $ver = (& $Fpc -iV).Trim()
 if (-not $ver.StartsWith('3.3')) { throw "Потрібен FPC trunk 3.3.x, знайдено $ver" }
