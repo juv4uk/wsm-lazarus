@@ -12,7 +12,7 @@
   5. Хто видаляє приватний каталог після помилки публікації? }
 program senscore1trioelf;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,Classes,BaseUnix,wsm.lowerpinnedcore1add,
+uses SysUtils,Classes,wsm.hostos,wsm.lowerpinnedcore1add,
   wsm.lowerpinnedcore1mul,wsm.elfgeometry,wsm.elfpublish;
 const
   MaxPhysical=65536;
@@ -92,7 +92,7 @@ begin
     системний mkdir атомарно відмовляє, жодної підміни або clobber.
     Всі образи вже пройшли admission; відмова публікації прибирає
     лише власні назви із нового каталогу й сам каталог. }
-  if fpMkdir(PChar(OutDir),&700)<>0 then
+  if not MakeDirPrivate(OutDir) then
     raise ECore1TrioError.Create('каталог уже існує або не створений');
   Created:=True;
   try

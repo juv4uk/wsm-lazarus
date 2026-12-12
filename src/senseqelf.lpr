@@ -1,7 +1,7 @@
 { G6.13 — український CLI машинного D3:101; один точний фізичний .sens. }
 program senseqelf;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,Classes,BaseUnix,wsm.elfeq,wsm.t5m;
+uses SysUtils,Classes,wsm.hostos,wsm.elfeq,wsm.t5m;
 function UA(const S:UnicodeString):RawByteString;
 begin Result:=RawByteString(UTF8Encode(S)); end;
 var
@@ -41,7 +41,7 @@ begin
     F:=TFileStream.Create(Temporary,fmCreate);
     try F.WriteBuffer(Machine[1],Length(Machine));
     finally F.Free; end;
-    if fpChmod(PChar(Temporary),$1ED)<>0 then
+    if not MakeExecutable(Temporary) then
       raise EElfEqError.Create(UA('Неможливо дозволити виконання ELF'));
     if FileExists(OutFile) or DirectoryExists(OutFile) then
       raise EElfEqError.Create(UA('Вихідний файл зайнято іншим процесом'));

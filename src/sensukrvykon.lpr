@@ -5,7 +5,7 @@
 program sensukrvykon;
 {$mode objfpc}{$H+}{$codepage utf8}
 
-uses SysUtils, Classes, BaseUnix, wsm.bind, wsm.ukroundtrip,
+uses SysUtils, Classes, wsm.hostos, wsm.bind, wsm.ukroundtrip,
   wsm.d3batch, wsm.t5m;
 
 const MaxUkrBytes = 1024*1024;
@@ -123,7 +123,7 @@ begin
     try
       F.WriteBuffer(Answer[1],Length(Answer));
     finally F.Free; end;
-    if fpLink(PChar(TempPath),PChar(OutputPath))<>0 then
+    if not LinkNoClobber(TempPath,OutputPath) then
       raise Exception.Create('результат існує або недоступний для створення');
     DeleteFile(TempPath);
     TempPath:='';

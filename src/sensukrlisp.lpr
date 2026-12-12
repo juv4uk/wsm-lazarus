@@ -2,7 +2,7 @@
   Команда не обчислює SENS, не завантажує Core4 і не змінює закони. }
 program sensukrlisp;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, Classes, BaseUnix, wsm.t5m, wsm.bind, wsm.ukroundtrip;
+uses SysUtils, Classes, wsm.hostos, wsm.t5m, wsm.bind, wsm.ukroundtrip;
 
 const MaxTextBytes=1024*1024;
 
@@ -36,7 +36,7 @@ begin
     finally F.Free; end;
     { POSIX hard-link створює ціль АТОМАРНО лише якщо її ще немає;
       жодного TOCTOU overwrite між FileExists та RenameFile. }
-    if fpLink(PChar(Temporary),PChar(Path))<>0 then
+    if not LinkNoClobber(Temporary,Path) then
       raise EUkRoundtripError.Create(UkrBytes('Не вдалося атомарно створити вихід без перезапису'));
   finally
     DeleteFile(Temporary);

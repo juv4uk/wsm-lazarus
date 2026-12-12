@@ -3,7 +3,7 @@
 program senselfpaket;
 {$mode objfpc}{$H+}{$codepage utf8}
 
-uses SysUtils, Classes, BaseUnix, wsm.elfbatch, wsm.t5m;
+uses SysUtils, Classes, wsm.hostos, wsm.elfbatch, wsm.t5m;
 
 function UkrBytes(const S:UnicodeString):RawByteString;
 begin
@@ -53,9 +53,9 @@ begin
     finally
       F.Free;
     end;
-    if fpChmod(PChar(Temporary),$1ED)<>0 then
+    if not MakeExecutable(Temporary) then
       raise EELFBatchError.Create(UkrBytes('Не вдалося встановити права виконання ELF'));
-    if fpLink(PChar(Temporary),PChar(OutputPath))<>0 then
+    if not LinkNoClobber(Temporary,OutputPath) then
       raise EELFBatchError.Create(UkrBytes('Не вдалося атомарно створити новий ELF без перезапису'));
     DeleteFile(Temporary);
     Temporary:='';

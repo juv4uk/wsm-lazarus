@@ -2,7 +2,7 @@
   .txt — просто дані D7; тут немає завантаження .lisp як SENS програми. }
 program sensd7text;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,Classes,BaseUnix,wsm.d7text,wsm.t5m;
+uses SysUtils,Classes,wsm.hostos,wsm.d7text,wsm.t5m;
 var Mode,Root,InputPath,OutputPath,TempPath:String;
     Physical,Answer:RawByteString; Stream:TFileStream;
     Map:TD7Map; Direction:Boolean;
@@ -50,7 +50,7 @@ begin
     Stream:=TFileStream.Create(TempPath,fmCreate);
     try Stream.WriteBuffer(Answer[1],Length(Answer));
     finally Stream.Free end;
-    if fpLink(RawByteString(TempPath),RawByteString(OutputPath))<>0 then
+    if not LinkNoClobber(TempPath,OutputPath) then
       raise ED7TextError.Create('фізичне ім’я зайняте або недоступне');
     DeleteFile(TempPath);TempPath:='';
     WriteLn(UA('Д7-ПРОЄКЦІЯ-ГОТОВО байтів='),Length(Answer));
