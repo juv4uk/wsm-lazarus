@@ -24,6 +24,8 @@ const
   D12DesiatkaAddOpcodeAt = 10;
   D12DesiatkaAddOpcodeLo = $01;
   D12DesiatkaAddOpcodeHi = $D8;
+  { PE: заголовки до першого байта коду (FileAlignment). }
+  D12DesiatkaPEHeaderBytes = 512;
 
 { Канонічна українська голова форми — рівно ті UTF-8 байти, що й у
   pinned проєкції. Жодних англійських синонімів і жодного прихованого
@@ -39,6 +41,11 @@ function ParseAddProgram(const ProgramText: RawByteString;
 { Будує ELF64 ET_DYN, який обчислює суму інструкцією add і друкує її
   десятковими ASCII-цифрами в stdout (з завершальним LF). }
 function BuildD12AddDecimalELF(const LeftDecimal,
+  RightDecimal: RawByteString): RawByteString;
+
+{ Те саме обчислення, але контейнер — PE32+ (Windows x86-64): add той самий,
+  stdout пише WriteFile, вихід — ExitProcess (імпорт з kernel32). }
+function BuildD12AddDecimalPE64(const LeftDecimal,
   RightDecimal: RawByteString): RawByteString;
 
 implementation
@@ -155,13 +162,20 @@ begin
   if Exact[1] = '1' then Result := Unsigned - 4096 else Result := Unsigned;
 end;
 
-function BuildD12AddDecimalELF(const LeftDecimal,
-  RightDecimal: RawByteString): RawByteString;
+function BuildImage(const LeftDecimal, RightDecimal: RawByteString;
+  Win: Boolean): RawByteString;
+const
+  TextRva = $1000;
+  IatRva = $2048;
 var
   LeftPhysical, RightPhysical, Expected, Code: RawByteString;
   L, R, Answer: TExplicitNumeric;
   A, B, Machine, I, CodeBytes, LoopAt, JumpAt, Disp: SizeInt;
   Geometry: TELFGeometry;
+  CodeRaw, IdOff, Off: SizeInt;
+  FuncRva: array[0..2] of SizeInt;
+  Names: array[0..2] of RawByteString;
+  DllRva: SizeInt;
 
   procedure Add(const Bytes: RawByteString);
   begin
@@ -177,6 +191,22 @@ var
       Add(AnsiChar(V and $FF));
       V := V shr 8;
     end;
+  end;
+
+  procedure CallIat(Index: SizeInt);
+  var
+    Next: Int64;
+  begin
+    Add(#$FF#$15);
+    Next := TextRva + Length(Code) + 4;
+    Add32(LongWord(Int32(Int64(IatRva) + 8 * Index - Next)));
+  end;
+
+  procedure PutText(At: SizeInt; const T: RawByteString);
+  var
+    K: SizeInt;
+  begin
+    for K := 1 to Length(T) do Result[At + K] := T[K];
   end;
 
   procedure Put(Off: SizeInt; V: QWord; Count: SizeInt);
@@ -258,30 +288,110 @@ begin
   Add(#$48#$8D#$44#$24#$20);
   Add(#$4C#$29#$C0);
   Add(#$48#$89#$C2);
-  Add(#$B8#$01#$00#$00#$00);
-  Add(#$BF#$01#$00#$00#$00);
-  Add(#$0F#$05);
-  { G6.223: для десяткового stdout довжина в RDX = 2..6;
-    Linux sys_write повертає в RAX кількість байтів або -errno.
-    Linux x86-64 syscall зберігає RDX (clobber лише RCX/R11).
-    Partial write, -EBADF, -ENOSPC не означають SENS-успіх.
-    Вхідні managed D12 T5M власні для FPC builder, а процес ELF
-    використовує приватний стек і не зберігає текстових законів.
-    Питання: 1) Чому порівнюємо два регістри, не число 3?
-    2) Чому RCX непридатний після syscall?
-    3) Чому host exit=2 не є D1?
-    4) Хто допускає точну числову ширину?
-    5) Як довести короткий запис і відновлення? }
-  Add(#$48#$39#$D0);              { cmp rax,rdx: записати всі байти }
-  Add(#$75#$09);                  { jne +9 -> exit(2) }
-  Add(#$B8#$3C#$00#$00#$00);      { exit(0): тільки повний stdout }
-  Add(#$31#$FF);
-  Add(#$0F#$05);
-  Add(#$B8#$3C#$00#$00#$00);      { exit(2): host write failure }
-  Add(#$BF#$02#$00#$00#$00);
-  Add(#$0F#$05);
+  if Win then begin
+    { Windows x64: стек вирівняно на 16 перед call (вхід 8 mod 16, мінус
+      0x20 під буфер, мінус 0x38 = shadow 32 + 5-й аргумент + written). }
+    Add(#$48#$89#$D3);                  { mov rbx,rdx — довжина }
+    Add(#$48#$83#$EC#$38);              { sub rsp,38h }
+    Add(#$B9#$F5#$FF#$FF#$FF);          { mov ecx,-11 (STD_OUTPUT) }
+    CallIat(0);                         { GetStdHandle }
+    Add(#$48#$89#$C1);                  { mov rcx,rax }
+    Add(#$48#$89#$F2);                  { mov rdx,rsi — буфер }
+    Add(#$49#$89#$D8);                  { mov r8,rbx — довжина }
+    Add(#$4C#$8D#$4C#$24#$28);          { lea r9,[rsp+28h] }
+    Add(#$48#$C7#$44#$24#$20#0#0#0#0);  { mov qword [rsp+20h],0 }
+    CallIat(1);                         { WriteFile }
+    Add(#$85#$C0);                      { test eax,eax }
+    Add(#$74#17);                       { jz fail }
+    Add(#$8B#$44#$24#$28);              { mov eax,[rsp+28h] }
+    Add(#$48#$39#$D8);                  { cmp rax,rbx: записано все }
+    Add(#$75#8);                        { jne fail }
+    Add(#$31#$C9);                      { xor ecx,ecx }
+    CallIat(2);                         { ExitProcess(0) }
+    Add(#$B9#$02#$00#$00#$00);          { fail: mov ecx,2 }
+    CallIat(2);                         { ExitProcess(2) }
+  end else begin
+    Add(#$B8#$01#$00#$00#$00);
+    Add(#$BF#$01#$00#$00#$00);
+    Add(#$0F#$05);
+    { G6.223: для десяткового stdout довжина в RDX = 2..6;
+      Linux sys_write повертає в RAX кількість байтів або -errno.
+      Linux x86-64 syscall зберігає RDX (clobber лише RCX/R11).
+      Partial write, -EBADF, -ENOSPC не означають SENS-успіх.
+      Вхідні managed D12 T5M власні для FPC builder, а процес ELF
+      використовує приватний стек і не зберігає текстових законів.
+      Питання: 1) Чому порівнюємо два регістри, не число 3?
+      2) Чому RCX непридатний після syscall?
+      3) Чому host exit=2 не є D1?
+      4) Хто допускає точну числову ширину?
+      5) Як довести короткий запис і відновлення? }
+    Add(#$48#$39#$D0);              { cmp rax,rdx: записати всі байти }
+    Add(#$75#$09);                  { jne +9 -> exit(2) }
+    Add(#$B8#$3C#$00#$00#$00);      { exit(0): тільки повний stdout }
+    Add(#$31#$FF);
+    Add(#$0F#$05);
+    Add(#$B8#$3C#$00#$00#$00);      { exit(2): host write failure }
+    Add(#$BF#$02#$00#$00#$00);
+    Add(#$0F#$05);
+  end;
   CodeBytes := Length(Code);
 
+  if Win then begin
+    CodeRaw := (CodeBytes + $1FF) and not $1FF;
+    IdOff := D12DesiatkaPEHeaderBytes + CodeRaw;
+    SetLength(Result, IdOff + $200);
+    FillChar(Result[1], Length(Result), 0);
+    { Імпорт kernel32: descriptor(20)+null(20), ILT @+40, IAT @+72,
+      далі hint/name і ім'я DLL. IAT лежить за RVA $2048 (див. IatRva). }
+    Names[0] := 'GetStdHandle'; Names[1] := 'WriteFile';
+    Names[2] := 'ExitProcess';
+    Off := $68;
+    for I := 0 to 2 do begin
+      FuncRva[I] := $2000 + Off;
+      PutText(IdOff + Off + 2, Names[I]);
+      Off := Off + 2 + Length(Names[I]) + 1;
+      if Odd(Off) then Inc(Off);
+    end;
+    DllRva := $2000 + Off;
+    PutText(IdOff + Off, 'kernel32.dll');
+    Put(IdOff + 0, $2028, 4);          { OriginalFirstThunk }
+    Put(IdOff + 12, DllRva, 4);        { Name }
+    Put(IdOff + 16, $2048, 4);         { FirstThunk }
+    for I := 0 to 2 do begin
+      Put(IdOff + $28 + 8 * I, FuncRva[I], 8);
+      Put(IdOff + $48 + 8 * I, FuncRva[I], 8);
+    end;
+    { DOS + PE + COFF }
+    Put(0, $5A4D, 2); Put(60, 64, 4); Put(64, $4550, 4);
+    Put(68, $8664, 2); Put(70, 2, 2); Put(84, 240, 2); Put(86, $0023, 2);
+    { Optional header PE32+ }
+    Put(88, $20B, 2); Put(92, CodeRaw, 4); Put(96, $200, 4);
+    Put(104, TextRva, 4); Put(108, TextRva, 4);
+    Put(112, $140000000, 8); Put(120, $1000, 4); Put(124, $200, 4);
+    Put(128, 6, 2); Put(136, 6, 2); Put(144, $3000, 4);
+    Put(148, D12DesiatkaPEHeaderBytes, 4); Put(156, 3, 2);
+    Put(158, $8100, 2); Put(160, $100000, 8); Put(168, $1000, 8);
+    Put(176, $100000, 8); Put(184, $1000, 8); Put(196, 16, 4);
+    Put(208, $2000, 4); Put(212, 40, 4);       { Import directory }
+    Put(296, $2048, 4); Put(300, 32, 4);       { IAT directory }
+    { Секції }
+    PutText(328, '.text'); Put(336, CodeBytes, 4); Put(340, TextRva, 4);
+    Put(344, CodeRaw, 4); Put(348, D12DesiatkaPEHeaderBytes, 4);
+    Put(364, $60000020, 4);
+    PutText(368, '.idata'); Put(376, Off + 16, 4); Put(380, $2000, 4);
+    Put(384, $200, 4); Put(388, IdOff, 4); Put(404, $C0000040, 4);
+    for I := 1 to CodeBytes do
+      Result[D12DesiatkaPEHeaderBytes + I] := Code[I];
+    Need((Result[1] = 'M') and (Result[2] = 'Z') and
+      (Result[65] = 'P') and (Result[66] = 'E') and
+      (Length(Result) = IdOff + $200) and (Off + 16 < $200),
+      'непідтверджена геометрія нативного PE64');
+    Need(Byte(Result[D12DesiatkaPEHeaderBytes + D12DesiatkaAddOpcodeAt + 1]) =
+        D12DesiatkaAddOpcodeLo, 'у PE немає опкоду add (lo)');
+    Need(Byte(Result[D12DesiatkaPEHeaderBytes + D12DesiatkaAddOpcodeAt + 2]) =
+        D12DesiatkaAddOpcodeHi, 'у PE немає опкоду add (hi)');
+    Exit;
+  end;
   SetLength(Result, D12DesiatkaHeaderBytes + CodeBytes);
   FillChar(Result[1], Length(Result), 0);
   { PIE ELF64, одна RX PT_LOAD від нульового file offset, адреси
@@ -306,6 +416,18 @@ begin
       D12DesiatkaAddOpcodeLo, 'у образі немає опкоду add (lo)');
   Need(Byte(Result[D12DesiatkaHeaderBytes + D12DesiatkaAddOpcodeAt + 2]) =
       D12DesiatkaAddOpcodeHi, 'у образі немає опкоду add (hi)');
+end;
+
+function BuildD12AddDecimalELF(const LeftDecimal,
+  RightDecimal: RawByteString): RawByteString;
+begin
+  Result := BuildImage(LeftDecimal, RightDecimal, False);
+end;
+
+function BuildD12AddDecimalPE64(const LeftDecimal,
+  RightDecimal: RawByteString): RawByteString;
+begin
+  Result := BuildImage(LeftDecimal, RightDecimal, True);
 end;
 
 end.
