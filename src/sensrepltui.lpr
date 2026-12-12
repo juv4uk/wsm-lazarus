@@ -59,7 +59,10 @@ program sensrepltui;
 {$mode objfpc}{$H+}{$codepage utf8}
 
 uses
-  SysUtils, Classes, BaseUnix, Unix,
+  SysUtils, Classes,
+  {$IFDEF UNIX}BaseUnix, Unix,{$ENDIF}
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
+  wsm.hostos, wsm.utf8host,
   { rtl-console: публічні SetVideoDriver/GetVideoDriver і буфер екрана.
     Імена з цього модуля всюди вживаємо з префіксом video. — нижче є
     однойменні процедури у Free Vision Drivers. }
@@ -167,11 +170,26 @@ var
   цього Free Vision нема куди малювати. S_IFCHR = &0020000, S_IFMT =
   &0170000 — це POSIX-константи, а не вигадка SENS. }
 function MaieTerminal: Boolean;
+{$IFDEF UNIX}
 var
   St: Stat;
   Fd: cint;
+{$ENDIF}
+{$IFDEF WINDOWS}
+var
+  Mode: DWORD;
+{$ENDIF}
 begin
   Result := False;
+  {$IFDEF WINDOWS}
+  { Windows: stdin і stdout мають бути консоллю. Вихід переводимо в режим
+    віртуальних послідовностей (ESC), бо вікно малює саме ними. }
+  if not GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), Mode) then Exit;
+  if not GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), Mode) then Exit;
+  if not SetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE),
+    Mode or ENABLE_PROCESSED_OUTPUT or $0004 or $0008) then Exit;
+  Result := True;
+  {$ELSE}
   if fpFStat(0, St) <> 0 then Exit;
   if (St.st_mode and &0170000) <> &0020000 then Exit;
   if fpFStat(1, St) <> 0 then Exit;
@@ -180,6 +198,7 @@ begin
   if Fd < 0 then Exit;
   fpClose(Fd);
   Result := True;
+  {$ENDIF}
 end;
 
 { Точні UTF-8 байти з тексту програми: жодна кодова сторінка компілятора
@@ -321,9 +340,17 @@ begin
 end;
 
 procedure VyvestyEkran(const B: RawByteString);
+{$IFDEF WINDOWS}
+var
+  Zapysano: DWORD;
+{$ENDIF}
 begin
-  if Length(B) > 0 then
-    fpWrite(cint(TextRec(Output).Handle), B[1], Length(B));
+  if Length(B) = 0 then Exit;
+  {$IFDEF UNIX}
+  fpWrite(cint(TextRec(Output).Handle), B[1], Length(B));
+  {$ELSE}
+  WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), B[1], Length(B), Zapysano, nil);
+  {$ENDIF}
 end;
 
 procedure NashUpdateScreen(Force: Boolean);
@@ -408,7 +435,11 @@ end;
   відрізняє обчислення від echo-loop. }
 function ObrazMaieAdd(const Obraz: RawByteString; out Zsuv: LongInt): Boolean;
 begin
+  {$IFDEF WINDOWS}
+  Zsuv := D12DesiatkaPEHeaderBytes + D12DesiatkaAddOpcodeAt;
+  {$ELSE}
   Zsuv := D12DesiatkaHeaderBytes + D12DesiatkaAddOpcodeAt;
+  {$ENDIF}
   Result := False;
   if Length(Obraz) < Zsuv + 2 then Exit;
   Result := (Ord(Obraz[Zsuv + 1]) = D12DesiatkaAddOpcodeLo) and
@@ -417,6 +448,48 @@ end;
 
 { Записує образ у тимчасовий каталог, дає право на виконання, запускає
   і читає stdout. Каталог прибирається у finally — навіть на відмові. }
+{$IFDEF WINDOWS}
+{ Запуск PE-образа без вікна: stdout образа — у файл, stdin/stderr — NUL.
+  Повертає код виходу образа або -1, якщо процес не запустився. }
+function ZapustytyEXE(const Exe, Vyhid: RawByteString): LongInt;
+var
+  Si: TStartupInfoW;
+  Pi: TProcessInformation;
+  Nul, Out: THandle;
+  Sa: TSecurityAttributes;
+  Cmd: UnicodeString;
+  Kod: DWORD;
+begin
+  Result := -1;
+  FillChar(Sa, SizeOf(Sa), 0);
+  Sa.nLength := SizeOf(Sa);
+  Sa.bInheritHandle := True;
+  Nul := CreateFileW('NUL', GENERIC_READ or GENERIC_WRITE,
+    FILE_SHARE_READ or FILE_SHARE_WRITE, @Sa, OPEN_EXISTING, 0, 0);
+  if Nul = INVALID_HANDLE_VALUE then Exit;
+  Out := CreateFileW(PWideChar(UTF8Decode(Vyhid)), GENERIC_WRITE,
+    FILE_SHARE_READ, @Sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+  try
+    if Out = INVALID_HANDLE_VALUE then Exit;
+    FillChar(Si, SizeOf(Si), 0);
+    Si.cb := SizeOf(Si);
+    Si.dwFlags := STARTF_USESTDHANDLES;
+    Si.hStdInput := Nul; Si.hStdOutput := Out; Si.hStdError := Nul;
+    Cmd := '"' + UTF8Decode(Exe) + '"';
+    UniqueString(Cmd);
+    if not CreateProcessW(nil, PWideChar(Cmd), nil, nil, True,
+         CREATE_NO_WINDOW, nil, nil, Si, Pi) then Exit;
+    WaitForSingleObject(Pi.hProcess, 30000);
+    if GetExitCodeProcess(Pi.hProcess, Kod) then Result := LongInt(Kod);
+    CloseHandle(Pi.hProcess);
+    CloseHandle(Pi.hThread);
+  finally
+    CloseHandle(Nul);
+    if Out <> INVALID_HANDLE_VALUE then CloseHandle(Out);
+  end;
+end;
+{$ENDIF}
+
 function VykonatyObraz(const Obraz: RawByteString;
   out Rezultat, Diahnostyka: RawByteString): Boolean;
 var
@@ -431,14 +504,18 @@ begin
   Diahnostyka := '';
   Inc(LichylnykKatalohiv);
   Kataloh := RawByteString(GetTempDir) + 'sensrepltui-' +
-    RawByteString(IntToStr(fpGetPid)) + '-' +
+    RawByteString(IntToStr(GetProcessID)) + '-' +
     RawByteString(IntToStr(LichylnykKatalohiv));
-  if fpMkdir(PChar(Kataloh), &700) <> 0 then begin
+  if not MakeDirPrivate(Kataloh) then begin
     Diahnostyka := UA('не вдалося створити тимчасовий каталог: ') + Kataloh;
     Exit;
   end;
+  {$IFDEF WINDOWS}
+  ShliakhElf := Kataloh + '\obraz.exe';
+  {$ELSE}
   ShliakhElf := Kataloh + '/obraz.elf';
-  ShliakhVyhid := Kataloh + '/stdout';
+  {$ENDIF}
+  ShliakhVyhid := Kataloh + {$IFDEF WINDOWS}'\stdout'{$ELSE}'/stdout'{$ENDIF};
   try
     try
       F := TFileStream.Create(ShliakhElf, fmCreate);
@@ -454,14 +531,24 @@ begin
         Exit;
       end;
     end;
-    if fpChmod(PChar(ShliakhElf), &755) <> 0 then begin
+    if not MakeExecutable(ShliakhElf) then begin
       Diahnostyka := UA('не вдалося дати право на виконання: ') + ShliakhElf;
       Exit;
     end;
     { Один sh-виклик: сам образ пише свій stdout у файл, stderr образу
       відкидаємо — він не є результатом обчислення. }
+    {$IFDEF UNIX}
     Komanda := '"' + ShliakhElf + '" > "' + ShliakhVyhid + '" 2>/dev/null';
     Kod := fpSystem(Komanda);
+    {$ELSE}
+    { Windows: образ — власний PE64 (той самий add, WriteFile замість
+      Linux-syscall), запускається напряму. }
+    Kod := ZapustytyEXE(ShliakhElf, ShliakhVyhid);
+    if Kod = -1 then begin
+      Diahnostyka := UA('PE-образ не запустився: ') + ShliakhElf;
+      Exit;
+    end;
+    {$ENDIF}
     if Kod <> 0 then begin
       Diahnostyka := UA('машинний образ завершився з кодом ') +
         RawByteString(IntToStr(Kod));
@@ -502,9 +589,9 @@ begin
     Rezultat := Vmist;
     Result := True;
   finally
-    fpUnlink(PChar(ShliakhElf));
-    fpUnlink(PChar(ShliakhVyhid));
-    fpRmdir(PChar(Kataloh));
+    SysUtils.DeleteFile(ShliakhElf);
+    SysUtils.DeleteFile(ShliakhVyhid);
+    SysUtils.RemoveDir(Kataloh);
   end;
 end;
 
@@ -529,7 +616,11 @@ begin
     end;
     { Числова механіка — тільки в наявному модулі; тут жодного
       Pascal-додавання. }
+    {$IFDEF WINDOWS}
+    Obraz := BuildD12AddDecimalPE64(Livo, Pravo);
+    {$ELSE}
     Obraz := BuildD12AddDecimalELF(Livo, Pravo);
+    {$ENDIF}
   except
     on E: Exception do begin
       Result.Diahnostyka := RawByteString(E.Message);
@@ -729,6 +820,22 @@ begin
     клітинки і виглядала б двома знаками. }
   if Event.What = evKeyDown then begin
     B := Ord(Event.CharCode);
+    {$IFDEF WINDOWS}
+    { Windows-клавіатура FPC віддає однобайтовий код в OEM-сторінці
+      (WideCharToMultiByte CP_OEMCP), а не UTF-8: перетворюємо його на
+      знак Unicode і далі в екранний набір SENS-1. Знак, якого немає в
+      OEM-сторінці (наприклад, CP437), прийде як '?' — це межа Windows. }
+    if B >= $80 then begin
+      Kod := 0;
+      if MultiByteToWideChar(CP_OEMCP, 0, @Event.CharCode, 1,
+           @Kod, 1) = 1 then begin
+        K := KodZnaka(UnicodeChar(Kod));
+        if K = 0 then Event.CharCode := '?' else Event.CharCode := Chr(K);
+      end;
+      inherited HandleEvent(Event);
+      Exit;
+    end;
+    {$ELSE}
     if B >= $80 then begin
       if (B and $C0) = $C0 then begin
         Nedopysane := Chr(B);
@@ -757,6 +864,7 @@ begin
         end;
       end;
     end;
+    {$ENDIF}
   end;
   { Enter у полі вводу TInputLine перетворює на широкомовний cmDefault.
     Ловимо його, щоб обчислення працювало навіть тоді, коли статус-рядок
