@@ -1,7 +1,7 @@
 { Український CLI компіляції вузької фізичної D3:010 форми у ELF64. }
 program sensatomelf;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,Classes,BaseUnix,wsm.elfatom,wsm.t5m;
+uses SysUtils,Classes,wsm.hostos,wsm.elfatom,wsm.t5m;
 function UA(const S:UnicodeString):RawByteString;
 begin Result:=RawByteString(UTF8Encode(S)); end;
 var
@@ -35,7 +35,7 @@ begin
     F:=TFileStream.Create(TempPath,fmCreate);
     try F.WriteBuffer(Machine[1],Length(Machine));
     finally F.Free; end;
-    if fpChmod(PChar(TempPath),$1ED)<>0 then
+    if not MakeExecutable(TempPath) then
       raise EElfAtomError.Create(UA('Неможливо встановити дозвіл виконання'));
     if FileExists(OutputPath) then
       raise EElfAtomError.Create(UA('Вихідний файл уже існує'));

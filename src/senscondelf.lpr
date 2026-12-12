@@ -1,7 +1,7 @@
 { G6.17 — CLI для машинної вузької умовної форми; лише .sens. }
 program senscondelf;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,Classes,BaseUnix,wsm.elfcond,wsm.t5m;
+uses SysUtils,Classes,wsm.hostos,wsm.elfcond,wsm.t5m;
 function UA(const S:UnicodeString):RawByteString;
 begin Result:=RawByteString(UTF8Encode(S)); end;
 var F:TFileStream;
@@ -31,7 +31,7 @@ begin
     F:=TFileStream.Create(Temporary,fmCreate);
     try F.WriteBuffer(Machine[1],Length(Machine));
     finally F.Free; end;
-    if fpChmod(PChar(Temporary),$1ED)<>0 then
+    if not MakeExecutable(Temporary) then
       raise EElfCondError.Create(UA('Не вдалося встановити права на виконання'));
     if FileExists(OutFile) or DirectoryExists(OutFile) then
       raise EElfCondError.Create(UA('Вихідний ELF уже зайнятий'));
