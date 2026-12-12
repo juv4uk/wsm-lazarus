@@ -53,4 +53,4 @@ for bit in 0 1; do
   cmp "$expected" "$TMP/out-$bit.sens"
   test ! -s "$TMP/run-$bit.err"
 done
-echo 'G6.247-VERIFIED-X64CODE-REGS-PASS checked-FPC=3.2.2 GNU-as=24 negative=8 recovery=1 physical-D1-T5M-ELF64=2 oracle=NOT-RUN energy=NOT-MEASURED'
+echo 'G6.247-VERIFIED-X64CODE-REGS-PASS checked-FPC=3.3.1 GNU-as=24 negative=8 recovery=1 physical-D1-T5M-ELF64=2 oracle=NOT-RUN energy=NOT-MEASURED'

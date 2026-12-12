@@ -64,4 +64,4 @@ grep -F 'ПЕРША-КОМПІЛЯЦІЯ-ПРОЙДЕНО' "$TMP/native.out"
 if [[ -n "${SENS_ONCE_IR_STAGE_REPORT_DEST:-}" ]]; then
   cp "$TMP/stages.json" "$SENS_ONCE_IR_STAGE_REPORT_DEST"
 fi
-echo 'ЕТАПИ-МАШИННИЙ-ДОКАЗ-OK FPC=3.2.2 ELF=16 oracle=NOT-CHECKED energy=NOT-MEASURED'
+echo 'ЕТАПИ-МАШИННИЙ-ДОКАЗ-OK FPC=3.3.1 ELF=16 oracle=NOT-CHECKED energy=NOT-MEASURED'

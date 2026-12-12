@@ -13,8 +13,8 @@ done
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || {
   echo 'WIDEFRONT-ONCE-BLOCK target=Linux-x86_64' >&2; exit 127;
 }
-test "$(fpc -iV)" = '3.2.2' || {
-  echo 'WIDEFRONT-ONCE-BLOCK FPC!=3.2.2' >&2; exit 127;
+test "$(fpc -iV)" = '3.3.1' || {
+  echo 'WIDEFRONT-ONCE-BLOCK FPC!=3.3.1' >&2; exit 127;
 }
 timeout 120s bash scripts/check-pin.sh
 PIN=$(git -C external/sens rev-parse HEAD)
@@ -38,4 +38,4 @@ SENS_ORACLE_BIN="" timeout 240s bash scripts/test-irwidefront.sh \
 grep -Fq 'СПІЛЬНИЙ-WIDEIR-ГАРАЗД physical=16 machine=16' "$TMP/main.log"
 grep -Fq 'negatives=24' "$TMP/main.log"
 grep -Fq 'byte-identical=так' "$TMP/main.log"
-echo "WIDEFRONT-ONE-DECODE-OK FPC=3.2.2 physical=16 machine=16 negatives=24 canonical=exact donor-ELF=identical oracle=NOT-RUN energy=NOT-MEASURED pin=$PIN"
+echo "WIDEFRONT-ONE-DECODE-OK FPC=3.3.1 physical=16 machine=16 negatives=24 canonical=exact donor-ELF=identical oracle=NOT-RUN energy=NOT-MEASURED pin=$PIN"
