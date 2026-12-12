@@ -91,8 +91,11 @@ if command -v script >/dev/null; then
   sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\x1b[()][AB0]//g' \
     "$TMP/pty.out" >"$TMP/pty.txt" 2>/dev/null || cp "$TMP/pty.out" "$TMP/pty.txt"
   grep -aq '2 3)' "$TMP/pty.txt" || bad 'у вікні немає набраної форми'
-  grep -aq '2 3).*5' "$TMP/pty.txt" || \
+  grep -aq '2 3).*5' "$TMP/pty.txt" || {
+    echo "pty.txt (останні 1200 байт, ESC→^):" >&2
+    tail -c 1200 "$TMP/pty.txt" | tr '\033' '^' >&2
     bad 'у вікні немає результату 5 поруч із формою'
+  }
   ok 'TUI у псевдотерміналі: Enter обчислив, Alt-X завершив (код 0)'
 
   # --- 2б. Кирилиця у вікні — саме UTF-8, а не CP437-сміття -----------
