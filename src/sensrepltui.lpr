@@ -807,10 +807,22 @@ begin
   end;
 end;
 
+{$IFDEF UNIX}
+{ FPC 3.3.1: keyboard за LANG=*.UTF-8 перекодовує кожну клавішу у
+  «спадкову» однобайтову кодову сторінку, а нерозпізнану дає як '?'.
+  Кирилиця тоді перетворюється на «??????». Нам потрібні сирі UTF-8 байти
+  (їх складає HandleEvent), як було на 3.2.2. Тому для цього процесу
+  локаль вимкнено до ініціалізації клавіатури. Екран малює власний
+  UpdateScreen, тож вивід від LANG не залежить. }
+function setenv(Name, Value: PChar; Overwrite: LongInt): LongInt;
+  cdecl; external 'c' name 'setenv';
+{$ENDIF}
+
 var
   Zastosunok: PSensReplApp;
 begin
   ExitCode := 0;
+  {$IFDEF UNIX}setenv('LANG', 'C', 1);{$ENDIF}
   { Поверхня людська — UTF-8. Локаль процесу (у CI часто C/POSIX) не має
     перекодовувати кирилицю на шляху до PString-історії. }
   SetMultiByteConversionCodePage(CP_UTF8);
