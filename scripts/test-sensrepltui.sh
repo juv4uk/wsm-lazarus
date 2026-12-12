@@ -93,7 +93,8 @@ if command -v script >/dev/null; then
   grep -aq '2 3)' "$TMP/pty.txt" || bad 'у вікні немає набраної форми'
   grep -aq '2 3).*5' "$TMP/pty.txt" || {
     echo "pty.txt (останні 1200 байт, ESC→^):" >&2
-    tr -s ' ' < "$TMP/pty.txt" | tr '\033\r' '^~' | tail -c 2500 >&2
+    echo "--- навколо '2 3)' у сирому потоці (cat -v):" >&2
+    grep -a -o '.\{0,120\}2 3).\{0,400\}' "$TMP/pty.out" | head -3 | cat -v >&2
     bad 'у вікні немає результату 5 поруч із формою'
   }
   ok 'TUI у псевдотерміналі: Enter обчислив, Alt-X завершив (код 0)'
