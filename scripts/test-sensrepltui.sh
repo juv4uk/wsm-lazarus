@@ -203,6 +203,7 @@ vidmova() {  # $1 — текст, $2 — підрядок діагностики
     echo "SENS-REPL-TUI-ЗБІЙ: «$zapyt» прийнято (код 0)" >&2
     exit 1
   }
+  LC_ALL=C sed -i $'s/\x1b\\[?2004l//g' "$TMP/neg.out"  # RTL FPC 3.3.1
   [[ ! -s "$TMP/neg.out" ]] || {
     echo "SENS-REPL-TUI-ЗБІЙ: «$zapyt» щось надрукувала в stdout" >&2
     exit 1
