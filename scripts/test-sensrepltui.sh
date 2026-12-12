@@ -188,6 +188,8 @@ ok 'headless межі D12: 0+0, -5+2, 2047+(-2048)'
 
 # Рівно байти «5\n», без жодного зайвого байта в stdout.
 timeout 30s "$BIN" --без-вікон '(додати 2 3)' >"$TMP/piat.out" 2>/dev/null
+# FPC 3.3.1 RTL дописує ESC[?2004l при виході; інших зайвих байтів бути не повинно.
+LC_ALL=C sed -i $'s/\x1b\\[?2004l//g' "$TMP/piat.out"
 printf '5\n' >"$TMP/piat.wanted"
 cmp "$TMP/piat.wanted" "$TMP/piat.out" || bad 'stdout не рівно «5\n»'
 ok 'stdout рівно «5\n» — жодного декору навколо числа'
