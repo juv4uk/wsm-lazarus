@@ -9,8 +9,8 @@ cd "$ROOT"
 for tool in fpc timeout grep readelf mktemp; do
   command -v "$tool" >/dev/null || { echo "Д12-АСМ-БЛОК: немає $tool" >&2; exit 127; }
 done
-test "$(fpc -iV)" = '3.2.2' || {
-  echo 'Д12-АСМ-БЛОК: потрібен FPC 3.2.2' >&2; exit 127;
+test "$(fpc -iV)" = '3.3.1' || {
+  echo 'Д12-АСМ-БЛОК: потрібен FPC 3.3.1' >&2; exit 127;
 }
 timeout 120s bash scripts/check-pin.sh
 TMP="$(mktemp -d)"
@@ -42,4 +42,4 @@ for OPT in O1 O2; do
   grep -Fq 'D12-ASM-OK patterns=4096 contexts=4 checks=16394' "$TMP/$OPT/result"
 done
 cmp "$TMP/O1/result" "$TMP/O2/result"
-echo 'D12-ASM-CI-OK FPC=3.2.2 O1=pass O2=pass checks=32788 pinned=yes ELF=x86-64 oracle=NOT-CHECKED energy=NOT-MEASURED'
+echo 'D12-ASM-CI-OK FPC=3.3.1 O1=pass O2=pass checks=32788 pinned=yes ELF=x86-64 oracle=NOT-CHECKED energy=NOT-MEASURED'

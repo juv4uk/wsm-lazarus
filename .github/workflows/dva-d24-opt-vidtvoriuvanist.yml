@@ -17,15 +17,17 @@ jobs:
         with:
           submodules: false
           persist-credentials: false
-      - name: "Встановити тільки потрібні FPC та binutils"
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          timeout 240s sudo apt-get update
-          if ! command -v fpc >/dev/null; then
-            timeout 240s sudo apt-get install -y --no-install-recommends fp-compiler
-          fi
+          bash ./scripts/fpc-restore.sh
+          fpc -iV
           for command in readelf git python3; do command -v "$command"; done
-          test "$(fpc -iV)" = '3.2.2'
       - name: "Перевірити сам тест, закріпити ратифікований SENS 12.0"
         run: |
           set -euo pipefail

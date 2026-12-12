@@ -24,11 +24,17 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: false
-      - name: Установити інструменти
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Установити Free Pascal trunk (pinned) та інструменти
         run: |
           set -euo pipefail
+          bash ./scripts/fpc-restore.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler gcc rustc gawk
+          sudo apt-get install -y --no-install-recommends gcc rustc gawk
           fpc -iV; gcc --version | head -1
       - name: Rust — лише за явним запитом
         if: ${{ inputs.rust }}

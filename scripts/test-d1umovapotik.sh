@@ -46,7 +46,9 @@ for entry in \
   test -x "$TMP/bin/$exe"
 done
 timeout 15s "$TMP/bin/test-d1umovapotik" "$TMP/свідки" \
-  > "$TMP/випадки.tsv" 2> "$TMP/свідки.err"
+  > "$TMP/випадки.tsv" 2> "$TMP/свідки.err" || {
+  c=$?; echo "Д1-УМОВА-СВІДКИ-ВІДМОВА код=$c" >&2; cat "$TMP/свідки.err" >&2; exit "$c"
+}
 if ! grep -Fq 'Д1-УМОВА-СВІДКИ-ГАРАЗД четвірок=16 перша=8 друга=4 вичерпано=4' "$TMP/свідки.err"; then
   cat "$TMP/свідки.err" >&2; exit 1
 fi

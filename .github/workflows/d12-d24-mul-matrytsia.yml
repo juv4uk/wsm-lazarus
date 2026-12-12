@@ -13,11 +13,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {submodules: false, persist-credentials: false}
-      - name: Встановити Free Pascal та машинні засоби
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          timeout 240s sudo apt-get update
-          timeout 240s sudo apt-get install -y --no-install-recommends fp-compiler binutils git
+          bash ./scripts/fpc-restore.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils git
           fpc -iV
       - name: Зібрати та виконати 100 справжніх ELF64, перевірити T5M і 12 відмов
         run: timeout 1100s bash scripts/test-d12-d24-mul-matrytsia.sh
@@ -35,11 +41,18 @@ jobs:
           ref: 2c498b35af53c085450eac6f51b87facf7f9aa47
           path: sens-oracle
           persist-credentials: false
-      - name: Встановити FPC і binutils
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          timeout 240s sudo apt-get update
-          timeout 240s sudo apt-get install -y --no-install-recommends fp-compiler binutils git
+          bash ./scripts/fpc-restore.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils git
+          fpc -iV
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./sens-oracle/.github/actions/install-zig
       - name: Зібрати незалежний pinned SENS Rust/Zig oracle

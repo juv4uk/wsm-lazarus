@@ -68,7 +68,10 @@ timeout 20s "$BIN" </dev/null >"$TMP/tui.out" 2>"$TMP/tui.err" || RC=$?
 [[ "$RC" -eq 3 ]] || bad "без термінала код $RC, а не 3"
 grep -Fq 'SENS-REPL-TUI-ВІДМОВА' "$TMP/tui.err" || \
   bad 'відмова без термінала не названа'
-[[ ! -s "$TMP/tui.out" ]] || bad 'без термінала щось надруковано в stdout'
+# FPC 3.3.1 (trunk): RTL при завершенні шле ESC[?2004l (вимкнення bracketed
+# paste) навіть без термінала. Дозволяємо рівно цю послідовність, нічого іншого.
+if [[ "$(od -An -c "$TMP/tui.out" | tr -d ' \n')" == '033[?2004l' ]]; then : > "$TMP/tui.out"; fi
+[[ ! -s "$TMP/tui.out" ]] || { echo "stdout (перші 200 байт):" >&2; head -c 200 "$TMP/tui.out" | od -c >&2; bad 'без термінала щось надруковано в stdout'; }
 ok 'бінарник запускається й завершується (без термінала код 3)'
 
 # --- 2. Справжній псевдотермінал: Enter справді обчислює -------------
@@ -88,8 +91,12 @@ if command -v script >/dev/null; then
   sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\x1b[()][AB0]//g' \
     "$TMP/pty.out" >"$TMP/pty.txt" 2>/dev/null || cp "$TMP/pty.out" "$TMP/pty.txt"
   grep -aq '2 3)' "$TMP/pty.txt" || bad 'у вікні немає набраної форми'
-  grep -aq '2 3).*5' "$TMP/pty.txt" || \
+  grep -aq '2 3).*5' "$TMP/pty.txt" || {
+    echo "pty.txt (останні 1200 байт, ESC→^):" >&2
+    echo "--- навколо '2 3)' у сирому потоці (cat -v):" >&2
+    grep -a -o '.\{0,120\}2 3).\{0,400\}' "$TMP/pty.out" | head -3 | cat -v >&2
     bad 'у вікні немає результату 5 поруч із формою'
+  }
   ok 'TUI у псевдотерміналі: Enter обчислив, Alt-X завершив (код 0)'
 
   # --- 2б. Кирилиця у вікні — саме UTF-8, а не CP437-сміття -----------
