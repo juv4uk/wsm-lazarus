@@ -80,7 +80,10 @@ ok 'бінарник запускається й завершується (бе�
 # Саму кирилицю перевіряє крок 2б.
 if command -v script >/dev/null; then
   PRC=0
-  { printf '(додати 2 3)'; sleep 2; printf '\r'; sleep 2; printf '\033x'; sleep 1; } |
+  # FPC 3.3.1: keyboard/video при старті опитують термінал (kitty, DA1,
+  # modifyOtherKeys) і відкидають уже набране. Тому форму набираємо лише
+  # після того, як TUI готовий, а не одразу з запуском.
+  { sleep 4; printf '(додати 2 3)'; sleep 2; printf '\r'; sleep 2; printf '\033x'; sleep 1; } |
     timeout 45s script -q -c "$BIN" /dev/null >"$TMP/pty.out" 2>"$TMP/pty.err" ||
     PRC=$?
   [[ "$PRC" -eq 0 ]] || {
