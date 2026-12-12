@@ -93,7 +93,7 @@ if command -v script >/dev/null; then
   grep -aq '2 3)' "$TMP/pty.txt" || bad 'у вікні немає набраної форми'
   grep -aq '2 3).*5' "$TMP/pty.txt" || {
     echo "pty.txt (останні 1200 байт, ESC→^):" >&2
-    tail -c 1200 "$TMP/pty.txt" | tr '\033' '^' >&2
+    tr -s ' ' < "$TMP/pty.txt" | tr '\033\r' '^~' | tail -c 2500 >&2
     bad 'у вікні немає результату 5 поруч із формою'
   }
   ok 'TUI у псевдотерміналі: Enter обчислив, Alt-X завершив (код 0)'
