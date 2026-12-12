@@ -9,8 +9,8 @@ done
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || {
   echo 'VD6SUB1-BLOCK target=Linux-x86_64' >&2; exit 127;
 }
-test "$(fpc -iV)" = 3.2.2 || {
-  echo 'VD6SUB1-BLOCK FPC!=3.2.2' >&2; exit 127;
+test "$(fpc -iV)" = 3.3.1 || {
+  echo 'VD6SUB1-BLOCK FPC!=3.3.1' >&2; exit 127;
 }
 timeout 90s bash scripts/check-pin.sh
 test "$(git -C external/sens rev-parse HEAD)" = \
@@ -65,4 +65,4 @@ for v in 1 2 3 7 15 127 1024 2047; do
   cmp "$TMP/O1/physical/$v.elf" "$TMP/O2/physical/$v.elf"
   cmp "$TMP/O1/physical/$v.out.sens" "$TMP/O2/physical/$v.out.sens"
 done
-echo 'VERIFIED-D6SUB1-CI-OK FPC=3.2.2 O1=pass O2=pass ELF=16 negatives=24 byte-identical=8 machine=executed oracle=NOT-RUN'
+echo 'VERIFIED-D6SUB1-CI-OK FPC=3.3.1 O1=pass O2=pass ELF=16 negatives=24 byte-identical=8 machine=executed oracle=NOT-RUN'

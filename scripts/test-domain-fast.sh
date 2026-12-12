@@ -16,4 +16,4 @@ for case in test-domain-fast test-domain test-bind; do
     -o"$case" "$ROOT/scripts/$case.pas"
   "$ROOT/build/m0.2/bin/$case"
 done
-echo 'ДОМЕН-ШВИДКИЙ-CI-ГАРАЗД FPC=3.2.2 pinned=D1-D10 старі-тести=збережено'
+echo 'ДОМЕН-ШВИДКИЙ-CI-ГАРАЗД FPC=3.3.1 pinned=D1-D10 старі-тести=збережено'

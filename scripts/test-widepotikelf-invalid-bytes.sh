@@ -14,8 +14,8 @@ done
   echo 'T5M-INVALID-BLOCK target=Linux-x86_64' >&2
   exit 127
 }
-test "$(fpc -iV)" = 3.2.2 || {
-  echo 'T5M-INVALID-BLOCK fpc!=3.2.2' >&2
+test "$(fpc -iV)" = 3.3.1 || {
+  echo 'T5M-INVALID-BLOCK fpc!=3.3.1' >&2
   exit 127
 }
 timeout 120s bash scripts/check-pin.sh

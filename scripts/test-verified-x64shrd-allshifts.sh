@@ -53,4 +53,4 @@ timeout 30s as --64 "$TMP/data/shrd-full-matrix.s" -o "$TMP/matrix.o"
 timeout 30s objcopy -O binary -j .text "$TMP/matrix.o" "$TMP/matrix.gnu.bin"
 test "$(wc -c < "$TMP/matrix.gnu.bin")" -eq 7936
 cmp "$TMP/data/shrd-full-matrix.fpc.bin" "$TMP/matrix.gnu.bin"
-echo 'VERIFIED-SHRD-ALLSHIFTS-PASS checked-FPC=3.2.2 GNU-as=1984 bytes=7936 shifts=31 registers=64 oracle=HOST-ISA energy=NOT-MEASURED'
+echo 'VERIFIED-SHRD-ALLSHIFTS-PASS checked-FPC=3.3.1 GNU-as=1984 bytes=7936 shifts=31 registers=64 oracle=HOST-ISA energy=NOT-MEASURED'

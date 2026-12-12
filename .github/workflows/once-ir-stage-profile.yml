@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           bash -n scripts/test-once-ir-stage-profile.sh
           timeout 900s bash scripts/test-once-ir-stage-profile.sh | tee /tmp/once-ir-stage-ci.log
-          grep -Fq 'ЕТАПИ-МАШИННИЙ-ДОКАЗ-OK FPC=3.2.2 ELF=16' /tmp/once-ir-stage-ci.log
+          grep -Fq 'ЕТАПИ-МАШИННИЙ-ДОКАЗ-OK FPC=3.3.1 ELF=16' /tmp/once-ir-stage-ci.log
           test -s /tmp/once-ir-stage-raw.json
       - name: Зберегти raw наносекунди, не видаючи їх за енергетичний вимір
         uses: actions/upload-artifact@v4
