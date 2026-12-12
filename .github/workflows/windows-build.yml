@@ -1,0 +1,80 @@
+name: windows-build
+
+# Windows-сумісність: той самий pinned FPC trunk (refs/fpc-toolchain.properties),
+# зібраний на Windows, і scripts/build-win.ps1 над усіма переносимими програмами.
+# Лише ручний запуск і нічний schedule — бюджет PR-перевірок не чіпаємо.
+on:
+  schedule:
+    - cron: '15 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  win64:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Pin
+        id: pin
+        shell: pwsh
+        run: |
+          $p = @{}
+          Get-Content refs/fpc-toolchain.properties | Where-Object { $_ -match '^[A-Z_]+=' } |
+            ForEach-Object { $k,$v = $_ -split '=',2; $p[$k] = $v }
+          "commit=$($p.FPC_SOURCE_COMMIT)" >> $env:GITHUB_OUTPUT
+          "repo=$($p.FPC_SOURCE_REPO)" >> $env:GITHUB_OUTPUT
+          "rev=$($p.FPC_CACHE_REVISION)" >> $env:GITHUB_OUTPUT
+
+      - name: Кеш FPC trunk (Windows)
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: C:\fpc32
+          key: fpc-trunk-win64-${{ hashFiles('refs/fpc-toolchain.properties') }}
+
+      - name: Бутстрап FPC 3.2.2 (лише для збирання trunk)
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          choco install freepascal --version=3.2.2 -y --no-progress
+          Get-ChildItem C:\tools\freepascal\bin\i386-win32 -Filter *.exe | Where-Object { $_.Name -match '^(fpc|ppc|make|gmake)' } | ForEach-Object Name
+
+      - name: Зібрати FPC trunk з pinned коміту
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bin = 'C:\tools\freepascal\bin\i386-win32'
+          $env:Path = "$bin;$env:Path"
+          git init -q C:\fpcsrc
+          git -C C:\fpcsrc remote add origin "${{ steps.pin.outputs.repo }}"
+          git -C C:\fpcsrc fetch -q --depth 1 origin "${{ steps.pin.outputs.commit }}"
+          git -C C:\fpcsrc checkout -q FETCH_HEAD
+          if ((git -C C:\fpcsrc rev-parse HEAD) -ne "${{ steps.pin.outputs.commit }}") { throw 'не той коміт' }
+          # Рецепт FPC wiki «Win32 -> Win64»: 1) trunk i386 зі старого ppc386;
+          # 2) з нього кросс ppcrossx64 + RTL win64 (кросс збирає 64-бітні exe).
+          Push-Location C:\fpcsrc
+          make all OS_TARGET=win32 CPU_TARGET=i386 PP=ppc386.exe
+          if ($LASTEXITCODE -ne 0) { throw 'крок 1 (win32 trunk) не вдався' }
+          make install OS_TARGET=win32 CPU_TARGET=i386 PP=ppc386.exe INSTALL_PREFIX=C:\fpc32
+          if ($LASTEXITCODE -ne 0) { throw 'install win32 не вдався' }
+          $env:Path = 'C:\fpc32\bin\i386-win32;' + $env:Path
+          make crossall crossinstall OS_TARGET=win64 CPU_TARGET=x86_64 PP=C:\fpc32\bin\i386-win32\ppc386.exe INSTALL_PREFIX=C:\fpc32
+          if ($LASTEXITCODE -ne 0) { throw 'крок 2 (cross win64) не вдався' }
+          & C:\fpc32\bin\i386-win32\fpcmkcfg.exe -d basepath=C:\fpc32 -o C:\fpc32\bin\i386-win32\fpc.cfg
+          Get-ChildItem C:\fpc32\units -Directory | ForEach-Object Name
+          Pop-Location
+
+      - name: Зібрати все (trunk i386-win32 драйвер + cross x86_64-win64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fpc = 'C:\fpc32\bin\i386-win32\fpc.exe'
+          & $fpc -iV
+          .\scripts\build-win.ps1 -Fpc $fpc -FpcArgs '-Px86_64','-Twin64'
