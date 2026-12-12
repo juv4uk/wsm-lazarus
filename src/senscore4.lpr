@@ -37,7 +37,7 @@ begin
   try
     { FPC 3.2.x GetTempFileName на Unix НЕ створює файл:
       спочатку ексклюзивно відкриваємо ім'я; не використовуємо fmCreate. }
-    TempPath := GetTempFileName(TargetDir, 'c4ir');
+    TempPath := SysUtils.GetTempFileName(TargetDir, 'c4ir');
     if TempPath = '' then Reject('не вдалося отримати тимчасове ім''я');
     {$IFDEF UNIX}
     FD := fpOpen(PChar(TempPath), O_WRONLY or O_CREAT or O_EXCL, &600);
@@ -84,7 +84,7 @@ begin
   finally
     { Не торкаємось невласного файла при невдалому O_EXCL.
       Успішний hardlink залишає незмінну ціль, прибираємо лише temp. }
-    if CreatedTemp and (TempPath <> '') then DeleteFile(TempPath);
+    if CreatedTemp and (TempPath <> '') then SysUtils.DeleteFile(TempPath);
   end;
 end;
 

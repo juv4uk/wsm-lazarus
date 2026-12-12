@@ -2,7 +2,7 @@
   Один вхід, новий вихід; жодного прихованого текстового dispatch. }
 program sensvybirelf;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,Classes,BaseUnix,wsm.elfselector,wsm.elfwriteguard,wsm.t5m;
+uses SysUtils,Classes,wsm.hostos,wsm.elfselector,wsm.elfwriteguard,wsm.t5m;
 
 function UA(const S:UnicodeString):RawByteString;
 begin Result:=RawByteString(UTF8Encode(S)); end;
@@ -48,7 +48,7 @@ begin
     F:=TFileStream.Create(Temporary,fmCreate);
     try F.WriteBuffer(Machine[1],Length(Machine));
     finally F.Free; end;
-    if fpChmod(PChar(Temporary),$1ED)<>0 then
+    if not MakeExecutable(Temporary) then
       raise EElfSelectorError.Create(UA('Не вдалося встановити ELF як виконуваний'));
     if FileExists(OutputPath) or DirectoryExists(OutputPath) then
       raise EElfSelectorError.Create(UA('Вихідний ELF уже зайнятий'));

@@ -2,7 +2,7 @@
   Фізична відповідь лише T5M, не текстова проєкція і не REPL. }
 program senspaketd3;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, Classes, BaseUnix, wsm.t5m, wsm.d3batch;
+uses SysUtils, Classes, wsm.hostos, wsm.t5m, wsm.d3batch;
 
 function Ua(const S:UnicodeString):RawByteString;
 begin
@@ -58,7 +58,7 @@ begin
     finally
       F.Free;
     end;
-    if fpLink(RawByteString(TempPath),RawByteString(OutputPath))<>0 then
+    if not LinkNoClobber(TempPath,OutputPath) then
       raise Exception.Create('фізичний результат уже існує або недоступний');
     DeleteFile(TempPath);
     TempPath:='';
