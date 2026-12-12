@@ -15,6 +15,7 @@ function EncodeT5M(const Words: TExactWords): RawByteString;
 procedure DecodeT5M(const Physical: RawByteString; out Words: TExactWords);
 
 implementation
+uses wsm.utf8host;
 
 { Прямий канонічний T5M: спершу ПОВНА перевірка exact-слів і
   фізичного бюджету, потім один Result; немає проміжного Trits.
