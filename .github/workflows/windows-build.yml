@@ -59,11 +59,15 @@ jobs:
           git -C C:\fpcsrc fetch -q --depth 1 origin "${{ steps.pin.outputs.commit }}"
           git -C C:\fpcsrc checkout -q FETCH_HEAD
           if ((git -C C:\fpcsrc rev-parse HEAD) -ne "${{ steps.pin.outputs.commit }}") { throw 'не той коміт' }
-          # 32-бітний 3.2.2 збирає 64-бітний trunk через кросс-компілятор
+          # 32-бітний ppc386 3.2.2 -> кросс ppcrossx64 з trunk -> повний win64 trunk
           Push-Location C:\fpcsrc
-          make all OS_TARGET=win64 CPU_TARGET=x86_64 PP=ppcrossx64.exe
+          make compiler_cycle OS_TARGET=win64 CPU_TARGET=x86_64 PP=ppc386.exe
+          if ($LASTEXITCODE -ne 0) { throw 'compiler_cycle не вдався' }
+          $cross = (Get-ChildItem C:\fpcsrc\compiler -Filter ppcrossx64.exe | Select-Object -First 1).FullName
+          if (-not $cross) { throw 'ppcrossx64.exe не зібрано' }
+          make all OS_TARGET=win64 CPU_TARGET=x86_64 PP=$cross
           if ($LASTEXITCODE -ne 0) { throw 'make all не вдався' }
-          make install OS_TARGET=win64 CPU_TARGET=x86_64 PP=ppcrossx64.exe INSTALL_PREFIX=C:\fpc-trunk
+          make install OS_TARGET=win64 CPU_TARGET=x86_64 PP=$cross INSTALL_PREFIX=C:\fpc-trunk
           if ($LASTEXITCODE -ne 0) { throw 'make install не вдався' }
           Pop-Location
           Get-ChildItem C:\fpc-trunk\bin -Recurse -Filter fpc.exe | ForEach-Object FullName
