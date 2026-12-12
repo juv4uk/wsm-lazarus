@@ -8,7 +8,7 @@
   Чому test manifest не стає джерелом нових мовних законів? }
 program test_d1umovapotik;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,Classes,wsm.t5m;
+uses {$IFDEF UNIX}cwstring,{$ENDIF}SysUtils,Classes,wsm.t5m;
 var Dir:String;Count,Exhausted,First,Second:SizeInt;
 
 function UA(const S:UnicodeString):RawByteString;
