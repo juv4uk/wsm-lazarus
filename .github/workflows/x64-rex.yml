@@ -17,11 +17,17 @@ jobs:
         with:
           submodules: false
           persist-credentials: false
-      - name: Встановити Free Pascal та GNU binutils
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
+          bash ./scripts/fpc-restore.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler binutils
+          sudo apt-get install -y --no-install-recommends binutils
           fpc -iV
       - name: Зібрати FPC, перевірити REX проти асемблера та виконати ELF
         run: timeout 900s bash scripts/test-x64rex.sh

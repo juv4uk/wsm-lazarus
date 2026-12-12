@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   loop:
-    name: FPC 3.2.2 — реальний запуск циклу D12
+    name: FPC 3.3.1 trunk — реальний запуск циклу D12
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -24,13 +24,11 @@ jobs:
           submodules: false
       # fp-compiler: лишається КЕШОВАНИМ FPC workflow у FPC-BUDGET;
       # позначка запобігає зникненню нічних тестів зі статистики.
-      - name: Кеш FPC 3.2.2 (спільний між nightly workflow)
+      - name: Кеш Free Pascal trunk (спільний між nightly workflow)
         uses: actions/cache@v4
         with:
           path: ~/.cache/fpc-root
-          key: fpc-root-${{ runner.os }}-24.04-3.2.2-v1
-          restore-keys: |
-            fpc-root-${{ runner.os }}-24.04-3.2.2-
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
       - name: Відновити Free Pascal (теплий кеш без apt, холодний apt)
         run: bash ./scripts/fpc-restore.sh
       - name: Нативний цикл і звірка з оракулом

@@ -2,7 +2,21 @@
 
 ## Supported baseline
 
-M0.2 is developed against **Free Pascal 3.2.2** on Linux x86-64.
+Від 2026-12-12 baseline — **Free Pascal trunk 3.3.1**, закріплений точним комітом у
+`refs/fpc-toolchain.properties` (Linux x86-64 у CI; Windows x86-64 лише для компіляції
+через fpcupdeluxe). `scripts/fpc-restore.sh` збирає цей коміт один раз і кешує образ; будь-яка
+зміна файлу pin дає новий ключ кешу. Бутстрап-компілятор — apt `fp-compiler` 3.2.2: він лише
+будує trunk і не є робочим FPC.
+
+Докази, зняті на **3.2.2** (енергетичні серії, ELF evidence, Core1 AOT), лишаються
+історичними й заднім числом не переписуються; їх перевимірювання на 3.3.1 — окрема задача.
+Lazarus IDE-workflow (`lcl-*`, `lazarus-sens-ide`, … ≈45 файлів) поки ставлять apt
+`fp-compiler` + Lazarus 3.0, тобто лишаються на FPC 3.2.2 до окремої міграції на Lazarus із джерел
+під trunk.
+
+Нижче — попередній текст про стан baseline на 26.11.2026 (зберігається як історія):
+
+M0.2 was developed against **Free Pascal 3.2.2** on Linux x86-64.
 
 ### Стан релізів FPC на 26.11.2026 — що саме випущено
 

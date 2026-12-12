@@ -15,12 +15,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {submodules: false, persist-credentials: false}
-      - name: Встановити тільки FPC 3.2.2
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          timeout 240s sudo apt-get update
-          timeout 240s sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl python3 git
-          test "$(fpc -iV)" = 3.2.2
+          bash ./scripts/fpc-restore.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 git
+          fpc -iV
       - name: Побудувати, виконати та виміряти 18 різних фізичних програм
         env:
           SENS_LESS_CONTEXT_REPORT: '${{ github.workspace }}/less-context-results.json'
@@ -51,12 +57,18 @@ jobs:
           ref: 2c498b35af53c085450eac6f51b87facf7f9aa47
           path: sens-oracle
           persist-credentials: false
-      - name: Встановити FPC та інструменти
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
-          timeout 240s sudo apt-get update
-          timeout 240s sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl binutils git
-          test "$(fpc -iV)" = 3.2.2
+          bash ./scripts/fpc-restore.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils git
+          fpc -iV
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./sens-oracle/.github/actions/install-zig
       - name: Зібрати незалежний pinned SENS REPL тільки на PR
