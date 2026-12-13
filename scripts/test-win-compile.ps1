@@ -3,6 +3,7 @@
 # перевіряє ELF-заголовок кожного. Запуск з кореня: scripts\test-win-compile.ps1
 param([string]$Fpc = 'fpc')
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $OutputEncoding = [Console]::OutputEncoding  # кирилиця в stdout без кракозябрів
 $r = (Resolve-Path "$PSScriptRoot\..").Path; Set-Location $r
 $W = Join-Path ([IO.Path]::GetTempPath()) ("wsm-wc-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory "$W\u","$W\b","$W\eq","$W\nested","$W\cond" | Out-Null
