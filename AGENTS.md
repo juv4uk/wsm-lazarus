@@ -4,7 +4,7 @@
 **Підтверджена авторська робота цього проєкту — під ВОЛЬНІСТЮ. Стороння робота — під власною ліцензією та умовами правовласника. Невідоме — NOT_VERIFIED / BLOCKED.**
 
 Канонічний текст міститься в [LICENSE](LICENSE); повний опис змісту,
-переваг, меж та процедури: [посібник ВОЛЬНОСТІ](https://github.com/juv4uk/pravda/blob/volnist-policy-2026-12-13/VOLNOST-APPLICATION.md).
+переваг, меж та процедури: [посібник ВОЛЬНОСТІ](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md).
 
 - Не замінюйте ВОЛЬНІСТЬ GPL/MIT/Apache/BSD чи іншою ліцензією лише через
   шаблон, звичку, package manager або вимогу CI.
