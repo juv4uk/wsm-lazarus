@@ -11,7 +11,10 @@ unit wsm.elf2pe;
 interface
 uses SysUtils;
 type EElf2PEError=class(Exception);
-function ConvertELF64ToPE64(const Elf:RawByteString):RawByteString;
+{ Loose=True: образ не обов'язково має SENS-геометрію (120-байтний заголовок,
+  без section-table), напр. ELF від чужого компілятора: потрібні лише ET_EXEC/ET_DYN,
+  одна RX PT_LOAD від зміщення 0 на весь файл і точка входу всередині неї. }
+function ConvertELF64ToPE64(const Elf:RawByteString;Loose:Boolean=False):RawByteString;
 implementation
 uses wsm.elfgeometry;
 
@@ -21,8 +24,13 @@ const
 procedure Need(Ok:Boolean;const Why:String);
 begin if not Ok then raise EElf2PEError.Create(Why) end;
 
-function ConvertELF64ToPE64(const Elf:RawByteString):RawByteString;
+function LE(const S:RawByteString;Pos,Count:SizeInt):QWord;
+var K:SizeInt;
+begin Result:=0; for K:=Count-1 downto 0 do Result:=(Result shl 8) or Byte(S[Pos+K+1]) end;
+
+function ConvertELF64ToPE64(const Elf:RawByteString;Loose:Boolean=False):RawByteString;
 var
+  EntryOff,CodeStart:SizeInt; ElfKind:QWord;
   G:TELFGeometry; Img,Stub,Pro:RawByteString; TextRva:SizeInt; ImageBase:QWord;
   I,N,SyscallCount:SizeInt; Found:Boolean;
   SecAt,PreRva,StubRva,ProRva,TextSize,TextRaw,IdRva,IdOff,Off,DllRva,IltOff,IatOff:SizeInt;
@@ -60,7 +68,22 @@ const
   LWrite=0; LRead=1; LExit=2; LEio=3; LEbadf=4; LEof=5; LDone=6; LNot=7; ProBytes=31;
 begin
   Result:='';
-  VerifySENSELF64(Elf,G);
+  if Loose then begin
+    Need((Length(Elf)>=120) and (Copy(Elf,1,4)=#$7F'ELF') and (Elf[5]=#2) and (Elf[6]=#1),'не ELF64 little-endian');
+    ElfKind:=LE(Elf,16,2);
+    Need(LE(Elf,18,2)=$3E,'не x86-64');
+    Need((LE(Elf,56,2)=1) and (LE(Elf,32,8)=64),'потрібна одна program-header одразу за заголовком');
+    Need((LE(Elf,64,4)=1) and (LE(Elf,68,4)=5) and (LE(Elf,72,8)=0),'потрібна одна RX PT_LOAD від зміщення 0');
+    Need((LE(Elf,96,8)=Length(Elf)) and (LE(Elf,104,8)=LE(Elf,96,8)),'PT_LOAD має покривати весь файл');
+    if ElfKind=2 then Need(LE(Elf,80,8)=$400000,'ET_EXEC: потрібна база $400000')
+    else Need((ElfKind=3) and (LE(Elf,80,8)=0),'потрібен ET_EXEC або PIE з базою 0');
+    EntryOff:=SizeInt(LE(Elf,24,8)-LE(Elf,80,8));
+    Need((EntryOff>=64+56) and (EntryOff<Length(Elf)),'точка входу поза образом');
+    CodeStart:=64+56;
+    G.Kind:=ElfKind;
+  end else begin
+    VerifySENSELF64(Elf,G); EntryOff:=ElfHeaderBytes; CodeStart:=ElfHeaderBytes;
+  end;
   { PIE (ET_DYN): образ ELF лежить в .text з RVA $1000, ImageBase довільний.
     ET_EXEC (база $400000, абсолютні адреси): vaddr = ImageBase+TextRva+зсув,
     тож ImageBase=$3F0000 і TextRva=$10000 дають рівно $400000+зсув. }
@@ -69,12 +92,12 @@ begin
   else begin TextRva:=$10000; ImageBase:=$3F0000 end;
   Img:=Elf;
   { 1. syscall -> call rbx, з консервативним контекстом. }
-  SyscallCount:=0; I:=ElfHeaderBytes+1;
+  SyscallCount:=0; I:=CodeStart+1;
   while I<Length(Img) do begin
     if (Img[I]=#$0F) and (Img[I+1]=#$05) then begin
       Found:=False;
       for N:=I-3 downto I-28 do
-        if N>ElfHeaderBytes then begin
+        if N>CodeStart then begin
           { mov eax,imm32 } 
           if (Img[N]=#$B8) and (Img[N+2]=#0) and (Img[N+3]=#0) and
              (Img[N+4]=#0) and (Byte(Img[N+1]) in [0,1,60,231]) then begin Found:=True; Break end;
@@ -158,7 +181,7 @@ begin
   Need(Length(Pro)=ProBytes,'внутрішня: довжина пролога');
   Patch32(Pro,12,StubRva-(ProRva+16));
   Patch32(Pro,18,(IdRva+IatOff+8*4)-(ProRva+22));
-  Patch32(Pro,27,(TextRva+ElfHeaderBytes)-(ProRva+31));
+  Patch32(Pro,27,(TextRva+EntryOff)-(ProRva+31));
   { 4. PE. }
   IdOff:=HeaderBytes+TextRaw;
   SetLength(Result,IdOff+((Off+$1FF) and not $1FF));
