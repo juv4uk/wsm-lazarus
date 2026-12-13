@@ -3,6 +3,7 @@
 # Запуск з кореня: scripts\test-win-pe.ps1 -Fpc C:\fpcupdeluxe\fpc\bin\x86_64-win64\fpc.exe
 param([string]$Fpc = 'fpc')
 $ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $OutputEncoding = [Console]::OutputEncoding  # кирилиця в stdout без кракозябрів
 $r = (Resolve-Path "$PSScriptRoot\..").Path; Set-Location $r
 $W = Join-Path ([IO.Path]::GetTempPath()) ("wsm-pe-" + [guid]::NewGuid().ToString('N'))
 $B = "$W\b"; $U = "$W\u"; New-Item -ItemType Directory $B, $U | Out-Null

@@ -1,4 +1,4 @@
-# Збирає всі переносимі програми src/*.lpr на Windows (FPC 3.3.1, fpcupdeluxe).
+﻿# Збирає всі переносимі програми src/*.lpr на Windows (FPC 3.3.1, fpcupdeluxe).
 # Linux-only програми (fork/exec, libc mkdtemp/renameat2, Free Vision TTY, ptrace)
 # явно перелічені й пропускаються з поміткою — це не мовна семантика.
 # Використання: pwsh scripts\build-win.ps1 [-Fpc C:\fpcupdeluxe\fpc\bin\x86_64-win64\fpc.exe]
@@ -8,6 +8,7 @@ param(
   [string]$Out = "$PSScriptRoot\..\build\win"
 )
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $OutputEncoding = [Console]::OutputEncoding  # кирилиця в stdout без кракозябрів
 $root = (Resolve-Path "$PSScriptRoot\..").Path
 $LinuxOnly = @(
   'senswideatompaketelf',  # libc mkdtemp/renameat2
