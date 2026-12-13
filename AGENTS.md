@@ -1,3 +1,17 @@
+# ЛІЦЕНЗІЯ ТА ПОХОДЖЕННЯ — ОБОВ'ЯЗКОВО ДЛЯ АГЕНТІВ
+
+Наш підтверджений оригінальний авторський внесок — під ВОЛЬНІСТЮ; чужа робота — під її власною ліцензією/умовами. Кореневий LICENSE не перелицензовує автоматично upstream-код, форки, vendor, submodules, бібліотеки, залежності, датасети, книги, переклади, моделі, ваги або медіа.
+
+Прочитай [міжрепозиторну політику ВОЛЬНОСТІ](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md) і [реєстр provenance](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
+
+**Переваги ВОЛЬНОСТІ:** свобода користування/вивчення/зміни/творення; взаємність волі; симетрія автора й користувача; відмова від влади над наступником; більше можливостей, менше залежності; простий людський виклад. Це цінності, не нові юридичні гарантії.
+
+Не називай ВОЛЬНІСТЬ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID (`LicenseRef-Volnist` — власний LicenseRef). Не домислюй патент, warranties, liability, termination, sublicensing, source disclosure, share-alike або галузеві обмеження; не перенось архівні VEPL/HFL-пункти у чинний LICENSE.
+
+Не змінюй LICENSE/VOLNOST.md без прямого рішення власника. Зберігай чужі LICENSE, copyright, SPDX, NOTICE та provenance. Перед копіюванням перевір origin, автора, commit, умови та scope; невідоме = `BLOCKED / ASK-OWNER`.
+
+При повторному використанні коду з власних репозиторіїв зберігай точний source commit, авторство, відповідний LICENSE та provenance. Зовнішні submodules і сторонній код залишають власні ліцензії.
+
 ## ЛІЦЕНЗІЯ ВОЛЬНІСТЬ · чинно завжди, не питай
 
 **Наша робота — під ВОЛЬНІСТЮ. Чужі роботи — під їхніми ліцензіями. Ми на них не зазіхаємо.**
