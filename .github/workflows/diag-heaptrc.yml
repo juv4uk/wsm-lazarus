@@ -1,0 +1,29 @@
+name: diag-heaptrc
+on:
+  push:
+    branches: [fix/utf8host-unix]
+permissions:
+  contents: read
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - run: bash ./scripts/fpc-restore.sh
+      - name: probes
+        run: |
+          mkdir -p /tmp/d && cd /tmp/d
+          printf 'program a;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); end.\n' > a.pas
+          printf 'program b;\n{$mode objfpc}{$H+}\nuses SysUtils;\nvar s:string;\nbegin s:=IntToStr(5); WriteLn(s); end.\n' > b.pas
+          printf 'program c;\n{$mode objfpc}{$H+}\nuses cwstring,SysUtils;\nvar s:string;\nbegin s:=IntToStr(5); WriteLn(s); end.\n' > c.pas
+          for n in a b c; do
+            fpc -B -Mobjfpc -Cr -Co -Ci -gl -gh $n.pas >/dev/null 2>&1 || echo "build $n failed"
+            echo "== $n"; ./$n 2>err.$n >/dev/null; echo "exit=$? err-bytes=$(wc -c <err.$n)"; head -c 200 err.$n
+          done
+          echo "== env"; env | grep -i -E "heaptrc|LANG|LC_" || true
