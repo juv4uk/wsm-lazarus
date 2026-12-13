@@ -49,3 +49,12 @@ is forbidden by the current SENS target path» або `Var (unbound)`).
 літерали — 12-бітні слова D12), `sensarithderevoelf` дає ELF, `senself2pe` — `.exe`. Запакований текст
 збігається побайтово з фізичними фікстурами всіх 32 випадків. Межі: лише додати/відняти, до 31 вузла,
 літерали D12 [-2048..2047]; змінних, умов у тексті й власних функцій ще нема.
+
+## Показати машинний код: `sensdizasm`
+
+`sensdizasm програма.elf` друкує інструкції SENS-програми від точки входу (аналог `disassemble` у SBCL):
+`400078:  48 83 e4 f0  and rsp,0xfffffffffffffff0`. Декодер `wsm.x64disasm` покриває підмножину x86-64, яку
+справді видають наші компілятори (ALU, mov/movabs, shift, imul, push/pop, jcc/jmp/call, setcc/cmovcc, movzx,
+lea, syscall); невідомий опкод друкується як `.byte` без вгадування (так само виглядає хвіст із даними).
+`scripts/test-disasm.sh` звіряє межі й текст кожної інструкції з `objdump` на 52 ELF (derevo D5, дві гілки,
+cml): 2126 з 2126 збіглося до першого `.byte`.
