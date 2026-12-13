@@ -16,16 +16,16 @@ implementation
 uses wsm.elfgeometry;
 
 const
-  TextRva=$1000; HeaderBytes=$200; ElfHeaderBytes=120;
+  HeaderBytes=$200; ElfHeaderBytes=120;
 
 procedure Need(Ok:Boolean;const Why:String);
 begin if not Ok then raise EElf2PEError.Create(Why) end;
 
 function ConvertELF64ToPE64(const Elf:RawByteString):RawByteString;
 var
-  G:TELFGeometry; Img,Stub,Pro:RawByteString;
+  G:TELFGeometry; Img,Stub,Pro:RawByteString; TextRva:SizeInt; ImageBase:QWord;
   I,N,SyscallCount:SizeInt; Found:Boolean;
-  PreRva,StubRva,ProRva,TextSize,TextRaw,IdRva,IdOff,Off,DllRva,IltOff,IatOff:SizeInt;
+  SecAt,PreRva,StubRva,ProRva,TextSize,TextRaw,IdRva,IdOff,Off,DllRva,IltOff,IatOff:SizeInt;
   Names:array[0..4] of String;
   FuncRva:array[0..4] of SizeInt;
   Labels,Fix:array of SizeInt; // LabelPos[id], fixups: pos*16+id
@@ -61,7 +61,12 @@ const
 begin
   Result:='';
   VerifySENSELF64(Elf,G);
-  Need(G.Kind=3,'для PE потрібен PIE ELF64 (ET_DYN, RIP-relative); ET_EXEC має абсолютні адреси');
+  { PIE (ET_DYN): образ ELF лежить в .text з RVA $1000, ImageBase довільний.
+    ET_EXEC (база $400000, абсолютні адреси): vaddr = ImageBase+TextRva+зсув,
+    тож ImageBase=$3F0000 і TextRva=$10000 дають рівно $400000+зсув. }
+  Need((G.Kind=3) or (G.Kind=2),'непідтримуваний тип ELF для PE');
+  if G.Kind=3 then begin TextRva:=$1000; ImageBase:=$140000000 end
+  else begin TextRva:=$10000; ImageBase:=$3F0000 end;
   Img:=Elf;
   { 1. syscall -> call rbx, з консервативним контекстом. }
   SyscallCount:=0; I:=ElfHeaderBytes+1;
@@ -167,10 +172,10 @@ begin
   end;
   PutText(IdOff+(DllRva-IdRva),'kernel32.dll');
   Put(0,$5A4D,2); Put(60,64,4); Put(64,$4550,4);
-  Put(68,$8664,2); Put(70,2,2); Put(84,240,2); Put(86,$0023,2);
+  Put(68,$8664,2); if TextRva>$1000 then Put(70,3,2) else Put(70,2,2); Put(84,240,2); Put(86,$0023,2);
   Put(88,$20B,2); Put(92,TextRaw,4); Put(96,$200,4);
   Put(104,ProRva,4); Put(108,TextRva,4);
-  Put(112,$140000000,8); Put(120,$1000,4); Put(124,$200,4);
+  Put(112,ImageBase,8); Put(120,$1000,4); Put(124,$200,4);
   Put(128,6,2); Put(136,6,2);
   Put(144,IdRva+$1000,4);
   Put(148,HeaderBytes,4); Put(156,3,2);
@@ -178,9 +183,17 @@ begin
   Put(176,$100000,8); Put(184,$1000,8); Put(196,16,4);
   Put(208,IdRva,4); Put(212,40,4);
   Put(296,IdRva+IatOff,4); Put(300,48,4);
-  PutText(328,'.text'); Put(336,TextSize,4); Put(340,TextRva,4);
-  Put(344,TextRaw,4); Put(348,HeaderBytes,4); Put(364,$60000020,4);
-  PutText(368,'.idata'); Put(376,Off,4); Put(380,IdRva,4);
-  Put(384,(Off+$1FF) and not $1FF,4); Put(388,IdOff,4); Put(404,$C0000040,4);
+  SecAt:=328;
+  if TextRva>$1000 then begin
+    { Windows вимагає, щоб перша секція починалась одразу за заголовками:
+      порожня секція без файлових даних закриває розрив $1000..TextRva. }
+    PutText(SecAt,'.pad'); Put(SecAt+8,TextRva-$1000,4); Put(SecAt+12,$1000,4);
+    Put(SecAt+36,$C0000080,4); Inc(SecAt,40);
+  end;
+  PutText(SecAt,'.text'); Put(SecAt+8,TextSize,4); Put(SecAt+12,TextRva,4);
+  Put(SecAt+16,TextRaw,4); Put(SecAt+20,HeaderBytes,4); Put(SecAt+36,$60000020,4);
+  Inc(SecAt,40);
+  PutText(SecAt,'.idata'); Put(SecAt+8,Off,4); Put(SecAt+12,IdRva,4);
+  Put(SecAt+16,(Off+$1FF) and not $1FF,4); Put(SecAt+20,IdOff,4); Put(SecAt+36,$C0000040,4);
 end;
 end.
