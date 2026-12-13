@@ -32,12 +32,12 @@ timeout 180s fpc -B -Mobjfpc -Cr -Co -Ci -gl -gh \
   "$ROOT/scripts/benchmark-verifiedzero-first.pas" \
   >"$TMP/build.log" 2>&1 || { cat "$TMP/build.log" >&2;exit 1; }
 test -x "$TMP/bin/benchmark-verifiedzero-first"
-timeout 650s "$TMP/bin/benchmark-verifiedzero-first" \
+HEAPTRC="log=$TMP/benchmark.heap" timeout 650s "$TMP/bin/benchmark-verifiedzero-first" \
   external/sens "$TMP/elf" "$TMP/report.json" \
   >"$TMP/benchmark.log" 2>"$TMP/benchmark.err"
 grep -Fq 'forms=16 samples=64 legacy=64 verified=64 negatives=4 recovery=8 parity=identical' "$TMP/benchmark.log"
 grep -Fq ' legacy_ns=' "$TMP/benchmark.log"
-grep -Fq '0 unfreed memory blocks' "$TMP/benchmark.err"
+grep -Fq '0 unfreed memory blocks' "$TMP/benchmark.heap"
 python3 - "$TMP/report.json" <<'PY'
 import json,statistics,sys
 p=json.load(open(sys.argv[1],encoding="utf8"))
