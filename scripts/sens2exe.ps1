@@ -9,6 +9,19 @@ param([Parameter(Mandatory)][string]$Bin,[Parameter(Mandatory,Position=0)][strin
 $ErrorActionPreference = 'Continue'
 if (Test-Path $Out) { Write-Error "вихід уже існує: $Out"; exit 3 }
 $tmp = "$Out.tmp.elf"; if (Test-Path $tmp) { Write-Error "тимчасовий файл існує: $tmp"; exit 3 }
+if ($In -like '*.lisp') {
+  $sens = "$Out.tmp.sens"; if (Test-Path $sens) { Write-Error "тимчасовий файл існує: $sens"; exit 3 }
+  $root = (Resolve-Path "$PSScriptRoot\..").Path
+  Push-Location $root
+  & (Join-Path $Bin 'sensukrvyraz.exe') --пакувати-вираз-D5 (Resolve-Path $In).Path $sens *> $null; $rc1 = $LASTEXITCODE
+  if ($rc1 -eq 0) { & (Join-Path $Bin 'sensarithderevoelf.exe') --змішане-дерево-D5 $sens $tmp *> $null; $rc1 = $LASTEXITCODE }
+  Pop-Location
+  if (Test-Path $sens) { Remove-Item $sens }
+  if ($rc1 -ne 0 -or -not (Test-Path $tmp)) { if (Test-Path $tmp) { Remove-Item $tmp }; Write-Error "вираз не скомпільовано: $In"; exit 1 }
+  & (Join-Path $Bin 'senself2pe.exe') $tmp $Out *> $null; $rc = $LASTEXITCODE; Remove-Item $tmp
+  if ($rc -ne 0) { Write-Error 'senself2pe відмовив'; exit 2 }
+  "SENS2EXE-OK вираз=$In вихід=$Out"; exit 0
+}
 $tries = @(@('sensatomelf','--породити'),@('senseqelf','--породити-переміщуваний'),@('senscondelf','--породити'),
            @('sensvybirelf','--породити'),@('sensd3kompiliator','--породити'))
 $d12 = @{ 'додати'=@('sensd12elf',2); 'частка'=@('sensd12quot-elf',2); 'нсд'=@('sensd12nsdelf',2);
