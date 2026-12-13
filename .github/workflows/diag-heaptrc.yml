@@ -22,8 +22,8 @@ jobs:
           printf 'program a;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); end.\n' > a.pas
           printf 'program b;\n{$mode objfpc}{$H+}\nuses SysUtils;\nvar s:string;\nbegin s:=IntToStr(5); WriteLn(s); end.\n' > b.pas
           printf 'program c;\n{$mode objfpc}{$H+}\nuses cwstring,SysUtils;\nvar s:string;\nbegin s:=IntToStr(5); WriteLn(s); end.\n' > c.pas
-          for n in a b c; do
-            fpc -B -Mobjfpc -Cr -Co -Ci -gl -gh $n.pas >/dev/null 2>&1 || echo "build $n failed"
-            echo "== $n"; ./$n 2>err.$n >/dev/null; echo "exit=$? err-bytes=$(wc -c <err.$n)"; head -c 200 err.$n
-          done
-          echo "== env"; env | grep -i -E "heaptrc|LANG|LC_" || true
+          printf 'program l;\nvar p:pointer;\nbegin GetMem(p,10); end.\n' > l.pas
+          fpc -B -gh -vu l.pas 2>&1 | grep -i -E 'heaptrc|Error|Fatal' | head -5
+          ./l; echo "leak-exit=$?"
+          HEAPTRC=log=/tmp/d/h.log ./l; echo "log-exit=$?"; ls -la /tmp/d/h.log 2>&1 | head -2; head -c 300 /tmp/d/h.log 2>/dev/null
+          fpc -iV; fpc -iSO; fpc -iSP; ls $(dirname $(dirname $(command -v fpc)))/lib/fpc/*/units/*/rtl/heaptrc.ppu 2>&1 | head -3
