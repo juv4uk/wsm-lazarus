@@ -37,8 +37,6 @@ timeout 650s "$TMP/bin/benchmark-verifiedzero-first" \
   >"$TMP/benchmark.log" 2>"$TMP/benchmark.err"
 grep -Fq 'forms=16 samples=64 legacy=64 verified=64 negatives=4 recovery=8 parity=identical' "$TMP/benchmark.log"
 grep -Fq ' legacy_ns=' "$TMP/benchmark.log"
-echo "DIAG err-bytes=$(wc -c <"$TMP/benchmark.err") heaptrc-env=${HEAPTRC:-unset}" >&2
-echo "DIAG --- $(head -c 600 "$TMP/benchmark.err")" >&2
 grep -Fq '0 unfreed memory blocks' "$TMP/benchmark.err"
 python3 - "$TMP/report.json" <<'PY'
 import json,statistics,sys
