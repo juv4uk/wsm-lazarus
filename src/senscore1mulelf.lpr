@@ -41,7 +41,7 @@ end;
 procedure Run;
 var Left,Right,Image:RawByteString;G:TELFGeometry;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ELowerPinnedCore1MulError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

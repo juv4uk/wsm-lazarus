@@ -46,7 +46,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EPravyCLI.Create(UA(
       'виклик: sensarithpravyelf --правий-ланцюг-D5 програма.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EPravyCLI.Create(UA('потрібен Linux'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

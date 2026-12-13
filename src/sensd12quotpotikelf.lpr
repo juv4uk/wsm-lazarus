@@ -53,7 +53,7 @@ begin
     (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EQuotStreamCLI.Create(
       'виклик: sensd12quotpotikelf --зібрати-D5-частку-потік якір.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EQuotStreamCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

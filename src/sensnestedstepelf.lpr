@@ -42,7 +42,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ENestedCLIError.Create(UA(
        'виклик: sensnestedstepelf --вкладене-додавання-D6 вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ENestedCLIError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -30,7 +30,7 @@ begin
   else raise ED12ExtremaStream.Create('невідомий точний машинний профіль D6');
   if ExtractFileExt(ParamStr(2))<>'.elf' then
     raise ED12ExtremaStream.Create('вихід має бути новим .elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED12ExtremaStream.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -55,7 +55,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideRestCLI.Create(
       'виклик: senswiderestelf --скомпілювати-D6-остача-D12 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideRestCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

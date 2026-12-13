@@ -52,7 +52,7 @@ begin
      (RawByteString(ParamStr(1))<>UA('--скомпілювати-core4-тіло')) then
     raise ECore4NativeCLIError.Create(
       'виклик: senscore4natyv --скомпілювати-core4-тіло аргумент.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECore4NativeCLIError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

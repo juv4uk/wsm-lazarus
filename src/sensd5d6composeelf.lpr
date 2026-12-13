@@ -45,7 +45,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EComposeCLIError.Create(UA(
       'виклик: sensd5d6composeelf --поєднати-D5-D6 вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EComposeCLIError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -36,7 +36,7 @@ end;
 procedure Run;
 var Image,TargetImage:RawByteString;Target:String;G:TELFGeometry;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   Need(False,'тільки Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

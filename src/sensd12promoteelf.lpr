@@ -48,7 +48,7 @@ begin
      (ExtractFileExt(ParamStr(4))<>'.elf') then
     raise ED12PromoteELFError.Create(
       'виклик: sensd12promoteelf --додати-розширено-D12 ліве.sens праве.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED12PromoteELFError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

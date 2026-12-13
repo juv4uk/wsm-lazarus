@@ -43,7 +43,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ED6CLIError.Create(
       'виклик: sensd6kvadratelf --D6-010111-квадрат програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED6CLIError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

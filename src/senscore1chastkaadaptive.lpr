@@ -29,7 +29,7 @@ begin
      (ExtractFileExt(ParamStr(2))<>'.elf') then
     raise ECore1QuotCLI.Create(
       'виклик: senscore1chastkaadaptive --зібрати-фізичну-core1-частку новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECore1QuotCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

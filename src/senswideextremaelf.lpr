@@ -48,7 +48,7 @@ begin
     (RawByteString(ParamStr(1))<>UA('--D6-фізичний-екстремум')) then
     raise EPhysicalCLI.Create(
       'виклик: senswideextremaelf --D6-фізичний-екстремум програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EPhysicalCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

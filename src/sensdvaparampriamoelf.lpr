@@ -70,7 +70,7 @@ var Tables:TDomainSet;
     Body,P1,P2,Zero,ExitImage,PhysicalImage,DynamicImage:RawByteString;
     G:TELFGeometry;Target:String;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   Need(False,'потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

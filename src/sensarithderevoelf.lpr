@@ -41,7 +41,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ETreeCLIError.Create(Uk(
       'Виклик: sensarithderevoelf --змішане-дерево-D5 вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ETreeCLIError.Create(Uk('потрібен Linux'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

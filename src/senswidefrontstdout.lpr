@@ -74,7 +74,7 @@ begin
     (RawByteString(ParamStr(1))<>ModeCompile) then
     raise EWideStdoutError.Create(
       'виклик: senswidefrontstdout --скомпілювати-фізичну-форму-в-потік програма.sens');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWideStdoutError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

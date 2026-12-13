@@ -10,6 +10,7 @@ procedure PublishNewELF64(const Path:String;const Image:RawByteString;
   ExpectedKind:Word;out Geometry:TELFGeometry);
 implementation
 uses
+  wsm.utf8host,wsm.hostos,
   {$IFDEF UNIX}BaseUnix{$ELSE}Classes{$ENDIF};
 
 {$IFDEF UNIX}
@@ -40,6 +41,10 @@ var
   Temp:RawByteString;
   FD:cint;
   Offset,Written:SizeInt;
+  Created:Boolean;
+{$ELSE}
+  Temp:String;
+  Stream:TFileStream;
   Created:Boolean;
 {$ENDIF}
 begin
@@ -85,7 +90,26 @@ begin
       if Created then fpUnlink(PChar(Temp));
     end;
     {$ELSE}
-    raise EELFPublishError.Create('Атомарний ELF64 на цій системі не підтримується');
+    { Windows: той самий закон «новий файл без перезапису». Тимчасовий файл
+      у тому ж каталозі, повний запис, закриття, потім CreateHardLinkW
+      (LinkNoClobber) — атомарно й без clobber; тимчасове ім'я прибирається
+      завжди. Біта виконання немає: ELF64 тут — крос-артефакт Linux x86-64. }
+    Temp:=ExpandFileName(Path)+'.sen'+IntToStr(GetProcessID)+'.tmp';
+    Created:=False;
+    try
+      Stream:=TFileStream.Create(Temp,fmCreate);
+      Created:=True;
+      try
+        Stream.WriteBuffer(Image[1],Length(Image));
+      finally
+        Stream.Free;
+      end;
+      if not LinkNoClobber(Temp,Path) then
+        raise EELFPublishError.Create('Ціль ELF64 уже існує або захищена');
+      Geometry:=Admitted;
+    finally
+      if Created then SysUtils.DeleteFile(Temp);
+    end;
     {$ENDIF}
   except
     on E:Exception do begin

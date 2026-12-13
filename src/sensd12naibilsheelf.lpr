@@ -46,7 +46,7 @@ begin
      (ExtractFileExt(ParamStr(4))<>'.elf') then
     raise ED12MaxELFError.Create(
       'виклик: sensd12naibilsheelf --найбільше-D12 ліве.sens праве.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED12MaxELFError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

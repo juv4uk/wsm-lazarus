@@ -55,7 +55,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EAdaptiveQuotCLI.Create(
       'виклик: sensd12quotadaptive --зібрати-адаптивну-D5-частку якір.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EAdaptiveQuotCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

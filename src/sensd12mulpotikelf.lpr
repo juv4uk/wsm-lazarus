@@ -47,7 +47,7 @@ begin
     (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EMulStreamCLI.Create(
       'виклик: sensd12mulpotikelf --зібрати-D5-множення-потік якір.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EMulStreamCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

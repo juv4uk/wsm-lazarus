@@ -50,7 +50,7 @@ begin
     raise ECLI.Create(UA('виклик: sensd12mensheelf --менше-D12 ліве.sens праве.sens новий.elf'));
   if ExtractFileExt(ParamStr(4))<>'.elf' then
     raise ECLI.Create(UA('вихід має бути новим .elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
     raise ECLI.Create(UA('потрібен Linux'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

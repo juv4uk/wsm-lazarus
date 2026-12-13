@@ -50,7 +50,7 @@ begin
     (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ETwoMulCLI.Create(
       'виклик: senstwomuladdelf --скомпілювати-два-множення форма.sens вихід.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ETwoMulCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

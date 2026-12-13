@@ -90,7 +90,7 @@ var Mode,Body,BodyB,NameA,NameB,P1,P2,Self,A1,A2,Image:RawByteString;
     TwoArgs,Recursive,PairMode,StdoutPhysical:Boolean;
     G:TELFGeometry;OutName:String;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   Need(False,'потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

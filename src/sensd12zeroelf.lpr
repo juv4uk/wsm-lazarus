@@ -45,7 +45,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ED12ZeroELFError.Create(
       'Виклик: sensd12zeroelf --нуль-D12 вхід.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED12ZeroELFError.Create('Потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

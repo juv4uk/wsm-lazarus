@@ -48,7 +48,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ENumberCLI.Create(
       Ukr('виклик: senswidenumberpelf --скомпілювати-D5-число вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ENumberCLI.Create(Ukr('потрібен Linux'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}
