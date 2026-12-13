@@ -90,7 +90,7 @@ D4 DEFINE/LAMBDA і двох D24-атомів; exact D7-зв'язування; �
 
 ВОЛЬНІСТЬ прямо називає свободу користування, вивчення, зміни й творення нового, взаємність волі та прагнення не створювати владу чи залежність для наступника. Її переваги — стислість, людяність, ясність і послідовний етичний орієнтир. Не приписуйте їй умов про патенти, copyleft, гарантії, відповідальність, termination чи інші положення, яких немає в канонічному тексті.
 
-Повні правила provenance, межі й пояснення переваг: [VOLNOST-POLICY.md](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md).
+Повні правила provenance, межі й пояснення переваг: [VOLNOST-POLICY.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
 
 
 ## Ліцензія та походження
