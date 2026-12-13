@@ -58,3 +58,13 @@ is forbidden by the current SENS target path» або `Var (unbound)`).
 lea, syscall); невідомий опкод друкується як `.byte` без вгадування (так само виглядає хвіст із даними).
 `scripts/test-disasm.sh` звіряє межі й текст кожної інструкції з `objdump` на 52 ELF (derevo D5, дві гілки,
 cml): 2126 з 2126 збіглося до першого `.byte`.
+
+## WASI-модуль без clang і без цілі wasm32: `sensd5wasm`
+
+`sensd5wasm --wasi-D5 вхід.sens вихід.wasm` складає байти WebAssembly напряму з фізичного D5-виразу
+(модуль `wsm.wasmemit`): i32-арифметика, перевірка межі D12 (поза межею — `proc_exit(2)` без виводу), три байти
+T5M через `fd_write`. Не потрібні ні `ppcrosswasm32`, ні wasi-sdk, ні `clang`. `scripts/test-wasm-d5.sh`
+запускає 32 модулі під Wasmtime 51.0.0 (піннута версія з #1098/#1100) і порівнює stdout з `expected.sens`
+побайтово: 32 з 32; модуль ≈370 байтів. Межі: лише D5 add/sub над D12 (без `*`, умов, потоків); перевірка
+відбувається на Windows, у CI не додана; Wasmtime встановлено в `%USERPROFILE%\tools` після звірки SHA-256
+офіційного релізу, wasi-sdk і FPC-крос-компілятор wasm32 не встановлювались.
