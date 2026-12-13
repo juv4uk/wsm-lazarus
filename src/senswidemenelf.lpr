@@ -50,7 +50,7 @@ begin
      (RawByteString(ParamStr(1))<>UA('--скомпілювати-D5-менше-D12')) then
     raise EWideLessCLI.Create(
       'виклик: senswidemenelf --скомпілювати-D5-менше-D12 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
     raise EWideLessCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

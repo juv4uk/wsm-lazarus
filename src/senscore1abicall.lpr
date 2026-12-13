@@ -37,7 +37,7 @@ end;
 procedure Run;
 var A,B,C,Image:RawByteString;G:TELFGeometry;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECore1TwoCallABIError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -122,7 +122,7 @@ end;
 begin
   ExitCode:=0;
   try
-    {$IFNDEF LINUX}
+    {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
     raise EContextSession.Create('потрібен Linux');
     {$ENDIF}
     {$IFNDEF CPUX86_64}

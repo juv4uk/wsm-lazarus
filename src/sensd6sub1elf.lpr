@@ -55,7 +55,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRD6Sub1Error.Create(
       'виклик: sensd6sub1elf --скомпілювати-D6 вхід.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRD6Sub1Error.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -85,7 +85,7 @@ begin
     ExitCode:=64;
   end else begin
     try
-      {$IFNDEF LINUX}
+      {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
       raise EPravyStreamError.Create(Uk('потрібен Linux'));
       {$ENDIF}
       {$IFNDEF CPUX86_64}

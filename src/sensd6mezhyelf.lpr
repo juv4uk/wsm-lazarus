@@ -45,7 +45,7 @@ var Mode,LeftPhysical,RightPhysical,Image:RawByteString; G:TELFGeometry;
 begin
   if ParamCount<>4 then
     raise ECLI.Create('виклик: sensd6mezhyelf --D6-110100|--D6-110110 ліве.sens праве.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

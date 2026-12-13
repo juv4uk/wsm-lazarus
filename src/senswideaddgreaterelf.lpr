@@ -55,7 +55,7 @@ begin
      (RawByteString(ParamStr(1))<>UA('--скомпілювати-вкладене-більше')) then
     raise EWideAddGreaterCLI.Create(
       'виклик: senswideaddgreaterelf --скомпілювати-вкладене-більше програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWideAddGreaterCLI.Create('потрібний Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

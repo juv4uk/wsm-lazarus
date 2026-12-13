@@ -322,7 +322,7 @@ begin
     Fail(Ukr('виклик: senswidesesiiaelf --компілювати-фізичний-сеанс | --компілювати-фізичний-сеанс-кеш | --компілювати-фізичний-сеанс-кеш-2 | --компілювати-фізичний-сеанс-кеш-4 | --компілювати-фізичний-сеанс-швидкий-перший'));
     ExitCode := 64;
   end else try
-    {$IFNDEF LINUX}
+    {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
     raise EWideSessionError.Create(Ukr('потрібен Linux'));
     {$ENDIF}
     {$IFNDEF CPUX86_64}

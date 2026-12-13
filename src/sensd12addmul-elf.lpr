@@ -47,7 +47,7 @@ begin
     (RawByteString(ParamStr(1))<>UA('--додати-потім-помножити-D12')) then
     raise EHostError.Create(UA(
       'виклик: sensd12addmul-elf --додати-потім-помножити-D12 a.sens b.sens c.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EHostError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

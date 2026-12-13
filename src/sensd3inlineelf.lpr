@@ -50,7 +50,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EInlineCLIError.Create(
       'Виклик: sensd3inlineelf --породити-вбудовану-рівність програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EInlineCLIError.Create('Потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -89,7 +89,7 @@ begin
      (RawByteString(ParamStr(1))<>UA('--скомпілювати-пакет')) then
     raise EWidePackageError.Create(
       'виклик: senswidepaketelf --скомпілювати-пакет каталог новий1.sens [новий2.sens ... до 16]');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWidePackageError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

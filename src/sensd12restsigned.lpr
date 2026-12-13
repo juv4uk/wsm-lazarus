@@ -55,7 +55,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ESignedRestCLI.Create(
       'виклик: sensd12restsigned --зібрати-D6-остачу-зі-знаком якір.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ESignedRestCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

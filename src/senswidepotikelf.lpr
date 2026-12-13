@@ -328,7 +328,7 @@ begin
   end
   else
     try
-      {$IFNDEF LINUX}
+      {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
       raise EWidePipeError.Create(Ukr('потрібен Linux'));
       {$ENDIF}
       {$IFNDEF CPUX86_64}

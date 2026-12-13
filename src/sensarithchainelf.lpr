@@ -40,7 +40,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EChainCLIError.Create(UA(
       'виклик: sensarithchainelf --ланцюг-D5 вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EChainCLIError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

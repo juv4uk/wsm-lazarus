@@ -50,7 +50,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideAbsCLI.Create(
       'виклик: senswidemodulelf --скомпілювати-D6-модуль-D12 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideAbsCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}
