@@ -134,7 +134,7 @@ type
   end;
 
 implementation
-uses Classes, wsm.numericplane, wsm.numericadd, wsm.numericsub, wsm.numericmul;
+uses wsm.utf8host, Classes, wsm.numericplane, wsm.numericadd, wsm.numericsub, wsm.numericmul;
 
 { Бітові операції над точними рядками однакової ширини — механізм, не
   закон: жодного Int64, лише біти. }
@@ -228,7 +228,7 @@ const
     авторитет? Чому відсікання на першому проході робить викликача
     недопущеним? }
   MaxCore1Parameters = 6;
-  MaxCore1EvalDepth = 32;
+  MaxCore1EvalDepth = 2048;
   { Глибина структури тіла й глибина ВИКЛИКІВ — різні межі.
     Тіло може бути глибоко вкладеним; рекурсію тримає MaxCore1EvalDepth. }
   MaxCore1BodyDepth = 256;
