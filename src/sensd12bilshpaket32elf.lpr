@@ -25,7 +25,7 @@ begin
      (ExtractFileExt(ParamStr(2))<>'.elf') then
     raise ED12GreaterBatchError.Create(
       'виклик: sensd12bilshpaket32elf --зібрати-D12-більше-пакет новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED12GreaterBatchError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

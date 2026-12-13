@@ -102,7 +102,7 @@ begin
   Need((ParamCount>=3) and (ParamCount<=18) and
     (RawByteString(ParamStr(1))=UA('--скомпілювати-атомарний-пакет')),
     'виклик: senswideatompaketelf --скомпілювати-атомарний-пакет НОВА-ТЕКА форма1.sens [..до 16]');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EAtomPackageError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -47,7 +47,7 @@ begin
   if (ParamCount<>3) or
     (RawByteString(ParamStr(1))<>UA('--скомпілювати-вкладені-D6')) then
     raise ECLI.Create('виклик: sensmixedextremaelf --скомпілювати-вкладені-D6 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -57,7 +57,7 @@ begin
   if Mode=UA('--парне-D12') then IsOdd:=False
   else if Mode=UA('--непарне-D12') then IsOdd:=True
   else raise ED6CLIError.Create(UA('неприпустимий host-режим D6'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED6CLIError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

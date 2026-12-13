@@ -45,7 +45,7 @@ begin
      (RawByteString(ParamStr(1))<>UA('--додати-нуль-D12')) then
     raise EHostError.Create(UA(
       'виклик: sensd12addzero-elf --додати-нуль-D12 ліве.sens праве.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EHostError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

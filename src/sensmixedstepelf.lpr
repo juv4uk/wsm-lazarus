@@ -45,7 +45,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EMixedCLIError.Create(UA(
       'виклик: sensmixedstepelf --змішані-D6 вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EMixedCLIError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

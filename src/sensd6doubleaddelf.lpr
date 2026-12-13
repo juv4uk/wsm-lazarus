@@ -45,7 +45,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EDoubleAddCLIError.Create(UA(
       'виклик: sensd6doubleaddelf --двічі-додати-1 вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EDoubleAddCLIError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -129,7 +129,7 @@ begin
   if not DirectoryExists(Root) then
     raise EFileMachineError.Create('Не існує pinned кореня SENS');
 
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EFileMachineError.Create('Фізична публікація потребує Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

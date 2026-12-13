@@ -50,7 +50,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideNegCLI.Create(
       'виклик: senswidenegelf --скомпілювати-D6-змінити-знак-D12 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideNegCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

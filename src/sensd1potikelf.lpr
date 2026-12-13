@@ -24,7 +24,7 @@ begin
     (ExtractFileExt(ParamStr(2))<>'.elf') then
     raise ED1StreamELFError.Create(
       'виклик: sensd1potikelf --зібрати-D1-потік новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED1StreamELFError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

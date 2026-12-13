@@ -71,7 +71,7 @@ begin
   OutputPath:=ParamStr(4);
   if ExtractFileExt(OutputPath)<>'.elf' then
     raise EDriver.Create(UA('Для машинного результату потрібен новий .elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EDriver.Create(UA('Підтримується лише Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -53,7 +53,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideNsdCLI.Create(
       'виклик: senswidensdelf --скомпілювати-D6-нсд-D12 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideNsdCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

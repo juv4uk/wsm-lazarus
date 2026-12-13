@@ -54,7 +54,7 @@ var Left,Right,OutDir:String;
     I:Integer;
     Created:Boolean;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECore1TrioError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

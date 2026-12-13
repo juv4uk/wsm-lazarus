@@ -47,7 +47,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideSpillAddError.Create(
       'виклик: senswidespilladdelf --скомпілювати-додавання-Д5-SPILL програма.sens вихід.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideSpillAddError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

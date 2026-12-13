@@ -47,7 +47,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideZeroError.Create(
       'виклик: senswidezeroelf --скомпілювати-D5-нуль програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideZeroError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

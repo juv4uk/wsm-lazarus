@@ -53,7 +53,7 @@ begin
   Mode:=RawByteString(ParamStr(1));
   if Mode<>UA('--скомпілювати-D5-знак') then
     raise EWGNCLIError.Create('невідомий explicit host режим');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWGNCLIError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

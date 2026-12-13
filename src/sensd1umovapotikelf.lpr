@@ -28,7 +28,7 @@ begin
     (RawByteString(ParamStr(1))<>UA('--зібрати-D1-умову')) then
     raise ECLIError.Create(UA(
       'виклик: sensd1umovapotikelf --зібрати-D1-умову новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECLIError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

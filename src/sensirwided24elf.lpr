@@ -82,7 +82,7 @@ begin
      (ParamStr(3)='') or (Length(ParamStr(3))>MaxPathBytes) then
     raise EPhysicalD24CLI.Create(
       'виклик: sensirwided24elf --скомпілювати-D24-форму програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EPhysicalD24CLI.Create('потрібна Linux x86-64 система');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -28,7 +28,7 @@ end;
 procedure Run;
 var Machine:RawByteString;Geometry:TELFGeometry;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECore1SubCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

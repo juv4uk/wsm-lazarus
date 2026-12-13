@@ -56,7 +56,7 @@ begin
      (RawByteString(ParamStr(1))<>UA('--додати-1-D12')) then
     raise ED6KrokError.Create(UA(
       'Виклик: sensd6krokelf --додати-1-D12 вхід.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED6KrokError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

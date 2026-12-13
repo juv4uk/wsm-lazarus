@@ -52,7 +52,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ENenulCLI.Create(
       'виклик: sensnenulelf --скомпілювати-ненуль форма.sens програма.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ENenulCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

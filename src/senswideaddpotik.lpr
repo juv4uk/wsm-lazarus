@@ -42,7 +42,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EWideDynamicCLI.Create(
       'виклик: senswideaddpotik --зібрати-D5-додавання-потік якір.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWideDynamicCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

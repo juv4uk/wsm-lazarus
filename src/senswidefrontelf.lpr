@@ -284,7 +284,7 @@ begin
   if (Mode<>UA('--скомпілювати-фізичну-форму')) and
      (Mode<>UA('--звірити-походження')) then
     raise EWideFrontCLI.Create('невідомий режим перевіреного компілятора');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWideFrontCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -28,7 +28,7 @@ end;
 procedure Run;
 var Image:RawByteString;Geometry:TELFGeometry;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EAdaptiveCore1CLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

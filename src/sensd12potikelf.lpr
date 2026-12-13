@@ -27,7 +27,7 @@ begin
     (ExtractFileExt(ParamStr(2))<>'.elf') then
     raise ED12StreamELFError.Create(
       'виклик: sensd12potikelf --зібрати-D12-потік новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED12StreamELFError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}
