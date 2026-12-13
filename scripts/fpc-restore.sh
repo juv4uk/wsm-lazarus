@@ -93,24 +93,10 @@ fetch_source() {
     || fail "отриманий коміт не збігається з pin"
 }
 
-# Дефект порядку в pinned trunk: SysFlushStdIO скидає stdout/stderr ДО FinalizeUnits,
-# а heaptrc друкує звіт саме у фіналізації. Коли stderr перенаправлено у файл
-# (`2>файл`, як у наших гейтах `0 unfreed memory blocks`), звіт лишається в
-# буфері й губиться (у pipe/термінал друкується). Мінімальна правка: скинути
-# вихід heaptrc одразу після звіту. Інших змін у джерелі немає.
-patch_heaptrc_flush() {
-  local f="$1/rtl/inc/heaptrc.pp"
-  [ -f "$f" ] || fail "немає $f"
-  [ "$(grep -c '^  ht\.CloseOutfp;' "$f")" = "1" ] || fail "heaptrc.pp: очікувався рівно один ht.CloseOutfp на початку рядка"
-  sed -i 's|^  ht\.CloseOutfp;|  if TextRec(ht.outfp^).Mode = fmOutput then Flush(ht.outfp^);\n  ht.CloseOutfp;|' "$f"
-  grep -q 'Flush(ht.outfp^)' "$f" || fail "патч heaptrc не застосовано"
-}
-
 build_to_stage() {
   local work stage
   work=$(mktemp -d); stage="$work/stage"
   fetch_source "$work/src"
-  patch_heaptrc_flush "$work/src"
   say "FPC-BUILD: bootstrap=$(ppcx64 -iV) → trunk ${SOURCE_COMMIT:0:10}"
   # Послідовне збирання (parallel make у FPC нестабільний для compiler cycle); лише native.
   make -C "$work/src" all PP=ppcx64 \
