@@ -1,0 +1,74 @@
+name: ELF → PE корпус (Windows виконання)
+
+# Лише ручний запуск: проганяє ВСІ ELF-тести на Linux, збирає створені ними ELF64,
+# перетворює їх на PE64 (.exe) і запускає на Windows. Еталон — справжній Linux-запуск.
+on:
+  push:
+    branches: [feat/pe64-more]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  harvest:
+    name: Linux — зібрати корпус ELF і перетворити на PE
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Отримати репозиторій
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+      - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
+        run: |
+          set -euo pipefail
+          bash ./scripts/fpc-restore.sh
+          fpc -iV
+      - name: Синхронізувати pinned SENS
+        run: |
+          set -euo pipefail
+          ./scripts/sync-authority.sh
+      - name: Зібрати корпус ELF і перетворити на PE
+        run: bash ./scripts/harvest-elf-corpus.sh "$RUNNER_TEMP/corpus"
+      - name: Підсумок маніфесту
+        if: always()
+        run: |
+          cut -f2 "$RUNNER_TEMP/corpus/manifest.tsv" | sort | uniq -c || true
+          grep -v $'\tOK\t' "$RUNNER_TEMP/corpus/manifest.tsv" | head -40 || true
+      - name: Завантажити корпус exe + еталон
+        uses: actions/upload-artifact@v4
+        with:
+          name: pe-corpus
+          path: |
+            ${{ runner.temp }}/corpus/exe/*.exe
+            ${{ runner.temp }}/corpus/exe/*.out
+            ${{ runner.temp }}/corpus/exe/*.rc
+            ${{ runner.temp }}/corpus/manifest.tsv
+          retention-days: 7
+
+  windows:
+    name: Windows — запустити PE і порівняти з еталоном
+    needs: harvest
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Отримати репозиторій
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Завантажити корпус
+        uses: actions/download-artifact@v4
+        with:
+          name: pe-corpus
+          path: corpus
+      - name: Запустити всі .exe
+        shell: pwsh
+        run: |
+          $d = Get-ChildItem corpus -Recurse -Filter '*.exe' | Select-Object -First 1
+          ./scripts/verify-pe-corpus.ps1 -Dir $d.DirectoryName
