@@ -20,10 +20,8 @@ jobs:
         run: |
           mkdir -p /tmp/d && cd /tmp/d
           printf 'program a;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); end.\n' > a.pas
-          printf 'program b;\n{$mode objfpc}{$H+}\nuses SysUtils;\nvar s:string;\nbegin s:=IntToStr(5); WriteLn(s); end.\n' > b.pas
-          printf 'program c;\n{$mode objfpc}{$H+}\nuses cwstring,SysUtils;\nvar s:string;\nbegin s:=IntToStr(5); WriteLn(s); end.\n' > c.pas
-          printf 'program l;\nvar p:pointer;\nbegin GetMem(p,10); end.\n' > l.pas
-          fpc -B -gh -vu l.pas 2>&1 | grep -i -E 'heaptrc|Error|Fatal' | head -5
-          ./l; echo "leak-exit=$?"
-          HEAPTRC=log=/tmp/d/h.log ./l; echo "log-exit=$?"; ls -la /tmp/d/h.log 2>&1 | head -2; head -c 300 /tmp/d/h.log 2>/dev/null
-          fpc -iV; fpc -iSO; fpc -iSP; ls $(dirname $(dirname $(command -v fpc)))/lib/fpc/*/units/*/rtl/heaptrc.ppu 2>&1 | head -3
+          for fl in '-gh' '-B -gh' '-B -Cr -Co -Ci -gl -gh' '-B -gh -gl' '-B -Mobjfpc -gh'; do
+            fpc $fl -oa_t a.pas >/dev/null 2>&1; ./a_t 2>e.txt >/dev/null; echo "[$fl] exit=$? err=$(wc -c <e.txt) :: $(head -c 80 e.txt | tr '\n' '|')"
+          done
+          printf 'program a2;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); WriteLn(StdErr,"x"); end.\n' > a2.pas
+          fpc -B -gh a2.pas >/dev/null 2>&1; ./a2 2>e.txt >/dev/null; echo "[a2] err=$(wc -c <e.txt) :: $(head -c 120 e.txt | tr '\n' '|')"
