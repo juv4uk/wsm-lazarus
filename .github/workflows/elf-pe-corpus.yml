@@ -3,8 +3,6 @@ name: ELF → PE корпус (Windows виконання)
 # Лише ручний запуск: проганяє ВСІ ELF-тести на Linux, збирає створені ними ELF64,
 # перетворює їх на PE64 (.exe) і запускає на Windows. Еталон — справжній Linux-запуск.
 on:
-  push:
-    branches: [feat/pe64-more]
   workflow_dispatch:
 
 permissions:
