@@ -20,8 +20,9 @@ jobs:
         run: |
           mkdir -p /tmp/d && cd /tmp/d
           printf 'program a;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); end.\n' > a.pas
-          for fl in '-gh' '-B -gh' '-B -Cr -Co -Ci -gl -gh' '-B -gh -gl' '-B -Mobjfpc -gh'; do
-            fpc $fl -oa_t a.pas >/dev/null 2>&1; ./a_t 2>e.txt >/dev/null; echo "[$fl] exit=$? err=$(wc -c <e.txt) :: $(head -c 80 e.txt | tr '\n' '|')"
-          done
-          printf 'program a2;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); WriteLn(StdErr,"x"); end.\n' > a2.pas
-          fpc -B -gh a2.pas >/dev/null 2>&1; ./a2 2>e.txt >/dev/null; echo "[a2] err=$(wc -c <e.txt) :: $(head -c 120 e.txt | tr '\n' '|')"
+          fpc -B -gh a.pas >/dev/null 2>&1
+          HEAPTRC=log=/tmp/d/h2.log ./a; echo "log-run exit=$?"; ls -la /tmp/d/h2.log 2>&1 | head -2; cat /tmp/d/h2.log 2>/dev/null | head -8
+          (strace -f -e trace=write,exit_group ./a 2>&1 | tail -5) || echo no-strace
+          printf 'program a3;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); end.\n' > a3.pas
+          fpc -B -gh -dHEAPTRC_X a3.pas -va 2>&1 | grep -i -E 'heaptrc|error' | head -3
+          HEAPTRC=disabled ./a; echo "disabled exit=$?"; HEAPTRC=nohalt ./a; echo done
