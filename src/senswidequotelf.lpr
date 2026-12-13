@@ -50,7 +50,7 @@ begin
     (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideQuotCLI.Create(
       'виклик: senswidequotelf --скомпілювати-D5-частку-D12 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideQuotCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

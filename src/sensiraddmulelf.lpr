@@ -47,7 +47,7 @@ begin
     (RawByteString(ParamStr(1))<>UA('--компілювати-вкладене-D5')) then
     raise EHostError.Create(UA(
       'виклик: sensiraddmulelf --компілювати-вкладене-D5 програма.sens новий.elf'));
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EHostError.Create(UA('потрібен Linux x86-64'));
   {$ENDIF}
   {$IFNDEF CPUX86_64}

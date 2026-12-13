@@ -50,7 +50,7 @@ begin
     (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EAdaptiveAddCLI.Create(
       'виклик: sensd12addpotikadaptive --зібрати-адаптивне-D5-додавання|--зібрати-адаптивне-D5-віднімання програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EAdaptiveAddCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -45,7 +45,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ED12AbsELFError.Create(
       'виклик: sensd12moduleelf --модуль-D12 вхід.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ED12AbsELFError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

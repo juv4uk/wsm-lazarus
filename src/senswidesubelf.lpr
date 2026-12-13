@@ -47,7 +47,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideSubError.Create(
       'виклик: senswidesubelf --скомпілювати-віднімання-Д5 програма.sens вихід.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideSubError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

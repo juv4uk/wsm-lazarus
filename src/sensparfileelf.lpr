@@ -80,7 +80,7 @@ var BodyA,NameA,BodyB,NameB,Parameter,Argument,Image:RawByteString;
   KeyA,KeyB,KeyParam:RawByteString;
   Target:String;Geometry:TELFGeometry;
 begin
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   Need(False,'потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

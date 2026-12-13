@@ -52,7 +52,7 @@ begin
   Answer:='';
   Received:='';ErrBytes:='';Child:=nil;
   FolderMade:=False;Dir:='';Executable:='';
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EELFProbeError.Create('Машинний процес дозволено тільки на Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -51,7 +51,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EWriteGuardCLI.Create(
       'виклик: senswidezakhystelf --скомпілювати-D6-безпечний-вивід програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWriteGuardCLI.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

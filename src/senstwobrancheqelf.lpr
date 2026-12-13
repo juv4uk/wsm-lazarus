@@ -61,7 +61,7 @@ begin
     (RawByteString(ParamStr(1))<>UA('--скомпілювати-дві-гілки-тотожне')) then
     raise ETwoBranchCLIError.Create(
       'виклик: senstwobrancheqelf --скомпілювати-дві-гілки-тотожне програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ETwoBranchCLIError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

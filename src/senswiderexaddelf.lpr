@@ -47,7 +47,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideRexAddError.Create(
       'виклик: senswiderexaddelf --скомпілювати-додавання-Д5-REX програма.sens вихід.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideRexAddError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

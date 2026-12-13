@@ -24,7 +24,7 @@ begin
     (ExtractFileExt(ParamStr(2))<>'.elf') then
     raise EBatchD1ELFError.Create(
       'виклик: sensd1paket128elf --зібрати-пакет-D1 новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EBatchD1ELFError.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

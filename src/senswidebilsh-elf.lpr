@@ -53,7 +53,7 @@ begin
      (RawByteString(ParamStr(1))<>UA('--скомпілювати-D5-більше-D12')) then
     raise EWideGreaterCLI.Create(
       'виклик: senswidebilsh-elf --скомпілювати-D5-більше-D12 програма.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EWideGreaterCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

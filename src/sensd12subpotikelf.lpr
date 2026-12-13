@@ -45,7 +45,7 @@ begin
     (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise ESubStreamCLI.Create(
       'виклик: sensd12subpotikelf --зібрати-D5-віднімання-потік якір.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ESubStreamCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

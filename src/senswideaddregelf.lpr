@@ -47,7 +47,7 @@ begin
      (ExtractFileExt(ParamStr(3))<>'.elf') then
     raise EIRWideAddRegError.Create(
       'виклик: senswideaddregelf --скомпілювати-додавання-Д5 програма.sens вихід.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise EIRWideAddRegError.Create('потрібен Linux');
   {$ENDIF}
   {$IFNDEF CPUX86_64}

@@ -46,7 +46,7 @@ begin
      (ExtractFileExt(ParamStr(4))<>'.elf') then
     raise ECore1MulCLI.Create(
       'виклик: senscore1mulpotikelf --зібрати-ядро1-множення-потік лівий.sens правий.sens новий.elf');
-  {$IFNDEF LINUX}
+  {$IF NOT (DEFINED(LINUX) OR DEFINED(WINDOWS))}
   raise ECore1MulCLI.Create('потрібен Linux x86-64');
   {$ENDIF}
   {$IFNDEF CPUX86_64}
