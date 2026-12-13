@@ -134,7 +134,7 @@ type
   end;
 
 implementation
-uses Classes, wsm.numericplane, wsm.numericadd, wsm.numericsub, wsm.numericmul;
+uses wsm.utf8host, Classes, wsm.numericplane, wsm.numericadd, wsm.numericsub, wsm.numericmul;
 
 { Бітові операції над точними рядками однакової ширини — механізм, не
   закон: жодного Int64, лише біти. }
