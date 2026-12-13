@@ -1,7 +1,8 @@
-# Windows: запускає кожен .exe корпусу й порівнює stdout та код виходу з еталоном,
+﻿# Windows: запускає кожен .exe корпусу й порівнює stdout та код виходу з еталоном,
 # знятим на Linux (NNNN.out / NNNN.rc). Використання: verify-pe-corpus.ps1 КАТАЛОГ_exe
 param([Parameter(Mandatory)][string]$Dir)
 $ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $OutputEncoding = [Console]::OutputEncoding  # кирилиця в stdout без кракозябрів
 $Dir = (Resolve-Path $Dir).Path
 $nul = Join-Path $Dir 'empty.stdin'; [IO.File]::WriteAllBytes($nul, [byte[]]@())
 $total = 0; $good = 0; $bad = @()
