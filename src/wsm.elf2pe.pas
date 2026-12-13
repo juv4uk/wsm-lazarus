@@ -81,8 +81,10 @@ begin
           { push imm8; pop rax }
           if (Img[N]=#$6A) and (Img[N+2]=#$58) and
              (Byte(Img[N+1]) in [0,1,60]) then begin Found:=True; Break end;
+          { xor eax,eax (sys_read=0) }
+          if (Img[N]=#$31) and (Img[N+1]=#$C0) then begin Found:=True; Break end;
         end;
-      Need(Found,'підозрілий 0F 05 без попереднього mov eax,<0|1|60|231> (можливо дані)');
+      Need(Found,'підозрілий 0F 05 без попереднього mov eax,<0|1|60|231>, push/pop rax чи xor eax,eax (можливо дані)');
       Img[I]:=#$CC; Img[I+1]:=#$90; Inc(SyscallCount); Inc(I,2);
     end else Inc(I);
   end;
