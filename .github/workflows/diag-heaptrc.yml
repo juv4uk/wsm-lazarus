@@ -20,9 +20,11 @@ jobs:
         run: |
           mkdir -p /tmp/d && cd /tmp/d
           printf 'program a;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); end.\n' > a.pas
-          fpc -B -gh a.pas >/dev/null 2>&1
-          HEAPTRC=log=/tmp/d/h2.log ./a; echo "log-run exit=$?"; ls -la /tmp/d/h2.log 2>&1 | head -2; cat /tmp/d/h2.log 2>/dev/null | head -8
-          (strace -f -e trace=write,exit_group ./a 2>&1 | tail -5) || echo no-strace
-          printf 'program a3;\nvar p:pointer;\nbegin GetMem(p,10); FreeMem(p); end.\n' > a3.pas
-          fpc -B -gh -dHEAPTRC_X a3.pas -va 2>&1 | grep -i -E 'heaptrc|error' | head -3
-          HEAPTRC=disabled ./a; echo "disabled exit=$?"; HEAPTRC=nohalt ./a; echo done
+          printf 'program l;\nvar p:pointer;\nbegin GetMem(p,10); end.\n' > l.pas
+          fpc -B -gh a.pas >/dev/null 2>&1; fpc -B -gh l.pas >/dev/null 2>&1
+          ./a 2>f1.txt; echo "clean->file: $(wc -c <f1.txt)"
+          ./l 2>f2.txt; echo "leak->file: $(wc -c <f2.txt)"
+          ./a 2>&1 | cat > f3.txt; echo "clean->pipe: $(wc -c <f3.txt)"
+          HEAPTRC=log=/dev/stderr ./a 2>f4.txt; echo "clean log=/dev/stderr->file: $(wc -c <f4.txt)"; head -c 160 f4.txt
+          echo hello > f5.txt; HEAPTRC=log=/dev/stderr ./a 2>>f5.txt; echo "append: $(wc -c <f5.txt)"; head -c 80 f5.txt
+          ./a 2>/dev/null; echo devnull-ok
