@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Відтворювано зібрати FPC 3.3.1 cross compiler для wasm32-wasip1.
 #
