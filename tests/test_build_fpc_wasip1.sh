@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Швидкі contract tests bootstrap script: лише контрольовані fake tools,
 # без завантаження FPC або довгого cross-build.

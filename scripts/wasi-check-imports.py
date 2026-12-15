@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Перевірити імпорти WASI-модуля проти спільного профілю — з бінарника.
 
 Навіщо це існує: аудит екосистеми показав, що **ніде** профіль імпортів не

@@ -1,6 +1,6 @@
 # Єдине меню і конфігурація системи мовою SENS: що вже є, чого бракує
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Редакція 2 (2026-12-13).** Перша редакція спиралась на пін `2c498b35` (Контракт 12.0, 2026-10-30). Перед оновленням
 я застосував `ecosystem/scripts/repo-time-rhythm.py`: `sens` позаду піна на 823 коміти й 44 дні, і за цей час власник

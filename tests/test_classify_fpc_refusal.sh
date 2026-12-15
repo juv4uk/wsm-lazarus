@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Контракт класифікатора відмов: кожен тип відмови дає своє слово, і жоден
 # текст компілятора не провалюється в «цілі немає» мовчки.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: wasi-target-probe
 
 # Питання, на яке цей гейт відповідає фактом: чи здатен закріплений Free Pascal
