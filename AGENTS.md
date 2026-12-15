@@ -8,9 +8,9 @@
 
 **Переваги ВОЛЬНОСТІ:** свобода користування/вивчення/зміни/творення; взаємність волі; симетрія автора й користувача; відмова від влади над наступником; більше можливостей, менше залежності; простий людський виклад. Це цінності, не нові юридичні гарантії.
 
-Не називай ВОЛЬНІСТЬ MIT/GPL/Apache-compatible, copyleft, permissive, public domain, OSI-approved або SPDX-listed. LicenseRef-Volnist — локальний SPDX LicenseRef поза SPDX License List, не стандартний SPDX ID і не сертифікація. Не домислюй патент, warranties, liability, termination, sublicensing, source disclosure, share-alike або галузеві обмеження; не перенось архівні VEPL/HFL-пункти у чинний LICENSE.
+Не називай ВОЛЬНІСТЬ MIT/GPL/Apache-compatible, copyleft, permissive, public domain, OSI-approved або SPDX-listed. LicenseRef-VOLNOSTI — локальний SPDX LicenseRef поза SPDX License List, не стандартний SPDX ID і не сертифікація. Не домислюй патент, warranties, liability, termination, sublicensing, source disclosure, share-alike або галузеві обмеження; не перенось архівні VEPL/HFL-пункти у чинний LICENSE.
 
-Не змінюй LICENSE/VOLNOST.md без прямого рішення власника. Зберігай чужі LICENSE, copyright, SPDX, NOTICE та provenance. Перед копіюванням перевір origin, автора, commit, умови та scope. Класифікуй кожний матеріал як OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED. Зовнішній контриб'ютор має явно надати потрібні ліцензійні умови й підтвердити право їх надати; для AI/service-generated результату перевір умови сервісу й provenance входів. Невідоме = NOT_VERIFIED / BLOCK / ASK-OWNER.
+Не змінюй LICENSE/VOLNOSTI.md без прямого рішення власника. Зберігай чужі LICENSE, copyright, SPDX, NOTICE та provenance. Перед копіюванням перевір origin, автора, commit, умови та scope. Класифікуй кожний матеріал як OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED. Зовнішній контриб'ютор має явно надати потрібні ліцензійні умови й підтвердити право їх надати; для AI/service-generated результату перевір умови сервісу й provenance входів. Невідоме = NOT_VERIFIED / BLOCK / ASK-OWNER.
 
 При повторному використанні коду з власних репозиторіїв зберігай точний source commit, авторство, відповідний LICENSE та provenance. Зовнішні submodules і сторонній код залишають власні ліцензії.
 
