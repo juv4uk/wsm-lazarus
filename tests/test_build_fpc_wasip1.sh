@@ -219,7 +219,8 @@ fake_archive_sha="$(sha256sum "$fake_archive" | cut -d' ' -f1)"
 
 integration_bin="$tmp/bin-build-integration"
 cp -a "$good_bin" "$integration_bin"
-for tool in cp cat chmod; do
+for tool in cp cat chmod sha256sum; do
+    rm -f "$integration_bin/$tool"
     ln -s "$(command -v "$tool")" "$integration_bin/$tool"
 done
 
