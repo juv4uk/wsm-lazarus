@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Згенерувати WASI-модулі-фікстури байтами, без компілятора.
 
 Навіщо: у екосистемі досі **немає жодного справжнього WASI-модуля**, який можна
