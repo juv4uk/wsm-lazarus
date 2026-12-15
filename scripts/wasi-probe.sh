@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Зонд цілі WASI: спершу нативний еталон, потім спроба збирання під WASI, потім запуск.
 #
