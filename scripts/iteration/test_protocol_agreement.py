@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The runner and the protocol must state the same numbers.
 
 `docs/chas-iteratsii.uk.md` fixes what a valid iteration-time series is: at
