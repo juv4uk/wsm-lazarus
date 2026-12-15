@@ -15,7 +15,7 @@ begin
     P.Directory := 'packages/wsm-source';
     P.Version := '0.1.0';
     P.Author := 'juv4uk';
-    P.License := 'LicenseRef-Volnist';
+    P.License := 'LicenseRef-VOLNOSTI';
     P.HomepageURL := 'https://github.com/juv4uk/wsm-lazarus';
     P.Description :=
       'Bounded UTF-8 structural reader for Ukrainian source projections.';
@@ -29,7 +29,7 @@ begin
     P.Directory := 'packages/wsm-domain';
     P.Version := '0.1.0';
     P.Author := 'juv4uk';
-    P.License := 'LicenseRef-Volnist';
+    P.License := 'LicenseRef-VOLNOSTI';
     P.HomepageURL := 'https://github.com/juv4uk/wsm-lazarus';
     P.Description :=
       'Exact-width domain-coordinate table mechanics; no language evaluator.';
