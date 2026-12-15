@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Одна точка входу: перевірити WASI-модуль проти спільного профілю імпортів.
 #
