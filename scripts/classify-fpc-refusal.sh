@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Класифікувати ВІДМОВУ компілятора на WASI-цілі: чому саме він відмовив.
 #
