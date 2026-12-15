@@ -1,6 +1,6 @@
 # Всиновити перевірку WASI в іншому репозиторії
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Навіщо цей документ
 
