@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Перевірка імпортів мусить відмовляти — інакше вона нічого не варта.
 
 Кожен тест будує wasm-модуль байтами вручну: компілятора в CI для цього не треба, а
