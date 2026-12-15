@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Зонд цілі WASI Preview 1.
 
   Призначення: дати фактичну відповідь на одне питання — чи здатен закріплений
