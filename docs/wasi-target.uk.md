@@ -1,6 +1,6 @@
 # Ціль WASI Preview 1 у цьому репозиторії
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Навіщо
 
