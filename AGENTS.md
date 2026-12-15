@@ -1,16 +1,16 @@
 # ЛІЦЕНЗІЯ ТА ПОХОДЖЕННЯ — ОБОВ'ЯЗКОВО ДЛЯ АГЕНТІВ
 
-Наша підтверджена оригінальна робота власника — під ВОЛЬНІСТЮ; чужа робота — під ліцензією та умовами її правовласника. Кореневий LICENSE не перелицензовує автоматично upstream-код, форки, vendor, submodules, бібліотеки, залежності, датасети, книги, переклади, моделі, ваги або медіа.
+Наша підтверджена оригінальна робота власника — під ВОЛЬНОСТЯМИ; чужа робота — під ліцензією та умовами її правовласника. Кореневий LICENSE не перелицензовує автоматично upstream-код, форки, vendor, submodules, бібліотеки, залежності, датасети, книги, переклади, моделі, ваги або медіа.
 
-**Єдина міжрепозиторна політика та повні правила застосування:** [VOLNOST-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+**Єдина міжрепозиторна політика та повні правила застосування:** [VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md).
 
-Прочитай [VOLNOST-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md) і [реєстр provenance](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
+Прочитай [VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md) і [реєстр provenance](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
 
-**Переваги ВОЛЬНОСТІ:** свобода користування/вивчення/зміни/творення; взаємність волі; симетрія автора й користувача; відмова від влади над наступником; більше можливостей, менше залежності; простий людський виклад. Це цінності, не нові юридичні гарантії.
+**Переваги ВОЛЬНОСТЕЙ:** свобода користування/вивчення/зміни/творення; взаємність волі; симетрія автора й користувача; відмова від влади над наступником; більше можливостей, менше залежності; простий людський виклад. Це цінності, не нові юридичні гарантії.
 
-Не називай ВОЛЬНІСТЬ MIT/GPL/Apache-compatible, copyleft, permissive, public domain, OSI-approved або SPDX-listed. LicenseRef-Volnist — локальний SPDX LicenseRef поза SPDX License List, не стандартний SPDX ID і не сертифікація. Не домислюй патент, warranties, liability, termination, sublicensing, source disclosure, share-alike або галузеві обмеження; не перенось архівні VEPL/HFL-пункти у чинний LICENSE.
+Не називай ВОЛЬНОСТІ MIT/GPL/Apache-compatible, copyleft, permissive, public domain, OSI-approved або SPDX-listed. LicenseRef-VOLNOSTI — локальний SPDX LicenseRef поза SPDX License List, не стандартний SPDX ID і не сертифікація. Не домислюй патент, warranties, liability, termination, sublicensing, source disclosure, share-alike або галузеві обмеження; не перенось архівні VEPL/HFL-пункти у чинний LICENSE.
 
-Не змінюй LICENSE/VOLNOST.md без прямого рішення власника. Зберігай чужі LICENSE, copyright, SPDX, NOTICE та provenance. Перед копіюванням перевір origin, автора, commit, умови та scope. Класифікуй кожний матеріал як OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED. Зовнішній контриб'ютор має явно надати потрібні ліцензійні умови й підтвердити право їх надати; для AI/service-generated результату перевір умови сервісу й provenance входів. Невідоме = NOT_VERIFIED / BLOCK / ASK-OWNER.
+Не змінюй LICENSE/VOLNOSTI.md без прямого рішення власника. Зберігай чужі LICENSE, copyright, SPDX, NOTICE та provenance. Перед копіюванням перевір origin, автора, commit, умови та scope. Класифікуй кожний матеріал як OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED. Зовнішній контриб'ютор має явно надати потрібні ліцензійні умови й підтвердити право їх надати; для AI/service-generated результату перевір умови сервісу й provenance входів. Невідоме = NOT_VERIFIED / BLOCK / ASK-OWNER.
 
 При повторному використанні коду з власних репозиторіїв зберігай точний source commit, авторство, відповідний LICENSE та provenance. Зовнішні submodules і сторонній код залишають власні ліцензії.
 
@@ -53,4 +53,4 @@
 
 ## Публічне джерело ліцензійної політики
 
-Повні нормативні правила, переваги та правові межі «ВОЛЬНОСТІ»: [VOLNOST-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md). Наші підтверджено оригінальні матеріали — під ВОЛЬНІСТЮ; сторонні матеріали зберігають власні ліцензії, copyright, attribution та NOTICE. Невідоме походження — BLOCK / ASK-OWNER.
+Повні нормативні правила, переваги та правові межі застосування ВОЛЬНОСТЕЙ: [VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md). Наші підтверджені оригінальні матеріали — під ВОЛЬНОСТЯМИ; сторонні матеріали зберігають власні ліцензії, copyright, attribution та NOTICE. Невідоме походження — BLOCK / ASK-OWNER.

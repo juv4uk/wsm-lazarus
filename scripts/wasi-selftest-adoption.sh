@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Довести, що перевірку можна всиновити: скопіювати два файли контракту і точку
 # входу в порожній каталог, зібрати там модулі генератором репозиторію — і

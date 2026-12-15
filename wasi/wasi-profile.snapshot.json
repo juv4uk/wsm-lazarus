@@ -1,5 +1,5 @@
 {
-  "license": "LicenseRef-Volnist",
+  "license": "LicenseRef-VOLNOSTI",
   "_comment": "Знімок профілю з juv4uk/wsm-target-contract. Копія потрібна тому, що перевіряти імпорти треба локально, без мережі й без другого репозиторію в дереві. Джерело й коміт записані нижче: якщо знімок розійдеться з контрактом, це видно з хеша, а не з поведінки.",
   "schema": "wsm-wasi-minimal-profile-v1",
   "version": "v0",
