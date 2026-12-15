@@ -1,6 +1,6 @@
 # Наскрізний ланцюг доказу WASI: від `.wasm` до перевіреного запису
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Навіщо цей документ
 
