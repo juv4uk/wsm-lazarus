@@ -27,6 +27,11 @@ test -f ide/lib/x86_64-linux/sens_d3_session_window.ppu || {
   find ide/lib -maxdepth 4 -type f -print >&2 || true;
   exit 1;
 }
+test -f ide/lib/x86_64-linux/sens_binary_inspector.ppu || {
+  echo "SENS-IDE-БЛОКЕР: Lazarus package не зібрав спільний binary inspector" >&2;
+  find ide/lib -maxdepth 4 -type f -print >&2 || true;
+  exit 1;
+}
 timeout 600s bash scripts/test-lcl-seans-d3.sh \
   >build/ide-d3/session-ui.log 2>&1 || {
     tail -n 120 build/ide-d3/session-ui.log >&2; exit 1;
