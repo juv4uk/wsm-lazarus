@@ -15,7 +15,7 @@ type
     CompilerCount:Integer;
     InspectorCount:Integer;
     Inspector:TInspectorForm;
-    AuthorityRoot,FixturePath:String;
+    AuthorityRoot,WrongAuthorityRoot,FixturePath:String;
     procedure OpenPath(const Path:String);
     procedure OpenSession;
     procedure OpenCompiler;
@@ -45,6 +45,19 @@ begin
     raise Exception.Create('інспектор відхилив pinned root: '+Inspector.StatusText);
   if not Inspector.LoadFile(FixturePath) then
     raise Exception.Create('інспектор не зв’язав фізичний fixture: '+Inspector.StatusText);
+  if Inspector.PhysicalWordCount<>3 then
+    raise Exception.Create('інспектор втратив три фізичні слова fixture');
+  { Заміна authority root має очистити старий snapshot до відмови;
+    після повернення правильного pin інспектор повинен відновитися. }
+  if Inspector.SetAuthorityRoot(WrongAuthorityRoot) then
+    raise Exception.Create('інспектор прийняв відсутній pinned root');
+  if (Inspector.AuthorityRoot<>'') or (Inspector.PhysicalWordCount<>0) or
+     (Inspector.TreeNodeCount<>0) then
+    raise Exception.Create('після відмови pinned root лишилися старі вузли');
+  if not Inspector.SetAuthorityRoot(AuthorityRoot) then
+    raise Exception.Create('інспектор не відновив pinned root');
+  if not Inspector.LoadFile(FixturePath) then
+    raise Exception.Create('інспектор не відновив фізичний fixture');
   Inspector.Show;
   Application.ProcessMessages;
   Inc(InspectorCount);
@@ -61,6 +74,7 @@ begin
   Application.Initialize;
   Probe:=TOpenProbe.Create;
   Probe.AuthorityRoot:=IncludeTrailingPathDelimiter(ExpandFileName(Root))+'external/sens';
+  Probe.WrongAuthorityRoot:=WrongRoot;
   Probe.FixturePath:=Fixture;
   Window:=TSensMapWindow.Create(nil);
   try
@@ -125,7 +139,7 @@ begin
     Need(ExpandFileName(Window.RepositoryRoot)=
       IncludeTrailingPathDelimiter(ExpandFileName(Root)),
       'не відновлено вибраний корінь');
-    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 інспектор-клік=1 фізичні-слова=3 негативи=10 відновлення=так');
+    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 інспектор-клік=1 фізичні-слова=3 pin-відмова=очищено pin-відновлення=так негативи=12 відновлення=так');
   finally
     Window.Free;
     if Probe.Inspector<>nil then Probe.Inspector.Free;
