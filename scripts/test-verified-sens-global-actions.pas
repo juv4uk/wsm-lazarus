@@ -11,6 +11,9 @@ uses
   vy_actions,
   vy_app,
   vy_cells,
+  vy_region,
+  vy_star,
+  vy_wm,
   wsm.sensactions,
   wsm.sensactions.wsm;
 
@@ -35,6 +38,10 @@ var
   WSMAppId: LongInt;
   WSMRegistry: PActionRegistry;
   WSMHandlers: TSensWorkbenchWSMHandlers;
+  WSMWindowManager: TWm;
+  WSMDamage: TRegion;
+  WSMStarItem: TStarItem;
+  WSMWindowIndex, WSMActionIndex: LongInt;
 
 procedure TActionProbe.Run;
 begin
@@ -220,9 +227,75 @@ begin
        (WSMCalls[4] = 0),
     'реєстрація WSM app передчасно викликала UI callback');
 
+  { Перевіряємо не лише факт успішного bind, а й меню, яке реально
+    матеріалізує upstream window manager з per-app action registry. }
+  WmInit(WSMWindowManager, 640, 480);
+  RgnClear(WSMDamage);
+  Need(AppOpen(WSMWindowManager, WSMAppId, WSMDamage),
+    'WSM window manager не відкрив оголошений SENS app');
+  WSMWindowIndex := WSMWindowManager.Count - 1;
+  Need(WSMWindowIndex >= 0, 'WSM app не створив вікно');
+  Need(WSMWindowManager.Win[WSMWindowIndex].AppId = WSMAppId,
+    'WSM window належить іншому app');
+  Need(WSMWindowManager.Apps[WSMAppId].MenuName[1] = 'SENS',
+    'WSM не матеріалізував окремий заголовок меню SENS');
+  Need(WSMWindowManager.Apps[WSMAppId].MenuCount[1] = SensWorkbenchActionCount,
+    'WSM меню SENS має іншу кількість пунктів');
+  for WSMActionIndex := 0 to SensWorkbenchActionCount - 1 do
+  begin
+    Need(SameUTF8Caption(
+        WSMWindowManager.Apps[WSMAppId].MenuItems[1, WSMActionIndex].Text,
+        UTF8String(WSMRegistry^.Items[WSMActionIndex].Caption)),
+      'підпис пункту WSM меню не відповідає upstream action registry');
+    Need(WSMWindowManager.Apps[WSMAppId].MenuItems[1, WSMActionIndex].Cmd =
+        CmdAppBase + WSMActionIndex,
+      'WSM меню не зв’язало пункт зі стабільною позицією action dispatcher');
+  end;
+
+  { Відкрити контекстні «вуса» в активному вікні та перевірити кожен
+    фактично побудований промінь, його підпис і команду. }
+  Need(AppContextMenu(
+      WSMWindowManager,
+      WSMWindowManager.Win[WSMWindowIndex].X + 1,
+      WSMWindowManager.Win[WSMWindowIndex].Y + 1,
+      WSMDamage),
+    'WSM не відкрив контекстні «вуса» для активного SENS app');
+  Need(WSMWindowManager.StarOpen,
+    'WSM window manager не відкрив контекстне меню');
+  Need(WSMWindowManager.StarMenu[0] = stMenuApp,
+    'WSM відкрив не меню дій застосунку');
+  Need(StarItemCount(stMenuApp) = SensWorkbenchActionCount,
+    'WSM «вуса» містять не п’ять дій SENS');
+  for WSMActionIndex := 0 to SensWorkbenchActionCount - 1 do
+  begin
+    WSMStarItem := StarItem(stMenuApp, WSMActionIndex);
+    Need(SameUTF8Caption(
+        WSMStarItem.Text,
+        UTF8String(WSMRegistry^.Items[WSMActionIndex].Caption)),
+      'підпис WSM «вуса» не відповідає action registry');
+    Need(WSMStarItem.Act = saApp + CmdAppBase + WSMActionIndex,
+      'WSM «вуса» не зберегли команду відповідної дії');
+  end;
+
+  { Перевірити доставку кожної з п’яти команд через чергу WSM,
+    а не прямий виклик handler з тесту. }
+  Need(WmFindApp(WSMWindowManager, WSMAppId) = WSMWindowIndex,
+    'WSM не знаходить відкрите SENS app window');
+  for WSMActionIndex := 0 to SensWorkbenchActionCount - 1 do
+  begin
+    Need(WmPostAppCmd(WSMWindowManager, WSMAppId,
+        CmdAppBase + WSMActionIndex),
+      'WSM не поставив дію в чергу команд');
+    AppDispatch(WSMWindowManager, WSMDamage);
+    Need(WSMCalls[WSMActionIndex] = 1,
+      'WSM dispatcher не виконав очікуваний handler рівно один раз');
+  end;
+  Need(WSMWindowManager.AppCmdN = 0,
+    'після dispatch у WSM залишилися невиконані команди');
+
   WriteLn('SENS-WSM-APP-PASS app=', WSMAppId,
     ' actions=', WSMRegistry^.Count,
-    ' binding=AppActionBind whiskers=5 registry=per-app');
+    ' menu=5 whiskers=5 queued-dispatch=5 registry=per-app');
   WriteLn('SENS-GLOBAL-ACTIONS-PASS checks=', Checks,
     ' actions=', Registry.Count,
     ' source=external/wsm-desktop/ui/src/vy_actions.pas',
