@@ -6,7 +6,7 @@
 
 У екосистемі є всі частини ланцюга доказу WASI, і досі не було записано, у якому
 порядку їх викликає мовна лінія. Профіль імпортів лежить у
-`wasi/wasi-profile.snapshot.json`, перевіряч — у `scripts/wasi-check-imports.py`,
+`wasi/wasi-profile.snapshot.json`, перевіряч — у `scripts/wasi-check-imports.lpr` + `scripts/wasiimports.pas`,
 точка входу для чужого репозиторію — у `scripts/wasi-conformance.sh`, виконання —
 у `scripts/wasi-run.sh`, а генератор, перевірка й зведення записів — у
 `juv4uk/ecosystem`. Кожна лінія (SENS, CML, WSM OS Lisp, FPC) збирала з цього
