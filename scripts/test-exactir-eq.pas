@@ -42,9 +42,13 @@ begin
   Image:=BuildVerifiedEqIR(Physical,RawByteString(Root),IR);
   Baseline:=BuildEqT5MELF(Physical,RawByteString(Root));
   Answer:=EncodeT5M(W([Expected]));
-  Check((Image=Baseline) and (Length(Image)>120) and
-    (Copy(Image,1,4)=#$7F'ELF') and (Ord(Image[5])=2) and
-    (Ord(Image[17])=3),'справжня ELF64 збірка '+String(LabelName));
+  Check(Image=Baseline,
+    'IR ELF не побайтово тотожний канонічному D3:101 emitter: '+
+    String(LabelName)+' IR='+IntToStr(Length(Image))+
+    ' baseline='+IntToStr(Length(Baseline)));
+  Check((Length(Image)>120) and (Copy(Image,1,4)=#$7F'ELF') and
+    (Ord(Image[5])=2) and (Ord(Image[17])=3),
+    'геометрія справжнього ELF64: '+String(LabelName));
   Check(BuildVerifiedEqIR(Physical,RawByteString(Root),IR)=Image,
     'недетермінізм машинного image');
   { Пара до незалежного upstream SENS: той САМИЙ packed physical,
