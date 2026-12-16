@@ -143,6 +143,13 @@ run_entry "$adopt" fixtures/witness-ok.wasm --tier witness --profile missing.jso
 expect_exit "немає профілю — 4" 4
 expect_stdout "підсумок каже profile-missing" "WASI-CONFORMANCE|profile-missing"
 
+cp "$profile" "$tmp/profile.valid"
+printf '{"ratified": false, "tiers": {' >"$profile"
+run_entry "$adopt" fixtures/witness-ok.wasm --tier witness --no-run
+expect_exit "обрізаний профіль — 4" 4
+expect_stdout "обрізаний профіль позначено unparseable" "reason=unparseable"
+cp "$tmp/profile.valid" "$profile"
+
 run_entry "$adopt" fixtures/witness-ok.wasm --tier no-such-tier --no-run
 expect_exit "невідомий рівень — 64" 64
 
