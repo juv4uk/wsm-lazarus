@@ -21,6 +21,17 @@ begin
   Check(Expected = Actual, MessageText);
 end;
 
+function FindBytes(const Haystack, Needle: RawByteString): SizeInt;
+var
+  I: SizeInt;
+begin
+  Result := 0;
+  if Length(Needle) = 0 then Exit(1);
+  for I := 1 to Length(Haystack) - Length(Needle) + 1 do
+    if CompareMem(@Haystack[I], @Needle[1], Length(Needle)) then
+      Exit(I);
+end;
+
 procedure CheckMap(const Source, Output: RawByteString;
   const Map: TPascalUASourceMap);
 var
@@ -99,9 +110,9 @@ begin
   CheckEqual(Expected, Output, 'token translation output');
   CheckMap(Source, Output, Map);
 
-  CodeBeginOffset := Pos('початок' + LineEnding, Source);
+  CodeBeginOffset := FindBytes(Source, 'початок' + LineEnding);
   Check(CodeBeginOffset > 0, 'test source code keyword not found');
-  CodeBeginOutput := Pos('begin' + LineEnding, Output);
+  CodeBeginOutput := FindBytes(Output, 'begin' + LineEnding);
   Check(CodeBeginOutput > 0, 'translated code keyword not found');
 
   FoundCodeBegin := False;
