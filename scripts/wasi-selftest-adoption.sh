@@ -20,11 +20,12 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 entry="$root/scripts/wasi-conformance.sh"
-checker="$root/scripts/wasi-check-imports.py"
+checker="$root/scripts/wasi-check-imports.lpr"
+checker_unit="$root/scripts/wasiimports.pas"
 snapshot="$root/wasi/wasi-profile.snapshot.json"
-generator="$root/wasi/make-fixtures.py"
+fixtures="$root/wasi/fixtures"
 
-for required in "$entry" "$checker" "$snapshot" "$generator"; do
+for required in "$entry" "$checker" "$checker_unit" "$snapshot" "$fixtures/witness-ok.wasm" "$fixtures/witness-refused.wasm" "$fixtures/collector-ok.wasm"; do
   if [ ! -f "$required" ]; then
     printf 'wasi-selftest-adoption: немає %s\n' "$required" >&2
     exit 1
@@ -44,22 +45,17 @@ ok() { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
 bad() { printf 'FAIL %s\n' "$1" >&2; fail=$((fail + 1)); }
 
 # --- 1. копіювання: рівно те, що сказано в документі ------------------------
-cp "$checker" "$adopt/wasi-check-imports.py"
+cp "$checker" "$adopt/wasi-check-imports.lpr"
+cp "$checker_unit" "$adopt/wasiimports.pas"
 cp "$snapshot" "$adopt/wasi-profile.snapshot.json"
 cp "$entry" "$adopt/wasi-conformance.sh"
 
-# --- 2. модулі: генератор репозиторію, після чого його прибрано -------------
-# Генератор — інструмент збирання фікстур, а не частина перевірки. Тому він
-# зникає з каталогу всиновлення до першого запуску перевірки.
-cp "$generator" "$adopt/make-fixtures.py"
-if ( cd "$adopt" && python3 make-fixtures.py >"$tmp/generator.log" 2>&1 ); then
-  rm -f "$adopt/make-fixtures.py"
-  ok "модулі зібрано генератором: $(ls -1 "$adopt/fixtures" | tr '\n' ' ')"
-else
-  bad "генератор фікстур не відпрацював"
-  sed -n '1,10p' "$tmp/generator.log" >&2
-  rm -f "$adopt/make-fixtures.py"
-fi
+# --- 2. модулі: лише зафіксовані WASM-фікстури -----------------------------
+# Генератор не є частиною перевірки. Копіюємо готові бінарні свідки, щоб
+# каталог всиновлення не потребував Python або вихідного дерева репозиторію.
+mkdir -p "$adopt/fixtures"
+cp "$fixtures/"*.wasm "$adopt/fixtures/"
+ok "скопійовано фікстури: $(ls -1 "$adopt/fixtures" | tr '\n' ' ')"
 
 printf 'wasi-selftest-adoption: у каталозі всиновлення — %s\n' "$(ls -1A "$adopt" | tr '\n' ' ')"
 
@@ -162,25 +158,15 @@ fi
 profile="$adopt/wasi-profile.snapshot.json"
 cp "$profile" "$tmp/profile.orig"
 
-python3 - "$profile" <<'PY'
-import json, sys
-path = sys.argv[1]
-profile = json.load(open(path, encoding="utf-8"))
-profile["tiers"]["witness"]["allowed"] = []
-json.dump(profile, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-PY
+sed -i 's/"fd_read",/"__removed_fd_read",/' "$profile"
+sed -i 's/"fd_write",/"__removed_fd_write",/' "$profile"
+sed -i 's/"proc_exit"/"__removed_proc_exit"/' "$profile"
 run_entry "$adopt" fixtures/witness-ok.wasm --tier witness --no-run
 expect_exit "порожній witness-набір у місцевому знімку відхиляє модуль" 1
 cp "$tmp/profile.orig" "$profile"
 
 # --- 8. чесність ratified у скопійованому знімку ----------------------------
-python3 - "$profile" <<'PY'
-import json, sys
-path = sys.argv[1]
-profile = json.load(open(path, encoding="utf-8"))
-profile["ratified"] = True
-json.dump(profile, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-PY
+sed -i 's/"ratified": false/"ratified": true/' "$profile"
 run_entry "$adopt" fixtures/witness-ok.wasm --tier witness --no-run
 expect_exit "непідперте ratified не змінює присудок про модуль" 0
 expect_stdout "непідперте ratified показано як unverified" "ratified=unverified"
