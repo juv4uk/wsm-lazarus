@@ -9,7 +9,10 @@ program test_verified_sens_global_actions;
 uses
   SysUtils,
   vy_actions,
-  wsm.sensactions;
+  vy_app,
+  vy_cells,
+  wsm.sensactions,
+  wsm.sensactions.wsm;
 
 type
   TActionCaptionBytes = string[ActionCaptionMax];
@@ -25,6 +28,20 @@ begin
 end;
 
 var
+  WSMCalls: array[0..4] of LongInt;
+
+procedure DrawEmpty(var Grid: TCellGrid);
+begin
+  { Host UI draw callback; the test checks registration, not rendering. }
+end;
+
+procedure WSMOpenMap; begin Inc(WSMCalls[0]); end;
+procedure WSMOpenCompiler; begin Inc(WSMCalls[1]); end;
+procedure WSMOpenD3; begin Inc(WSMCalls[2]); end;
+procedure WSMOpenInspector; begin Inc(WSMCalls[3]); end;
+procedure WSMOpenProjections; begin Inc(WSMCalls[4]); end;
+
+var
   Registry: TActionRegistry;
   ErrorText: TActionError;
   Checks: LongInt;
@@ -33,6 +50,9 @@ var
   Duplicate: TActionSpec;
   Accepted: Boolean;
   Probe: TActionProbe;
+  WSMAppId: LongInt;
+  WSMRegistry: PActionRegistry;
+  WSMHandlers: TSensWorkbenchWSMHandlers;
 
 procedure Need(Condition: Boolean; const LabelText: String);
 begin
@@ -163,8 +183,44 @@ begin
     Probe.Free;
   end;
 
+  { Другий адаптер: справжній WSM AppDefine/AppActionBind/AppWhisker.
+    Він повторно використовує той самий TActionRegistry, не заводить копію. }
+  WSMAppId := AppDefine('SENS', 80, 24, @DrawEmpty);
+  Need(WSMAppId >= AppFirstUser, 'WSM не створив SENS app');
+
+  WSMHandlers.OpenMap := @WSMOpenMap;
+  WSMHandlers.OpenCompiler := @WSMOpenCompiler;
+  WSMHandlers.OpenD3Session := @WSMOpenD3;
+  WSMHandlers.OpenInspector := @WSMOpenInspector;
+  WSMHandlers.OpenProjections := @WSMOpenProjections;
+
+  Need(SensWorkbenchBindWSMApp(WSMAppId, WSMHandlers, ErrorText),
+    'не вдалося прив’язати дії до WSM app: ' + String(ErrorText));
+  Need(ErrorText = '', 'WSM adapter залишив помилку після успіху');
+
+  WSMRegistry := AppActionRegistry(WSMAppId);
+  Need(WSMRegistry <> nil, 'WSM app не повернув свій action registry');
+  Need(WSMRegistry^.Count = SensWorkbenchActionCount,
+    'WSM app має інший action registry або кількість дій');
+  Need(ActionRegistryContextCount(WSMRegistry^, acWindow) =
+    SensWorkbenchActionCount,
+    'WSM app не бачить дії в контексті вікна');
+  Need(ActionRegistryContextCount(WSMRegistry^, acDesk) =
+    SensWorkbenchActionCount,
+    'WSM app не бачить дії в глобальному контексті');
+  Need(AppDeclared(WSMAppId), 'WSM AppDefine не зберіг оголошену програму');
+  Need(AppTitle(WSMAppId) = 'SENS', 'WSM app має іншу назву');
+  Need((WSMCalls[0] = 0) and (WSMCalls[1] = 0) and
+       (WSMCalls[2] = 0) and (WSMCalls[3] = 0) and
+       (WSMCalls[4] = 0),
+    'реєстрація WSM app передчасно викликала UI callback');
+
+  WriteLn('SENS-WSM-APP-PASS app=', WSMAppId,
+    ' actions=', WSMRegistry^.Count,
+    ' binding=AppActionBind whiskers=5 registry=shared');
   WriteLn('SENS-GLOBAL-ACTIONS-PASS checks=', Checks,
     ' actions=', Registry.Count,
     ' source=external/wsm-desktop/ui/src/vy_actions.pas',
-    ' duplicate=reject disabled-reason=required contexts=shared');
+    ' duplicate=reject disabled-reason=required contexts=desk+window');
+
 end.
