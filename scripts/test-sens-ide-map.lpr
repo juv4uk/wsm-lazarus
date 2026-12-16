@@ -108,7 +108,7 @@ begin
       'інспектор не використав спільний pinned reader/binder/tree для фізичного fixture');
     Need(Window.OpenEntry(6),'не відкрився дійсний LCL інспектор');
     Need(Probe.Count=1,'рівно один IDE callback');
-    Need(ExtractFileName(Probe.LastPath)='sens-inspector.lpi',
+    Need(ExtractFileName(Probe.LastPath)='sens_binary_inspector.pas',
       'мапа відкрила не існуючий інспектор');
     Need(Window.OpenEntry(4),'не відкрився source WideIR');
     Need(Probe.Count=2,'другий IDE callback');
