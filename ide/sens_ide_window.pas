@@ -66,11 +66,13 @@ begin
   FOpen.Caption:='Відкрити вибране в Lazarus';
   FOpen.OnClick:=@OpenClick;
   FSessionButton:=TButton.Create(Self);FSessionButton.Parent:=TopPanel;
+  FSessionButton.Name:='SENSOpenD3Session';
   FSessionButton.SetBounds(520,12,230,36);
   FSessionButton.Caption:='Відкрити сеанс D3';
   FSessionButton.Enabled:=False;
   FSessionButton.OnClick:=@SessionClick;
   FCompilerButton:=TButton.Create(Self);FCompilerButton.Parent:=TopPanel;
+  FCompilerButton.Name:='SENSOpenCompiler';
   FCompilerButton.SetBounds(765,12,195,36);
   FCompilerButton.Caption:='Відкрити компілятор';
   FCompilerButton.Enabled:=False;
