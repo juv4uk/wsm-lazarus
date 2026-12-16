@@ -13,22 +13,26 @@ uses Classes, SysUtils, Forms, Controls, StdCtrls, ComCtrls, Dialogs, ExtCtrls;
 type
   TSensPathOpen = procedure(const Path:String) of object;
   TSensSessionOpen = procedure of object;
+  TSensCompilerOpen = procedure of object;
   TSensMapWindow = class(TForm)
   private
     FRoot:String;
     FPaths:TStringList;
     FList:TListView;
     FStatus:TLabel;
-    FChoose,FOpen,FSessionButton:TButton;
+    FChoose,FOpen,FSessionButton,FCompilerButton:TButton;
     FOnOpenPath:TSensPathOpen;
     FOnOpenSession:TSensSessionOpen;
+    FOnOpenCompiler:TSensCompilerOpen;
     procedure Rebuild;
     procedure AddEntry(const Title,RelativePath,Description:String);
     procedure ChooseClick(Sender:TObject);
     procedure OpenClick(Sender:TObject);
     procedure ItemDoubleClick(Sender:TObject);
     procedure SessionClick(Sender:TObject);
+    procedure CompilerClick(Sender:TObject);
     procedure SetOnOpenSession(const Handler:TSensSessionOpen);
+    procedure SetOnOpenCompiler(const Handler:TSensCompilerOpen);
   public
     constructor Create(AOwner:TComponent);override;
     destructor Destroy;override;
@@ -37,8 +41,10 @@ type
     function EntryCount:Integer;
     function EntryPath(Index:Integer):String;
     procedure OpenSession;
+    function OpenCompiler:Boolean;
     property OnOpenPath:TSensPathOpen read FOnOpenPath write FOnOpenPath;
     property OnOpenSession:TSensSessionOpen read FOnOpenSession write SetOnOpenSession;
+    property OnOpenCompiler:TSensCompilerOpen read FOnOpenCompiler write SetOnOpenCompiler;
   end;
 implementation
 
@@ -64,6 +70,11 @@ begin
   FSessionButton.Caption:='Відкрити сеанс D3';
   FSessionButton.Enabled:=False;
   FSessionButton.OnClick:=@SessionClick;
+  FCompilerButton:=TButton.Create(Self);FCompilerButton.Parent:=TopPanel;
+  FCompilerButton.SetBounds(765,12,195,36);
+  FCompilerButton.Caption:='Відкрити компілятор';
+  FCompilerButton.Enabled:=False;
+  FCompilerButton.OnClick:=@CompilerClick;
   FList:=TListView.Create(Self);FList.Parent:=Self;
   FList.Align:=alClient;FList.ViewStyle:=vsReport;
   FList.RowSelect:=True;FList.ReadOnly:=True;FList.HideSelection:=False;
@@ -222,5 +233,31 @@ procedure TSensMapWindow.SetOnOpenSession(const Handler:TSensSessionOpen);
 begin
   FOnOpenSession:=Handler;
   FSessionButton.Enabled:=Assigned(FOnOpenSession);
+end;
+
+{ Відкриває вже наявний WideIR-компілятор як вікно тієї самої IDE.
+  Сам компілятор повторно використовує спільний BuildVerifiedWideELF;
+  мапа не створює backend і не підміняє фізичний .sens проєкцією. }
+function TSensMapWindow.OpenCompiler:Boolean;
+begin
+  Result:=False;
+  if not Assigned(FOnOpenCompiler) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда відкриття компілятора не підключена';
+    Exit;
+  end;
+  FOnOpenCompiler;
+  FStatus.Caption:='Команду відкриття компілятора передано IDE';
+  Result:=True;
+end;
+
+procedure TSensMapWindow.CompilerClick(Sender:TObject);
+begin
+  OpenCompiler;
+end;
+
+procedure TSensMapWindow.SetOnOpenCompiler(const Handler:TSensCompilerOpen);
+begin
+  FOnOpenCompiler:=Handler;
+  FCompilerButton.Enabled:=Assigned(FOnOpenCompiler);
 end;
 end.
