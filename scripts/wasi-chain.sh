@@ -61,7 +61,7 @@ usage: wasi-chain.sh <module.wasm> [options]
   --stdin <text>             текст, поданий модулеві на stdin
   --tier <name>              рівень профілю (типово: witness)
   --profile <path>           профіль (типово: знаходить wasi-conformance.sh)
-  --checker <path>           перевіряч імпортів (типово: scripts/wasi-check-imports.py)
+  --checker <path>           перевіряч імпортів (типово: scripts/wasi-check-imports.lpr)
   --ecosystem <dir>          чекаут juv4uk/ecosystem (типово: $WASI_ECOSYSTEM, далі ../ecosystem)
   --out <file>               шлях запису (типово: evidence/wasi-chain/<ім'я>.json)
   --owner <text>             хто веде лінію (типово: wsm-lazarus agent)
@@ -161,7 +161,6 @@ done
 
 [ -n "$module" ] || die_usage "немає шляху до модуля"
 case "$tier" in *[!A-Za-z0-9_-]*) die_usage "неприпустимий рівень: $tier" ;; esac
-command -v python3 >/dev/null 2>&1 || die_usage "немає python3: перевіряч імпортів і генератор записів написані на ньому"
 
 printf '== крок 1/5: перевірка профілю (tier=%s)\n' "$tier"
 conformance_args=("$module" --tier "$tier" --no-run)
@@ -217,6 +216,9 @@ generator=""
 if [ -z "$generator" ] || [ ! -f "$generator" ]; then
   verdict step=3 name=record verdict=stopped "reason=ecosystem-missing" "ecosystem=${ecosystem:-none}"
   stop 3 record 5 ecosystem-missing "інструментів екосистеми немає (${ecosystem:-тека не вказана}); запис не створено, щоб не вигадувати його"
+if ! command -v python3 >/dev/null 2>&1; then
+  stop 3 record 64 no-record-toolchain "генератор і перевіряч запису juv4uk/ecosystem використовують Python; profile/run кроки вже виконані без нього"
+fi
 fi
 if [ -z "$oracle" ] || [ -z "$baseline" ]; then
   stop 3 record 64 missing-oracle-or-baseline "крок 3 потребує --oracle і --baseline: генератор навмисно їх не вигадує, а лінія мусить їх назвати"
