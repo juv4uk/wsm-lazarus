@@ -1,0 +1,35 @@
+name: Pascal-UA lexer
+
+on:
+  pull_request:
+    paths:
+      - "pascalua/**"
+      - "scripts/test-pascalua-lexer.sh"
+      - ".github/workflows/pascalua-lexer.yml"
+      - "scripts/fpc-restore.sh"
+      - "refs/fpc-toolchain.properties"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lexical-projection:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Restore pinned Free Pascal development compiler
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+
+      - name: Install pinned Free Pascal
+        run: bash ./scripts/fpc-restore.sh
+
+      - name: Test Ukrainian Pascal lexical projection
+        run: bash ./scripts/test-pascalua-lexer.sh
