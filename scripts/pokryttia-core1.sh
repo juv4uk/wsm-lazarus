@@ -37,15 +37,29 @@ mkdir -p build/core1pok/bin build/core1pok/units
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 # ПРАВИЛЬНИЙ РІВЕНЬ: дерево, а не плоский список слів. Плоский список дає
 # ук= як Д7-символ; дерево зберігає структуру визначень.
-if ! "$ROOT/build/core1pok/bin/sensbinary" --дерево-д10 "$SENS" \
-  > "$TMP/tree.txt" 2> "$TMP/tree.err"; then
+TREE_RC=0
+"$ROOT/build/core1pok/bin/sensbinary" --дерево-д10 "$SENS" \
+  > "$TMP/tree.txt" 2> "$TMP/tree.err" || TREE_RC=$?
+FIZ_RC=0
+"$ROOT/build/core1pok/bin/sensbinary" --аналіз-д10 "$SENS" \
+  > "$TMP/fiz.txt" 2> "$TMP/fiz.err" || FIZ_RC=$?
+
+# Raw evidence survives the temporary directory and is uploaded by the CI job.
+mkdir -p build/core1pok
+cp "$TMP/tree.txt" build/core1pok/tree.txt
+cp "$TMP/tree.err" build/core1pok/tree.stderr.txt
+cp "$TMP/fiz.txt" build/core1pok/fiz.txt
+cp "$TMP/fiz.err" build/core1pok/fiz.stderr.txt
+printf 'tree_exit=%s\nfiz_exit=%s\n' "$TREE_RC" "$FIZ_RC" \
+  > build/core1pok/commands.txt
+
+if [ "$TREE_RC" -ne 0 ]; then
   echo 'CORE1-ДЕРЕВО: структурний огляд D10 недоступний; перевіряю pinned census:'
   cat "$TMP/tree.err" >&2
 fi
-if ! "$ROOT/build/core1pok/bin/sensbinary" --аналіз-д10 "$SENS" \
-  > "$TMP/fiz.txt" 2> "$TMP/fiz.err"; then
+if [ "$FIZ_RC" -ne 0 ]; then
   echo 'CORE1-АНАЛІЗ-ПОМИЛКА: pinned D10 census не пройшов' >&2
-  cat "$TMP/fiz.err" >&2
+  tail -n 35 "$TMP/fiz.txt" "$TMP/fiz.err" >&2
   exit 1
 fi
 
