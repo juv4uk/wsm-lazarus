@@ -22,20 +22,20 @@ uses wsm.t5m,wsm.numericplane,wsm.lowerpinnedcore1add,
 procedure Need(Ok:Boolean;const Why:String);
 begin if not Ok then raise ECore1Potik.Create(Why) end;
 
-{ RepoRoot: позичений шлях до робочого дерева із pinned external/sens.
-  Machine: host-вибір між ДВОМА вже ратифікованими фізичними Core1 тілами.
+{ RepoRoot: позичений шлях до робочого дерева з pinned external/sens.
+  Machine: host-вибір між двома вже допущеними D5 профілями ADD/SUB.
   Result: власний managed RawByteString ELF64 PIE. Zero-атоми отримано
-  лише через чинний D12-кодек; StaticProof — машинний свідок справжнього
-  фізичного DEFINE/LAMBDA, не Pascal-репліка його бібліотечного тіла.
-  Після незалежної byte-exact звірки з canonical D5/WideIR-якорем
-  використовується вже перевірений runtime x86 emitter. Жодного
-  захопленого heap-об’єкта між викликами, тимчасові рядки керовані FPC.
+  через чинний D12-кодек; StaticProof — фізичний D5 вираз, допущений
+  pinned D5-таблицею та WideIR, а не вигадана DEFINE/LAMBDA обгортка.
+  Після byte-exact звірки з canonical D5/WideIR-якорем використовується
+  вже перевірений runtime x86 emitter. Жодного захопленого heap-об’єкта
+  між викликами, тимчасові рядки керовані FPC.
 
-  1) Чому двійковий DEFINE із core1.sens перевіряється до dynamic ELF?
+  1) Чому D5-ідентичність перевіряється до dynamic ELF?
   2) Навіщо зіставляти повні байти StaticProof і WideIRWitness?
   3) Чому 2×W12 зі stdin — не одна канонічна програма .sens?
   4) Хто відхиляє D12-результат, для якого потрібний D24?
-  5) Чому Machine не можна використовувати як мовний dispatch за D7? }
+  5) Чому Machine не є мовним dispatch за D7? }
 function BuildPinnedCore1StreamELF(const RepoRoot:String;
   Machine:TCore1PotikMachine):RawByteString;
 var Zero,ZeroBits,Head,Authority,Anchor,StaticProof,WideIRWitness:RawByteString;
