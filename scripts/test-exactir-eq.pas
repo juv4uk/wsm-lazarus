@@ -34,7 +34,7 @@ begin
   Inc(Negatives);
 end;
 procedure Positive(const LabelName,A,B,Expected:RawByteString);
-var Image,Baseline,Answer:RawByteString; Stats:TExactIRGuardStats;
+var Image,Baseline,Answer:RawByteString; Stats:TExactIRGuardStats; I:SizeInt;
 begin
   Prepare(EncodeT5M(W(['10','101',A,B,'01'])));
   VerifyExactIRStructure(IR,Stats);
@@ -42,10 +42,21 @@ begin
   Image:=BuildVerifiedEqIR(Physical,RawByteString(Root),IR);
   Baseline:=BuildEqT5MELF(Physical,RawByteString(Root));
   Answer:=EncodeT5M(W([Expected]));
-  Check(Image=Baseline,
-    'IR ELF не побайтово тотожний канонічному D3:101 emitter: '+
-    String(LabelName)+' IR='+IntToStr(Length(Image))+
-    ' baseline='+IntToStr(Length(Baseline)));
+  if Image<>Baseline then
+  begin
+    I:=1;
+    while (I<=Length(Image)) and (I<=Length(Baseline)) and
+      (Image[I]=Baseline[I]) do Inc(I);
+    if (I<=Length(Image)) and (I<=Length(Baseline)) then
+      Check(False,'IR ELF byte mismatch '+String(LabelName)+
+        ' at='+IntToStr(I-1)+' ir='+IntToStr(Ord(Image[I]))+
+        ' baseline='+IntToStr(Ord(Baseline[I]))+
+        ' sizes='+IntToStr(Length(Image))+'/'+IntToStr(Length(Baseline)))
+    else
+      Check(False,'IR ELF size mismatch '+String(LabelName)+
+        ' sizes='+IntToStr(Length(Image))+'/'+IntToStr(Length(Baseline)));
+  end;
+  Check(True,'IR ELF byte-exact: '+String(LabelName));
   Check((Length(Image)>120) and (Copy(Image,1,4)=#$7F'ELF') and
     (Ord(Image[5])=2) and (Ord(Image[17])=3),
     'геометрія справжнього ELF64: '+String(LabelName));
