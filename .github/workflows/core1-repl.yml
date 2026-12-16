@@ -17,6 +17,11 @@ on:
   pull_request:
     paths:
       - '.github/workflows/core1-repl.yml'
+      - 'ide/**'
+      - 'gui/**'
+      - 'scripts/test-sens-ide-session.sh'
+      - 'scripts/test-sens-ide-map.sh'
+      - 'scripts/test-lcl-seans-d3.sh'
       - 'src/senscore1repl.lpr'
       - 'scripts/test-core1-repl.sh'
       - 'src/sensrepltui.lpr'
@@ -47,6 +52,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/core1-repl.yml'
+      - 'ide/**'
+      - 'gui/**'
+      - 'scripts/test-sens-ide-session.sh'
+      - 'scripts/test-sens-ide-map.sh'
+      - 'scripts/test-lcl-seans-d3.sh'
       - 'src/senscore1repl.lpr'
       - 'scripts/test-core1-repl.sh'
       - 'src/sensrepltui.lpr'
@@ -84,6 +94,80 @@ permissions:
   contents: read
 
 jobs:
+  # IDE acceptance використовує ту саму дозволену FPC workflow-доріжку
+  # (core1-repl.yml), щоб не створювати четвертий pull_request FPC workflow.
+  detect-ide:
+    name: Визначити зміни Lazarus/GUI
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.detect.outputs.changed }}
+    steps:
+      - name: Отримати історію для точного path diff
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: false
+      - name: Перевірити шляхи IDE та LCL
+        id: detect
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          required=false
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE_SHA"
+            head="$PR_HEAD_SHA"
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            base="$PUSH_BEFORE_SHA"
+            head="$CURRENT_SHA"
+          else
+            base=""
+            head=""
+          fi
+          if [[ -z "$base" || -z "$head" || "$base" =~ ^0+$ ]]; then
+            required=true
+          else
+            changed_files=$(git diff --name-only "$base" "$head")
+            if grep -Eq '^(ide/|gui/|scripts/test-sens-ide-session\.sh$|scripts/test-sens-ide-map\.sh$|scripts/test-lcl-seans-d3\.sh$)' <<< "$changed_files"; then
+              required=true
+            fi
+          fi
+          echo "changed=$required" >> "$GITHUB_OUTPUT"
+          echo "IDE-LCL-ACCEPTANCE-REQUIRED=$required"
+
+  ide-d3-session:
+    name: FPC 3.2.2 + IDEIntf + GTK2/Xvfb — Project Map, проєкції, інспектор і D3
+    needs: [detect-ide]
+    if: needs.detect-ide.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Отримати вихідний код
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Встановити FPC та Lazarus
+        run: |
+          set -euo pipefail
+          timeout 600s sudo apt-get update
+          timeout 1200s sudo apt-get install -y --no-install-recommends fp-compiler lcl-gtk2-3.0 lcl-utils-3.0 lazarus-src-3.0 lazarus-ide-3.0 xvfb xauth
+          fpc -iV
+          lazbuild --version
+      - name: Матеріалізувати точний pinned SENS Contract 12.0
+        run: timeout 240s bash scripts/sync-authority.sh
+      - name: Перевірити IDE-пакунок і спільні LCL-форми
+        run: timeout 900s bash scripts/test-sens-ide-session.sh
+      - name: Межі доказу
+        run: |
+          echo 'Перевірено design-time IDEIntf build, Project Map, оглядач шести pinned проєкцій, фізичний T5M інспектор та D3 LCL-сеанс під GTK2/Xvfb.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'D3 лишається обмеженим; інспектор — структурним; це не повний REPL/Core4 і не доказ інсталяції у повну IDE.' >> "$GITHUB_STEP_SUMMARY"
+
   repl:
     name: FPC 3.3.1 trunk та pinned Core1 — сеанс REPL
     runs-on: ubuntu-24.04
