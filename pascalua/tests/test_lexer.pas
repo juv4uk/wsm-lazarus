@@ -21,6 +21,13 @@ begin
   Check(Expected = Actual, MessageText);
 end;
 
+function BytesEqual(const A, B: RawByteString): Boolean;
+begin
+  Result := Length(A) = Length(B);
+  if Result and (Length(A) > 0) then
+    Result := CompareMem(@A[1], @B[1], Length(A));
+end;
+
 function FindBytes(const Haystack, Needle: RawByteString): SizeInt;
 var
   I: SizeInt;
@@ -125,9 +132,9 @@ begin
       Check(Map[I].SourceByteColumn = 1, 'source byte column is wrong');
       Check(Map[I].OutputOffset = CodeBeginOutput,
         'translated byte offset mapping is wrong');
-      Check(Copy(Source, Map[I].SourceOffset, Map[I].SourceLength) = 'початок',
+      Check(BytesEqual(Copy(Source, Map[I].SourceOffset, Map[I].SourceLength), 'початок'),
         'source map points to the wrong source token');
-      Check(Copy(Output, Map[I].OutputOffset, Map[I].OutputLength) = 'begin',
+      Check(BytesEqual(Copy(Output, Map[I].OutputOffset, Map[I].OutputLength), 'begin'),
         'source map points to the wrong output token');
     end;
   Check(FoundCodeBegin, 'missing source-map entry for rewritten keyword');
