@@ -1,6 +1,15 @@
 # G6.39 — довірений фізичний ExactIR → machine D3:100/011.
 name: Довірений ExactIR — справжній машинний вибір D3
 on:
+  pull_request:
+    paths:
+      - 'scripts/test-exactir-selector.pas'
+      - 'scripts/test-exactir-selector.sh'
+      - 'src/wsm.exactirtoelf.pas'
+      - 'src/wsm.elfselectort5m.pas'
+      - 'src/wsm.elfselector.pas'
+      - 'src/wsm.elfwriteguard.pas'
+      - '.github/workflows/exactir-selector.yml'
   schedule:
     - cron: '30 5 * * *'
   workflow_dispatch:
