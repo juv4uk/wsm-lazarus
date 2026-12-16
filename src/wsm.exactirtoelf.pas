@@ -169,7 +169,7 @@ begin
     4) Чому D7 атом залишається даними, а не dispatch? }
   Code:=#$B8#$01#0#0#0+#$BF#$01#0#0#0+
     #$48#$8D#$35#0#0#0#0+#$BA#0#0#0#0+
-    #$0F#$05+#$48#$39#$D0+#$75#$09+
+    #$0F#$05+#$39#$D0+#$75#$09+
     #$B8#$3C#0#0#0+#$31#$FF+#$0F#$05+
     #$B8#$3C#0#0#0+#$BF#$02#0#0#0+#$0F#$05;
   Require(Length(Code)=CodeBytes,'Змінився машинний writer цитати');
@@ -406,7 +406,7 @@ begin
   Delta:=Ord(One[1])-Ord(Zero[1]);
   { x86-64: MOV EAX,лівий; MOV ECX,правий; CMP/SETE/MOVZX обчислює
     результат ПІД ЧАС виконання. IMUL переводить D1 0/1 у codec
-    різницю канонічних T5M байтів. Linux write(1,rsp,1), exit(0).
+    різницю канонічних T5M байтів. Linux write(1,rsp,1), cmp eax,edx, exit(0) only for one byte.
     Жодного precomputed EQ outcome чи повторного парсингу source. }
   Machine:=
     #$B8+AnsiChar(LeftBit)+#0#0#0+
