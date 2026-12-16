@@ -83,6 +83,7 @@ begin
   Selector.Parent:=Self; Selector.Align:=alTop; Selector.Style:=csDropDownList;
   Selector.Height:=32;
   for I:=1 to 10 do Selector.Items.Add('D'+IntToStr(I));
+  Selector.Enabled:=False;
   Selector.OnChange:=@ChangeDomain;
   SearchPanel:=TPanel.Create(Self);
   SearchPanel.Parent:=Self; SearchPanel.Align:=alTop;
@@ -93,15 +94,18 @@ begin
   SurfaceSelector.Style:=csDropDownList;
   for I:=0 to 5 do SurfaceSelector.Items.Add(Columns[I]);
   SurfaceSelector.ItemIndex:=1;
+  SurfaceSelector.Enabled:=False;
   SearchField:=TEdit.Create(Self);
   SearchField.Parent:=SearchPanel;
   SearchField.SetBounds(116,6,455,30);
   SearchField.TextHint:='Точна pinned проєкція: map, svarūpa, QUOTE';
   SearchField.MaxLength:=1024;
+  SearchField.Enabled:=False;
   SearchButton:=TButton.Create(Self);
   SearchButton.Parent:=SearchPanel;
   SearchButton.SetBounds(581,6,280,30);
   SearchButton.Caption:='Знайти всі точні координати';
+  SearchButton.Enabled:=False;
   SearchButton.OnClick:=@SearchClick;
   { Другий фільтр лише звужує той самий pinned exact-рядок. }
   SecondEnabled:=TCheckBox.Create(Self);
@@ -109,6 +113,7 @@ begin
   SecondEnabled.SetBounds(8,47,154,28);
   SecondEnabled.Caption:='Уточнити за:';
   SecondEnabled.Checked:=False;
+  SecondEnabled.Enabled:=False;
   SecondSurface:=TComboBox.Create(Self);
   SecondSurface.Parent:=SearchPanel;
   SecondSurface.SetBounds(168,46,100,30);
@@ -127,6 +132,7 @@ begin
   Found:=TListBox.Create(Self);
   Found.Parent:=Self; Found.Align:=alBottom; Found.Height:=120;
   Found.OnClick:=@FoundClick;
+  Found.Enabled:=False;
   { Д7-фізичні ДАНІ, не прихований syntax/semantic dispatch. }
   PhysicalPanel:=TPanel.Create(Self);
   PhysicalPanel.Parent:=Self; PhysicalPanel.Align:=alBottom;
@@ -198,6 +204,14 @@ begin
   Matrix.RowCount:=2;
   for D:=0 to Matrix.ColCount-1 do Matrix.Cells[D,1]:='';
   PhysicalButton.Enabled:=False;
+  Selector.Enabled:=False;
+  SurfaceSelector.Enabled:=False;
+  SearchField.Enabled:=False;
+  SearchButton.Enabled:=False;
+  SecondEnabled.Enabled:=False;
+  SecondSurface.Enabled:=False;
+  SecondField.Enabled:=False;
+  Found.Enabled:=False;
   Status.Caption:='Перевірка pinned таблиць проєкцій…';
   CanonicalRoot:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
   try
@@ -213,6 +227,14 @@ begin
     PhysicalDialog.InitialDir:=CanonicalRoot+'lib';
     Selector.ItemIndex:=2;
     FillDomain(3);
+    Selector.Enabled:=True;
+    SurfaceSelector.Enabled:=True;
+    SearchField.Enabled:=True;
+    SearchButton.Enabled:=True;
+    SecondEnabled.Enabled:=True;
+    SecondSurface.Enabled:=SecondEnabled.Checked;
+    SecondField.Enabled:=SecondEnabled.Checked;
+    Found.Enabled:=True;
     PhysicalButton.Enabled:=True;
   except
     on E:Exception do begin
@@ -629,6 +651,7 @@ procedure TProektsiiForm.ChangeDomain(Sender:TObject);
 begin
   ClearPhysical;
   ClearHits;
+  if FAuthorityRoot='' then Exit;
   if (Selector.ItemIndex>=0) and (Selector.ItemIndex<=9) then
     FillDomain(Selector.ItemIndex+1);
 end;
