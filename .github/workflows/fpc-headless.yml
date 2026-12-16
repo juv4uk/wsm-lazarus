@@ -45,6 +45,9 @@ jobs:
       - name: Run incremental M0 headless gate
         run: bash ./scripts/test.sh
 
+      - name: G6.39 фізичний ExactIR selector — ELF64 та negative witnesses
+        run: timeout 480s bash ./scripts/test-exactir-selector.sh
+
       - name: G1.1 strict Ukrainian source reader (pinned Core4 parse only)
         shell: bash
         run: |

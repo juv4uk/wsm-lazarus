@@ -1,6 +1,6 @@
-{ G6.161 — pinned Core1 DEFINE/LAMBDA до повторно використовуваного ELF.
-  Оригінальні тіла додавання/віднімання читаються лише з core1.sens
-  через чинний wsm.lowerpinnedcore1add. Код не містить їхніх визначень.
+{ G6.161 — pinned D5 arithmetic до повторно використовуваного ELF.
+  Додавання/віднімання — резидентні D5-примітиви з чинної доменної
+  таблиці; їх не шукаємо як користувацькі DEFINE у core1.sens.
   Runtime: рівно два окремі packed T5M D12 атоми, 6 host байтів stdin.
   Якщо signed D12 вихід не вміщується — exit 2, без звуження D24. }
 unit wsm.core1potik;
@@ -21,15 +21,15 @@ procedure Need(Ok:Boolean;const Why:String);
 begin if not Ok then raise ECore1Potik.Create(Why) end;
 
 { RepoRoot: позичений шлях до робочого дерева із pinned external/sens.
-  Machine: host-вибір між ДВОМА вже ратифікованими фізичними Core1 тілами.
+  Machine: host-вибір між ДВОМА точними pinned D5-примітивами.
   Result: власний managed RawByteString ELF64 PIE. Zero-атоми отримано
-  лише через чинний D12-кодек; StaticProof — машинний свідок справжнього
-  фізичного DEFINE/LAMBDA, не Pascal-репліка його бібліотечного тіла.
+  лише через чинний D12-кодек; StaticProof — машинний свідок pinned D5/WideIR,
+  а не вигаданої Core1-обгортки чи Pascal-копії мовного закону.
   Після незалежної byte-exact звірки з canonical D5/WideIR-якорем
   використовується вже перевірений runtime x86 emitter. Жодного
   захопленого heap-об’єкта між викликами, тимчасові рядки керовані FPC.
 
-  1) Чому двійковий DEFINE із core1.sens перевіряється до dynamic ELF?
+  1) Чому pinned D5 примітив допускається до dynamic ELF через WideIR?
   2) Навіщо зіставляти повні байти StaticProof і WideIRWitness?
   3) Чому 2×W12 зі stdin — не одна канонічна програма .sens?
   4) Хто відхиляє D12-результат, для якого потрібний D24?
@@ -66,15 +66,14 @@ begin
   Anchor:=EncodeT5M(W);
   WideIRWitness:=BuildVerifiedWideELF(Anchor,Authority);
   Need(StaticProof=WideIRWitness,
-       'оригінальний pinned Core1 DEFINE не збігся з точним D5/WideIR');
+       'pinned D5 primitive не збігся з точним WideIR');
   VerifySENSELF64(StaticProof,G);
   Need((G.Kind=3) and (G.Entry=120) and
        (G.FileBytes=Length(StaticProof)),
-       'статичний pinned Core1 не є ELF64 PIE');
+       'статичний pinned D5 профіль не є ELF64 PIE');
   case Machine of
     cpAdd:Result:=BuildVerifiedDynamicD12AddELF(Anchor,Authority);
-    cpSub:Result:=WrapExactSixByteFrame(
-              BuildVerifiedD12SubStreamELF(Anchor,Authority));
+    cpSub:Result:=BuildVerifiedD12SubStreamELF(Anchor,Authority);
   end;
   VerifySENSELF64(Result,G);
   Need((G.Kind=3) and (G.Entry=120) and

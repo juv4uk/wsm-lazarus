@@ -1,8 +1,8 @@
-{ G6.150 — фізичні тест-свідки для ТРЬОХ справжніх pinned
-  бібліотечних Core1 DEFINE з тієї самої пари D12.
+{ G6.150 — фізичні тест-свідки трьох резидентних pinned D5-примітивів
+  з однакової пари D12.
   Два вхідні packed T5M атоми та три очікувані packed stdout
-  беруться від чинного незалежного від AOT TCore1Selektor.
-  Не виводимо expected через власну арифметику Pascal.
+  беруться від pinned D5 numeric backend. Це consistency witness,
+  а не незалежний SENS REPL oracle.
   Тестовий генератор зберігає кожен byte-for-byte свідок;
   Файлові потоки власні та звільняються finally.
   Питання: навіщо окрема кодова база oracle у CI?
@@ -68,11 +68,11 @@ begin
       RPath:=Dest+LabelText+'.right.sens';
       WriteRaw(LPath,Left);WriteRaw(RPath,Right);
       WriteRaw(Dest+LabelText+'.add.expected.sens',
-        PinnedCore1AddCall(Root,Left,Right));
+        PinnedD5AddCall(Root,Left,Right));
       WriteRaw(Dest+LabelText+'.sub.expected.sens',
-        PinnedCore1SubCall(Root,Left,Right));
+        PinnedD5SubCall(Root,Left,Right));
       WriteRaw(Dest+LabelText+'.mul.expected.sens',
-        PinnedCore1MulCall(Root,Left,Right));
+        PinnedD5MulCall(Root,Left,Right));
       WriteLn(F,LabelText,#9,Cases[I].A,#9,Cases[I].B,#9,
         Cases[I].A+Cases[I].B,#9,
         Cases[I].A-Cases[I].B,#9,
