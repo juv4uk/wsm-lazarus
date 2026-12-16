@@ -102,7 +102,8 @@ print_inventory_section() {
   printf '%s:\n' "$title"
   if [ -n "$files" ]; then
     for f in $files; do
-      printf '  - \`%s\`\n' "$f"
+      printf '  - `%s`
+' "$f"
     done
   else
     printf '  - немає\n'
@@ -118,7 +119,7 @@ render_inventory() {
 }
 
 render_inventory
-if [ -n "\${GITHUB_STEP_SUMMARY:-}" ]; then
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
     echo '## Інвентар FPC-бюджету'
     echo
