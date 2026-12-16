@@ -210,6 +210,7 @@ begin
         raise Exception.Create('неповна pinned таблиця D'+IntToStr(D));
     Catalog:=Candidate;
     FAuthorityRoot:=CanonicalRoot;
+    PhysicalDialog.InitialDir:=CanonicalRoot+'lib';
     Selector.ItemIndex:=2;
     FillDomain(3);
     PhysicalButton.Enabled:=True;
