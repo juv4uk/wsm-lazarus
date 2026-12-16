@@ -59,7 +59,7 @@ verify() {
   need_has "$runner" 'test "$COUNT" -eq 22' "ослаблено 22 physical cases" || return 1
   need_has "$runner" 'test "$MATCH" -eq 22' "ослаблено 22 oracle matches" || return 1
   need_has "$runner" 'cmp "$TMP/result.sens" "$TMP/fixtures/$label.expected.sens"' "втрачено byte-exact stdout" || return 1
-  need_has "$runner" 'ENERGY_NOT_MEASURED' "неправдиво заявляється енергетичний вимір" || return 1
+  need_has "$runner" 'energy=NOT-MEASURED' "неправдиво заявляється енергетичний вимір" || return 1
 }
 mutate() {
   local source="$1" target="$2" before="$3" after="$4" content changed
@@ -103,4 +103,6 @@ mutate "$RUNNER" "$TMP/r13" 'cmp "$TMP/result.sens" "$TMP/fixtures/$label.expect
 reject 'byte-exact witness removed' "$WORKFLOW" "$TMP/r13"
 mutate "$RUNNER" "$TMP/r14" 'for bin in timeout fpc git cmp readelf mktemp grep wc; do' 'for bin in timeout fpc git cmp readelf mktemp grep wc awk; do'
 reject 'AWK reintroduced' "$WORKFLOW" "$TMP/r14"
-printf 'CI-ВАГА-ГАРАЗД PR=native+oracle schedule=native-only manual=native+oracle push=forbidden mutations=14 python=none awk=none energy=NOT-MEASURED\n'
+mutate "$RUNNER" "$TMP/r15" 'energy=NOT-MEASURED' 'energy=MEASURED'
+reject 'energy status made dishonest' "$WORKFLOW" "$TMP/r15"
+printf 'CI-ВАГА-ГАРАЗД PR=native+oracle schedule=native-only manual=native+oracle push=forbidden mutations=15 python=none awk=none energy=NOT-MEASURED\n'
