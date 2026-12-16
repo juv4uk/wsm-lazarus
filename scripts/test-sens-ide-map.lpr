@@ -2,7 +2,7 @@
   Немає виконання .sens або прихованого текстового SENS dispatch. }
 program test_sens_ide_map;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses Interfaces,Forms,SysUtils,Classes,StdCtrls,sens_ide_window;
+uses Interfaces,Forms,SysUtils,Classes,StdCtrls,sens_ide_window,sens_binary_inspector;
 type
   TButtonClickAccess=class(TButton)
   public
@@ -13,9 +13,13 @@ type
     LastPath:String;
     SessionCount:Integer;
     CompilerCount:Integer;
+    InspectorCount:Integer;
+    Inspector:TInspectorForm;
+    AuthorityRoot,FixturePath:String;
     procedure OpenPath(const Path:String);
     procedure OpenSession;
     procedure OpenCompiler;
+    procedure OpenInspector;
   end;
 procedure TButtonClickAccess.TriggerClick;
 begin
@@ -33,17 +37,31 @@ procedure TOpenProbe.OpenCompiler;
 begin
   Inc(CompilerCount);
 end;
+
+procedure TOpenProbe.OpenInspector;
+begin
+  if Inspector=nil then Inspector:=TInspectorForm.Create(nil);
+  if not Inspector.SetAuthorityRoot(AuthorityRoot) then
+    raise Exception.Create('інспектор відхилив pinned root: '+Inspector.StatusText);
+  if not Inspector.LoadFile(FixturePath) then
+    raise Exception.Create('інспектор не зв’язав фізичний fixture: '+Inspector.StatusText);
+  Inspector.Show;
+  Application.ProcessMessages;
+  Inc(InspectorCount);
+end;
 procedure Need(Ok:Boolean;const Reason:String);
 begin
   if not Ok then raise Exception.Create('КАРТА-IDE-ПРОВАЛ: '+Reason);
 end;
-var Window:TSensMapWindow;Probe:TOpenProbe;Root,WrongRoot:String;
-    SessionButton,CompilerButton:TButton;
+var Window:TSensMapWindow;Probe:TOpenProbe;Root,WrongRoot,Fixture:String;
+    SessionButton,CompilerButton,InspectorButton:TButton;
 begin
-  if ParamCount<>2 then Halt(64);
-  Root:=ParamStr(1);WrongRoot:=ParamStr(2);
+  if ParamCount<>3 then Halt(64);
+  Root:=ParamStr(1);WrongRoot:=ParamStr(2);Fixture:=ParamStr(3);
   Application.Initialize;
   Probe:=TOpenProbe.Create;
+  Probe.AuthorityRoot:=IncludeTrailingPathDelimiter(ExpandFileName(Root))+'external/sens';
+  Probe.FixturePath:=Fixture;
   Window:=TSensMapWindow.Create(nil);
   try
     Need(Window.SetRepositoryRoot(Root),'дійсний корінь відхилено');
@@ -56,18 +74,24 @@ begin
     Need(not Window.OpenEntry(6),'без IDE callback відкриття заборонено');
     Need(Probe.SessionCount=0,'сеанс запустився без IDE callback');
     Need(not Window.OpenCompiler,'компілятор відкрився без IDE callback');
+    Need(not Window.OpenInspector,'інспектор відкрився без IDE callback');
     Need(Probe.CompilerCount=0,'компілятор запустився без IDE callback');
     SessionButton:=TButton(Window.FindComponent('SENSOpenD3Session'));
     CompilerButton:=TButton(Window.FindComponent('SENSOpenCompiler'));
+    InspectorButton:=TButton(Window.FindComponent('SENSOpenBinaryInspector'));
     Need(SessionButton<>nil,'кнопку D3-сеансу не створено як компонент LCL');
     Need(CompilerButton<>nil,'кнопку компілятора не створено як компонент LCL');
+    Need(InspectorButton<>nil,'кнопку фізичного інспектора не створено як компонент LCL');
     Need(not SessionButton.Enabled,'D3-кнопка активна без IDE callback');
     Need(not CompilerButton.Enabled,'кнопка компілятора активна без IDE callback');
+    Need(not InspectorButton.Enabled,'інспекторна кнопка активна без IDE callback');
     Window.OnOpenPath:=@Probe.OpenPath;
     Window.OnOpenSession:=@Probe.OpenSession;
     Window.OnOpenCompiler:=@Probe.OpenCompiler;
+    Window.OnOpenInspector:=@Probe.OpenInspector;
     Need(SessionButton.Enabled,'D3-кнопка не активувалася після підключення IDE');
     Need(CompilerButton.Enabled,'кнопка компілятора не активувалася після підключення IDE');
+    Need(InspectorButton.Enabled,'інспекторна кнопка не активувалася після підключення IDE');
     Window.Show;
     Application.ProcessMessages;
     Need(Window.Visible,'справжнє графічне LCL-вікно не показано');
@@ -75,6 +99,13 @@ begin
     Need(Probe.SessionCount=1,'реальна подія D3-кнопки не викликала IDE callback рівно один раз');
     TButtonClickAccess(CompilerButton).TriggerClick;
     Need(Probe.CompilerCount=1,'реальна подія кнопки компілятора не викликала IDE callback рівно один раз');
+    TButtonClickAccess(InspectorButton).TriggerClick;
+    Need(Probe.InspectorCount=1,'реальний клік не відкрив фізичний інспектор');
+    Need((Probe.Inspector<>nil) and Probe.Inspector.Visible,
+      'LCL-форми фізичного інспектора не видно');
+    Need((Probe.Inspector.AuthorityRoot=IncludeTrailingPathDelimiter(ExpandFileName(Probe.AuthorityRoot))) and
+      (Probe.Inspector.PhysicalWordCount=3) and (Probe.Inspector.TreeNodeCount=4),
+      'інспектор не використав спільний pinned reader/binder/tree для фізичного fixture');
     Need(Window.OpenEntry(6),'не відкрився дійсний LCL інспектор');
     Need(Probe.Count=1,'рівно один IDE callback');
     Need(ExtractFileName(Probe.LastPath)='sens-inspector.lpi',
@@ -94,9 +125,10 @@ begin
     Need(ExpandFileName(Window.RepositoryRoot)=
       IncludeTrailingPathDelimiter(ExpandFileName(Root)),
       'не відновлено вибраний корінь');
-    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 негативи=8 відновлення=так');
+    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 інспектор-клік=1 фізичні-слова=3 негативи=10 відновлення=так');
   finally
     Window.Free;
+    if Probe.Inspector<>nil then Probe.Inspector.Free;
     Probe.Free;
   end;
 end.
