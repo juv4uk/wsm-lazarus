@@ -26,7 +26,6 @@
 | файл | звідки | навіщо |
 | :--- | :--- | :--- |
 | `scripts/wasi-check-imports.lpr` | `juv4uk/wsm-lazarus` | FPC CLI: читає модуль і друкує присудок з кодом виходу |
-| `scripts/wasiimports.pas` | `juv4uk/wsm-lazarus` | парсер WASM core і JSON-профілю; потрібен поруч із CLI source |
 | `scripts/wasiimports.pas` | `juv4uk/wsm-lazarus` | unit парсера WASM core та JSON-профілю; лежить поруч із CLI source |
 | `wasi/wasi-profile.snapshot.json` | `juv4uk/wsm-lazarus` (знімок `juv4uk/wsm-target-contract`) | профіль: рівні `witness`/`collector`, дозволені імпорти, коміт джерела |
 
