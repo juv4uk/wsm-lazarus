@@ -186,7 +186,8 @@ begin
   end;
 
   { Другий адаптер: справжній WSM AppDefine/AppActionBind/AppWhisker.
-    Він повторно використовує той самий TActionRegistry, не заводить копію. }
+    Він використовує той самий upstream-контракт TActionRegistry, але окремий
+    екземпляр реєстру, який належить конкретному WSM-застосунку. }
   WSMAppId := AppDefine('SENS', 80, 24, @DrawEmpty);
   Need(WSMAppId >= AppFirstUser, 'WSM не створив SENS app');
 
@@ -202,6 +203,8 @@ begin
 
   WSMRegistry := AppActionRegistry(WSMAppId);
   Need(WSMRegistry <> nil, 'WSM app не повернув свій action registry');
+  Need(WSMRegistry <> @Registry,
+    'WSM app не отримав окремий per-app екземпляр реєстру');
   Need(WSMRegistry^.Count = SensWorkbenchActionCount,
     'WSM app має інший action registry або кількість дій');
   Need(ActionRegistryContextCount(WSMRegistry^, acWindow) =
@@ -219,7 +222,7 @@ begin
 
   WriteLn('SENS-WSM-APP-PASS app=', WSMAppId,
     ' actions=', WSMRegistry^.Count,
-    ' binding=AppActionBind whiskers=5 registry=shared');
+    ' binding=AppActionBind whiskers=5 registry=per-app');
   WriteLn('SENS-GLOBAL-ACTIONS-PASS checks=', Checks,
     ' actions=', Registry.Count,
     ' source=external/wsm-desktop/ui/src/vy_actions.pas',
