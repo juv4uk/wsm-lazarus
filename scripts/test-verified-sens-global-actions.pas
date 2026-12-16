@@ -12,6 +12,8 @@ uses
   wsm.sensactions;
 
 type
+  TActionCaptionBytes = string[ActionCaptionMax];
+
   TActionProbe = class
     Executed: LongInt;
     procedure Run;
@@ -42,6 +44,19 @@ begin
   end;
 end;
 
+function SameUTF8Caption(
+  const Actual: TActionCaptionBytes;
+  const Expected: UTF8String
+): Boolean;
+begin
+  Result := Length(Actual) = Length(Expected);
+  if not Result or (Length(Expected) = 0) then
+    Exit;
+  { TActionSpec.Caption is a short string, so compare its stored bytes
+    with the explicit UTF-8 bytes without an implicit codepage conversion. }
+  Result := CompareMem(@Actual[1], @Expected[1], Length(Expected));
+end;
+
 begin
   Checks := 0;
 
@@ -70,15 +85,15 @@ begin
   Need(ActionRegistryContextCount(Registry, acDesk) = 0,
     'віконна дія помилково з''явилась на столі');
 
-  Need(Registry.Items[MapIndex].Caption = 'Мапа проєкту SENS',
+  Need(SameUTF8Caption(Registry.Items[MapIndex].Caption, UTF8String('Мапа проєкту SENS')),
     'змінився підпис мапи');
-  Need(Registry.Items[CompilerIndex].Caption = 'Компілятор WideIR',
+  Need(SameUTF8Caption(Registry.Items[CompilerIndex].Caption, UTF8String('Компілятор WideIR')),
     'змінився підпис компілятора');
-  Need(Registry.Items[D3Index].Caption = 'Обмежений сеанс D3',
+  Need(SameUTF8Caption(Registry.Items[D3Index].Caption, UTF8String('Обмежений сеанс D3')),
     'змінився підпис D3');
-  Need(Registry.Items[InspectorIndex].Caption = 'Фізичний інспектор T5M',
+  Need(SameUTF8Caption(Registry.Items[InspectorIndex].Caption, UTF8String('Фізичний інспектор T5M')),
     'змінився підпис інспектора');
-  Need(Registry.Items[ProjectionIndex].Caption = 'Огляд проєкцій доменів',
+  Need(SameUTF8Caption(Registry.Items[ProjectionIndex].Caption, UTF8String('Огляд проєкцій доменів')),
     'змінився підпис проєкцій');
 
   Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
