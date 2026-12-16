@@ -31,10 +31,13 @@ push_count=0
 pr_count=0
 push_files=""
 pr_files=""
+push_all_files=""
+pr_all_files=""
 sched_count=0
 sched_apt=0
 sched_cached=0
-sched_files=""
+sched_apt_files=""
+sched_cached_files=""
 
 # Ключі другого рівня всередині блоку on: (до першого рядка без відступу).
 # Bash читає лише просту форму, яку бюджетний gate визнає авторитетною.
@@ -66,12 +69,14 @@ for f in .github/workflows/*.yml .github/workflows/*.yaml; do
   case $'\n'"$t"$'\n' in
     *$'\npush\n'*)
       push_count=$((push_count + 1))
+      push_all_files="$push_all_files $f"
       case " $ALLOW_PUSH " in *" $base "*) ;; *) push_files="$push_files $f" ;; esac
       ;;
   esac
   case $'\n'"$t"$'\n' in
     *$'\npull_request\n'*)
       pr_count=$((pr_count + 1))
+      pr_all_files="$pr_all_files $f"
       case " $ALLOW_PR " in *" $base "*) ;; *) pr_files="$pr_files $f" ;; esac
       ;;
   esac
@@ -82,9 +87,10 @@ for f in .github/workflows/*.yml .github/workflows/*.yaml; do
       # apt-get install виконується лише за холодного кеша, а не щоночі.
       if grep -q 'scripts/fpc-restore.sh' "$f"; then
         sched_cached=$((sched_cached + 1))
+        sched_cached_files="$sched_cached_files $f"
       else
         sched_apt=$((sched_apt + 1))
-        sched_files="$sched_files $f"
+        sched_apt_files="$sched_apt_files $f"
       fi
       ;;
   esac
@@ -93,6 +99,38 @@ done
 total=$(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | wc -l | tr -d ' ')
 
 echo "FPC-BUDGET workflows=$total push=$push_count/$PUSH_BUDGET pull_request=$pr_count/$PR_BUDGET schedule=$sched_count schedule_apt=$sched_apt/$NIGHTLY_BUDGET schedule_cached=$sched_cached"
+
+# Повний інвентар виводиться і при PASS, і при FAIL. Списки відрізняють
+# дозволені workflow від порушників, а Step Summary зберігає той самий зріз.
+print_inventory_section() {
+  local title="$1"
+  local files="$2"
+  printf '%s:\\n' "$title"
+  if [ -n "$files" ]; then
+    for f in $files; do
+      printf '  - `%s`\\n' "$f"
+    done
+  else
+    printf '  - немає\\n'
+  fi
+}
+
+render_inventory() {
+  echo "FPC-BUDGET-INVENTORY workflows=$total"
+  print_inventory_section "push ($push_count/$PUSH_BUDGET)" "$push_all_files"
+  print_inventory_section "pull_request ($pr_count/$PR_BUDGET)" "$pr_all_files"
+  print_inventory_section "schedule_apt ($sched_apt/$NIGHTLY_BUDGET)" "$sched_apt_files"
+  print_inventory_section "schedule_cached ($sched_cached)" "$sched_cached_files"
+}
+
+render_inventory
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo '## Інвентар FPC-бюджету'
+    echo
+    render_inventory
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
 
 fail=0
 
@@ -113,13 +151,13 @@ if [ -n "$pr_files" ] || [ "$pr_count" -gt "$PR_BUDGET" ]; then
 fi
 if [ "$sched_apt" -gt "$NIGHTLY_BUDGET" ]; then
   echo "FPC-BUDGET-FAIL нічних безумовних apt-встановлень більше бюджету ($sched_apt > $NIGHTLY_BUDGET):" >&2
-  for f in $sched_files; do echo "  $f" >&2; done
+  for f in $sched_apt_files; do echo "  $f" >&2; done
   fail=1
 fi
 if [ "$fail" -ne 0 ]; then
   # Анотація для UI й API: без неї у GitHub видно лише 'failure' без причини,
   # і кожен автор PR змушений вивантажувати логи, щоб дізнатися одне слово.
-  OFFENDERS=$(printf '%s %s %s' "$push_files" "$pr_files" "$sched_files" | tr -s ' ' | sed 's/^ *//;s/ *$//')
+  OFFENDERS=$(printf '%s %s %s' "$push_files" "$pr_files" "$sched_apt_files" | tr -s ' ' | sed 's/^ *//;s/ *$//')
   echo "::error title=FPC-бюджет::перевищено бюджет FPC-workflow (push=$push_count/$PUSH_BUDGET pull_request=$pr_count/$PR_BUDGET schedule_apt=$sched_apt/$NIGHTLY_BUDGET); файли: ${OFFENDERS:-—}; переведіть новий workflow на workflow_dispatch" >&2
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     {
