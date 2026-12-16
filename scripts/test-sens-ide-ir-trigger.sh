@@ -33,8 +33,6 @@ check_policy() {
 
   [[ "$(occurrences "$source" $'\non:\n')" -eq 1 ]] ||
     fail 'очікується один top-level on:'
-  [[ "$source" == on:* ]] ||
-    fail 'on: має бути top-level ключем'
 
   while IFS= read -r line || [[ -n "$line" ]]; do
     if [[ "$line" == 'on:' ]]; then
@@ -106,7 +104,7 @@ CHECKS=0
 expect_rejected 'повернули-push' $'on:\n  schedule:' $'on:\n  push:\n  schedule:'
 expect_rejected 'прибрали-schedule' '  schedule:' '  xschedule:'
 expect_rejected 'прибрали-manual' '  workflow_dispatch:' '  xworkflow_dispatch:'
-expect_rejected 'прибрали-policy-guard' "$'run: bash scripts/test-sens-ide-ir-trigger.sh'" 'run: echo SKIPPED'
+expect_rejected 'прибрали-policy-guard' 'run: bash scripts/test-sens-ide-ir-trigger.sh' 'run: echo SKIPPED'
 expect_rejected 'прибрали-apt-preflight' 'timeout 240s sudo apt-get update' 'echo apt-skipped'
 expect_rejected 'прибрали-Lazarus' 'lazbuild --version' 'echo NO-LAZARUS'
 expect_rejected 'прибрали-FPC' 'fpc -iV' 'echo NO-FPC'
