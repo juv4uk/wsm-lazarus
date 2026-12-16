@@ -91,8 +91,9 @@ end;
 procedure AdmitPinnedD5Program(const RepoRoot:String;
   const LeftPhysical,RightPhysical,ExpectedHead:RawByteString;
   out ProgramPhysical:RawByteString);
-var L,R:RawByteString;W:TExactWords;Authority:RawByteString;
-    Tables:TDomainSet;IR:TWideIR;Stats:TWideIRGuardStats;
+var L,R,Surface:RawByteString;W:TExactWords;Authority:RawByteString;
+    OperatorKey:TDomainKey;Tables:TDomainSet;IR:TWideIR;
+    Stats:TWideIRGuardStats;
 begin
   ProgramPhysical:='';
   Need((ExpectedHead='01010') or (ExpectedHead='01011'),
@@ -110,6 +111,13 @@ begin
     domain tables. This is the source-backed call form; there is no
     top-level Core1 DEFINE/LAMBDA wrapper to extract. }
   LoadPinnedDomains(String(Authority),Tables);
+  { Resolve the human projection only as a proof of the expected exact key.
+    Runtime selection remains width+bits; spelling never dispatches code. }
+  if ExpectedHead='01010' then Surface:='додати'
+  else Surface:='відняти';
+  OperatorKey:=BindUkrainianInDomain(Tables,Surface,5);
+  Need(SameKey(OperatorKey,ExactKey(ExpectedHead)),
+    'pinned D5 projection does not match exact ADD/SUB coordinate');
   BuildWideIR(ProgramPhysical,Tables,IR);
   VerifyWideIRStructure(IR,Stats);
   Need((Stats.Roots=1) and (Stats.Nodes=4) and
@@ -117,10 +125,17 @@ begin
        (Length(IR.Roots)=1) and (IR.Roots[0]=0) and
        (Length(IR.Nodes)=4),
        'спеціалізований Core1 не є повною D5 WideIR формою');
-  Need((IR.Nodes[1].HasPinnedKey) and (IR.Nodes[1].Width=5) and
-       (IR.Nodes[1].Bits=ExpectedHead) and
-       (IR.Nodes[2].Width=12) and (IR.Nodes[3].Width=12) and
-       (IR.Nodes[2].Bits=L) and (IR.Nodes[3].Bits=R),
+  Need((IR.Nodes[0].Kind=wkList) and
+       (IR.Nodes[1].HasPinnedKey) and (IR.Nodes[1].OwnWord) and
+       (IR.Nodes[1].ParentIndex=0) and (IR.Nodes[1].ChildIndex=0) and
+       (IR.Nodes[1].Width=5) and (IR.Nodes[1].Bits=ExpectedHead) and
+       SameKey(IR.Nodes[1].NarrowKey,OperatorKey) and
+       (IR.Nodes[2].OwnWord) and (not IR.Nodes[2].HasPinnedKey) and
+       (IR.Nodes[2].ParentIndex=0) and (IR.Nodes[2].ChildIndex=1) and
+       (IR.Nodes[2].Width=12) and (IR.Nodes[2].Bits=L) and
+       (IR.Nodes[3].OwnWord) and (not IR.Nodes[3].HasPinnedKey) and
+       (IR.Nodes[3].ParentIndex=0) and (IR.Nodes[3].ChildIndex=2) and
+       (IR.Nodes[3].Width=12) and (IR.Nodes[3].Bits=R),
        'exact pinned D5/D12 вузли спеціалізації не збіглися');
 end;
 
