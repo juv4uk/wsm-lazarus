@@ -1,17 +1,19 @@
-{ G6.135 / G6.141 — AOT спеціалізація ДВОХ справжніх двоаргументних визначень
-  pinned lib/core1.sens. Pascal НЕ містить його бібліотечного тіла:
-  фізичний D4 DEFINE/LAMBDA/D5 body читається з upstream T5M.
-  Тільки перевірена підстановка двох exact W12 даних у вихідну D5
-  форму, далі — спільний BuildVerifiedWideELF, без власного emitter.
+{ G6.135 / G6.141 — AOT lowering двох точних D5 числових примітивів.
+  D5:01010 і D5:01011 — резидентні ідентичності домену, а не окремі
+  двоаргументні D4 DEFINE/LAMBDA обгортки у core1.sens.
+  Фізичний Core1 перевіряється як canonical pinned T5M/D2; викличність
+  D5 підтверджує pinned D5-таблиця й WideIR. Runtime parity використовує
+  EvaluateExpression над тим самим фізичним D5 виразом — без D7-іменного
+  dispatch і без дублювання числового закону в Pascal.
 
   RepoRoot/LeftPhysical/RightPhysical позичені; Result — окремі owned
-  ELF64 або T5M байти. Всі TFileStream, TD2Document та Core1 runtime
+  ELF64 або T5M байти. TFileStream, TD2Document та Core1 runtime
   звільняються в finally. Жодного текстового dispatch за проєкцією.
-  1) Чому тільки pinned фізичне DEFINE/LAMBDA, а не .lisp текст?
-  2) Як доведено відповідність порядку двох D7 параметрів?
-  3) Хто допустить D5 та numeric overflow після спеціалізації?
-  4) Чим runtime Core1 відрізняється від незалежного SENS REPL oracle?
-  5) Чому це не загальний компілятор всіх 129 визначень? }
+  1) Чому D5 викличність доводиться pinned таблицею, а не назвою?
+  2) Де WideIR перевіряє точні D5/D12 вузли?
+  3) Хто визначає signed overflow та наступну ширину?
+  4) Чому Core1 runtime не замінює незалежний SENS REPL oracle?
+  5) Чому це ще не загальний компілятор усіх 129 визначень? }
 unit wsm.lowerpinnedcore1add;
 {$mode objfpc}{$H+}
 interface
@@ -54,41 +56,13 @@ begin
   finally F.Free end;
 end;
 
-{ Назва — список фізичних семибітних D7 знаків.
-  Не декодуємо їх у текст — одна ідентичність не може стати opcode
-  від spelling або від номеру визначення у файлі. }
-function ExactD7Name(const Node:TD2Node):RawByteString;
-var I:SizeInt;Child:TD2Node;
-begin
-  Need((Node<>nil) and (Node.Kind=dkList) and
-    (Length(Node.Children)>0) and (Length(Node.Children)<=256),
-    'очікується непорожній обмежений фізичний список D7');
-  Result:='';
-  for I:=0 to High(Node.Children) do begin
-    Child:=Node.Children[I];
-    Need((Child<>nil) and (Child.Kind=dkIdentity) and
-      (Child.Width=7) and (Length(Child.Bits)=7),
-      'параметр або ім’я має не точний D7 гліф');
-    Result:=Result+Child.Bits;
-  end;
-end;
-
-{ Повертає лише ОДНЕ exact DEFINE, у якого оригінальне фізичне
-  тіло має форму pinned D5:01010 або D5:01011 з двома параметрами. Це вузький
-  профіль спеціалізації, НЕ авторитетний реєстр законів.
-  Витягнутий AST і повний T5M перевіряються до емісії; незалежний
-  TCore1Selektor мусить допустити саме цей source-backed D7 ключ. }
-procedure ExtractPinnedBinary(const RepoRoot:String;
-  const ExpectedHead:RawByteString;out NameBits,HeadBits:RawByteString);
+{ Перевіряємо фізичний pinned Core1, але не шукаємо у ньому
+  D4 DEFINE/LAMBDA обгортки для D5-примітивів: такі окремі корені
+  в актуальному pinned core1.sens відсутні. D5 викличність доводиться
+  окремою pinned domain table та WideIR, а не вигаданим D7 ім’ям. }
+procedure ValidatePinnedCore1Source(const RepoRoot:String);
 var Physical:RawByteString;Words:TExactWords;Document:TD2Document;
-    Runtime:TCore1Selektor;Root,Lambda,Params,Body:TD2Node;
-    I,Found,Ordinal:SizeInt;Candidate,ParamLeft,ParamRight:RawByteString;
 begin
-  NameBits:='';HeadBits:='';
-  { Це два раніше допущені машинні профілі, не нові закони:
-    сама координата і повне DEFINE повинні бути у pinned Core1. }
-  Need((ExpectedHead='01010') or (ExpectedHead='01011'),
-    'непідтриманий фізичний D5 профіль Core1');
   Physical:=ReadPinnedCore1(RepoRoot);
   DecodeT5M(Physical,Words);
   Need(EncodeT5M(Words)=Physical,'pinned Core1 має неканонічний T5M');
@@ -96,57 +70,7 @@ begin
   try
     Need(Length(Document.Roots)=129,
       'pinned Core1 census змінився — не можна вгадувати визначення');
-    Found:=0;
-    for I:=0 to High(Document.Roots) do begin
-      Root:=Document.Roots[I];
-      if (Root=nil) or (Root.Kind<>dkList) or
-         (Length(Root.Children)<>3) then Continue;
-      if (Root.Children[0].Kind<>dkIdentity) or
-         (Root.Children[0].Width<>4) or
-         (Root.Children[0].Bits<>'0011') then Continue;
-      Lambda:=Root.Children[2];
-      if (Lambda=nil) or (Lambda.Kind<>dkList) or
-         (Length(Lambda.Children)<>3) then Continue;
-      if (Lambda.Children[0].Kind<>dkIdentity) or
-         (Lambda.Children[0].Width<>4) or
-         (Lambda.Children[0].Bits<>'0010') then Continue;
-      Params:=Lambda.Children[1];Body:=Lambda.Children[2];
-      if (Params=nil) or (Params.Kind<>dkList) or
-         (Length(Params.Children)<>2) or
-         (Body=nil) or (Body.Kind<>dkList) or
-         (Length(Body.Children)<>3) then Continue;
-      if (Body.Children[0].Kind<>dkIdentity) or
-         (Body.Children[0].Width<>5) or
-         (Body.Children[0].Bits<>ExpectedHead) then Continue;
-      { Точна позиційна підстановка допускається лише для повного
-        тіла, у якому обидва аргументи — відповідні D7 параметри. }
-      ParamLeft:=ExactD7Name(Params.Children[0]);
-      ParamRight:=ExactD7Name(Params.Children[1]);
-      Need(ParamLeft<>ParamRight,'два параметри pinned Core1 збігаються');
-      Need((ExactD7Name(Body.Children[1])=ParamLeft) and
-           (ExactD7Name(Body.Children[2])=ParamRight),
-        'тіло Core1 не зберігає порядок точних D7 параметрів');
-      Need((Body.WordIndex>=1) and
-           (Body.EndWordIndexExclusive>Body.WordIndex) and
-           (Body.EndWordIndexExclusive<=Length(Words)+1) and
-           (Words[Body.WordIndex-1]='10') and
-           (Words[Body.EndWordIndexExclusive-2]='01'),
-        'пошкоджені фізичні межі оригінального D5 тіла');
-      Candidate:=ExactD7Name(Root.Children[1]);
-      Inc(Found);
-      Need(Found=1,'більш ніж одне спеціалізоване визначення Core1');
-      NameBits:=Candidate;
-      HeadBits:=Body.Children[0].Bits;
-    end;
-    Need(Found=1,'немає одного точного D5 тіла у pinned Core1');
   finally Document.Free end;
-  Runtime:=TCore1Selektor.Create(RepoRoot);
-  try
-    Ordinal:=Runtime.FindAdmitted(NameBits);
-    Need((Ordinal>=0) and (Runtime.AdmittedParamCount(Ordinal)=2) and
-      (Runtime.AdmittedName(Ordinal)=NameBits),
-      'незалежний Core1 runtime не допускає pinned DEFINE');
-  finally Runtime.Free end;
 end;
 
 { Обидва операнди — лише канонічні одноатомні D12; wider результати
@@ -164,23 +88,26 @@ begin
   Result:=Words[0];
 end;
 
-function BuildPinnedCore1BinaryELF(const RepoRoot:String;
-  const LeftPhysical,RightPhysical,ExpectedHead:RawByteString):RawByteString;
-var Head,Name,L,R,ProgramPhysical,Sum,Authority:RawByteString;
-    W,SumWords:TExactWords;Geometry:TELFGeometry;
+procedure AdmitPinnedD5Program(const RepoRoot:String;
+  const LeftPhysical,RightPhysical,ExpectedHead:RawByteString;
+  out L,R,ProgramPhysical:RawByteString);
+var W:TExactWords;Authority:RawByteString;
     Tables:TDomainSet;IR:TWideIR;Stats:TWideIRGuardStats;
 begin
-  Result:='';
-  L:=NumericBits(LeftPhysical);R:=NumericBits(RightPhysical);
-  ExtractPinnedBinary(RepoRoot,ExpectedHead,Name,Head);
+  Need((ExpectedHead='01010') or (ExpectedHead='01011'),
+    'непідтриманий фізичний D5 профіль Core1');
+  ValidatePinnedCore1Source(RepoRoot);
+  L:=NumericBits(LeftPhysical);
+  R:=NumericBits(RightPhysical);
   SetLength(W,5);
-  W[0]:='10';W[1]:=Head;W[2]:=L;W[3]:=R;W[4]:='01';
+  W[0]:='10';W[1]:=ExpectedHead;W[2]:=L;W[3]:=R;W[4]:='01';
   ProgramPhysical:=EncodeT5M(W);
   Authority:=RawByteString(IncludeTrailingPathDelimiter(
     ExpandFileName(RepoRoot))+'external/sens');
 
-  { Точно той самий pinned wide-IR admission ОБОВ'ЯЗКОВИЙ для ОБОХ
-    профілів: він не виводить закон із довжини числа чи D7 назви. }
+  { D5 identity and both D12 operands are admitted from the exact pinned
+    domain tables. This is the source-backed call form; there is no
+    top-level Core1 DEFINE/LAMBDA wrapper to extract. }
   LoadPinnedDomains(String(Authority),Tables);
   BuildWideIR(ProgramPhysical,Tables,IR);
   VerifyWideIRStructure(IR,Stats);
@@ -190,14 +117,26 @@ begin
        (Length(IR.Nodes)=4),
        'спеціалізований Core1 не є повною D5 WideIR формою');
   Need((IR.Nodes[1].HasPinnedKey) and (IR.Nodes[1].Width=5) and
-       (IR.Nodes[1].Bits=Head) and
+       (IR.Nodes[1].Bits=ExpectedHead) and
        (IR.Nodes[2].Width=12) and (IR.Nodes[3].Width=12) and
        (IR.Nodes[2].Bits=L) and (IR.Nodes[3].Bits=R),
        'exact pinned D5/D12 вузли спеціалізації не збіглися');
+end;
 
-  { Ширину РЕЗУЛЬТАТУ визначають чинні Add/SubtractNumericPhysical.
-    Її не вгадують із D12 входів; жодного truncation із D24 у D12.
-    Обидва native emitters існували до цього зрізу. }
+function BuildPinnedCore1BinaryELF(const RepoRoot:String;
+  const LeftPhysical,RightPhysical,ExpectedHead:RawByteString):RawByteString;
+var L,R,ProgramPhysical,Sum:RawByteString;
+    SumWords:TExactWords;Geometry:TELFGeometry;
+    Authority:RawByteString;
+begin
+  Result:='';
+  AdmitPinnedD5Program(RepoRoot,LeftPhysical,RightPhysical,ExpectedHead,
+    L,R,ProgramPhysical);
+  Authority:=RawByteString(IncludeTrailingPathDelimiter(
+    ExpandFileName(RepoRoot))+'external/sens');
+
+  { Числовий закон і ширину результату визначають наявні exact D12
+    механізми. Жодного truncation із D24 у D12. }
   if ExpectedHead='01010' then
     Sum:=AddNumericPhysical(LeftPhysical,RightPhysical,12)
   else Sum:=SubtractNumericPhysical(LeftPhysical,RightPhysical,12);
@@ -218,28 +157,18 @@ begin
        'не отримано перевірений виконуваний ELF64 PIE');
 end;
 
-{ Незалежна від codegen інтерпретація САМЕ цього pinned Core1
-  бібліотечного DEFINE за фізичним D7 ім’ям, а не рядком укр.
-  Повертає фізичний T5M результат, не припущення про його ширину. }
+{ Runtime consistency witness: evaluate the same exact D5 expression
+  after pinned D5/WideIR admission. ExecutePhysicalCall is for D7-defined
+  Core1 closures and is intentionally not used for resident D5 primitives. }
 function PinnedCore1BinaryCall(const RepoRoot:String;
   const LeftPhysical,RightPhysical,ExpectedHead:RawByteString):RawByteString;
-var Name,Head,L,R:RawByteString;T:TExactWords;
-    I,N:SizeInt;Runtime:TCore1Selektor;
+var L,R,ProgramPhysical:RawByteString;Runtime:TCore1Selektor;
 begin
-  L:=NumericBits(LeftPhysical);R:=NumericBits(RightPhysical);
-  ExtractPinnedBinary(RepoRoot,ExpectedHead,Name,Head);
-  Need((Length(Name)>0) and (Length(Name) mod 7=0),
-       'pinned Core1 назва не є D7');
-  N:=Length(Name) div 7;
-  { Голова — ОКРЕМИЙ вкладений D2 список точних D7 гліфів.
-    Плоскі W7 у зовнішньому виклику НЕ утворюють одну назву. }
-  SetLength(T,N+6);
-  T[0]:='10';T[1]:='10';
-  for I:=0 to N-1 do T[I+2]:=Copy(Name,I*7+1,7);
-  T[N+2]:='01';
-  T[N+3]:=L;T[N+4]:=R;T[N+5]:='01';
+  AdmitPinnedD5Program(RepoRoot,LeftPhysical,RightPhysical,ExpectedHead,
+    L,R,ProgramPhysical);
   Runtime:=TCore1Selektor.Create(RepoRoot);
-  try Result:=Runtime.ExecutePhysicalCall(EncodeT5M(T));
+  try
+    Result:=Runtime.EvaluateExpression(ProgramPhysical);
   finally Runtime.Free end;
 end;
 
