@@ -33,7 +33,14 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 # Оракул — арифметика, не рекурсія: парність визначається остачею.
 # Це не «те саме тіло іншою мовою», а незалежна властивість числа.
-oracle() { python3 -c "import sys; print(1 if int(sys.argv[1]) % 2 == 0 else 0)" "$1"; }
+oracle() {
+  local n=$1
+  if (( n % 2 == 0 )); then
+    printf '1\n'
+  else
+    printf '0\n'
+  fi
+}
 
 have fpc || { echo "EO-TWINS-БЛОК: немає fpc" >&2; exit 127; }
 fpc -B -O2 -FU"$WORK/u" -FE"$WORK/b" -oeo-pas \
