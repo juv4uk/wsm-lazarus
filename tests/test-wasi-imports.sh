@@ -57,6 +57,11 @@ grep -Fq 'WASI-IMPORTS|refused|tier=witness' "$TMP/refused.err"
 grep -Fq 'path_open' "$TMP/refused.err"
 test "$tier_rc" -eq 64
 test "$missing_rc" -eq 2
+"$TMP/bin/wasi-check-imports" "$ROOT/wasi/fixtures/witness-ok.wasm" \
+  --profile "$TMP/profile-does-not-exist.json" --tier witness \
+  >"$TMP/explicit-missing-profile.out" 2>"$TMP/explicit-missing-profile.err"
+explicit_missing_profile_rc=$?
+test "$explicit_missing_profile_rc" -eq 2
 printf '{"ratified": false, "tiers": {' >"$TMP/truncated-profile.json"
 set +e
 "$TMP/bin/wasi-check-imports" "$ROOT/wasi/fixtures/witness-ok.wasm" \
