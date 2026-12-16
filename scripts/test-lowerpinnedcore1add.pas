@@ -2,12 +2,12 @@
   -> точні D12 операнди -> compiled WideIR -> native ELF64.
   D5:01010/01011 — доменні примітиви; окремих D4 DEFINE/LAMBDA
   обгорток для них у pinned core1.sens немає.
-  Тестова таблиця десяткових значень — ЛИШЕ контрольні свідки;
-  незалежний SENS REPL перевіряє їх ще раз у CI.
-  1) Чому pinned Core1 має фізично містити саме тіло?
+  Ця перевірка порівнює runtime consistency witness і ELF; незалежний
+  SENS REPL oracle перевіряє ті самі 40 кейсів окремо в CI.
+  1) Чому Core1 source перевіряється, хоча ADD/SUB — D5 primitives?
   2) Чому W12 операнди перевіряються до спеціалізації?
-  3) Як зберігаються D24 overflow?
-  4) Чому Core1 runtime — окремий oracle від machine code?
+  3) Як зберігається fail-closed межа D24?
+  4) Чому runtime witness не замінює незалежний machine/oracle proof?
   5) Чому негатив не повинен віддавати жодних ELF-байтів? }
 program test_lowerpinnedcore1add;
 {$mode objfpc}{$H+}{$codepage utf8}
@@ -24,24 +24,24 @@ begin
   finally F.Free end;
 end;
 procedure Positive(const Tag,L,R,Wanted:RawByteString;Width:SizeInt;IsSub:Boolean);
-var Left,Right,Expected,Oracle,Image,HeadBits:RawByteString;G:TELFGeometry;
+var Left,Right,Expected,RuntimeValue,Image,HeadBits:RawByteString;G:TELFGeometry;
 begin
   Left:=EncodeNumericDecimal(L,12);
   Right:=EncodeNumericDecimal(R,12);
   Expected:=EncodeNumericDecimal(Wanted,Width);
   if IsSub then begin
-    Oracle:=PinnedCore1SubCall(Repo,Left,Right);
+    RuntimeValue:=PinnedCore1SubCall(Repo,Left,Right);
     Image:=BuildPinnedCore1SubELF(Repo,Left,Right);
     Need(Image=BuildPinnedCore1SubELF(Repo,Left,Right),
       'віднімання компілюється невідтворювано '+String(Tag));
   end else begin
-    Oracle:=PinnedCore1AddCall(Repo,Left,Right);
+    RuntimeValue:=PinnedCore1AddCall(Repo,Left,Right);
     Image:=BuildPinnedCore1AddELF(Repo,Left,Right);
     Need(Image=BuildPinnedCore1AddELF(Repo,Left,Right),
       'додавання компілюється невідтворювано '+String(Tag));
   end;
-  Need(Oracle=Expected,
-    'фізичний pinned Core1 runtime не збігається з очікуванням '+String(Tag));
+  Need(RuntimeValue=Expected,
+    'Core1 runtime consistency witness не збігається з очікуванням '+String(Tag));
   VerifySENSELF64(Image,G);
   Need((G.Kind=3) and (G.Entry=120) and (G.FileBytes=Length(Image)),
     'неправильна фізична геометрія '+String(Tag));
