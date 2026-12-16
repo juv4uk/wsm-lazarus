@@ -1,7 +1,9 @@
-{ G6.161 — pinned Core1 DEFINE/LAMBDA до повторно використовуваного ELF.
-  Оригінальні тіла додавання/віднімання читаються лише з core1.sens
-  через чинний wsm.lowerpinnedcore1add. Код не містить їхніх визначень.
-  Runtime: рівно два окремі packed T5M D12 атоми, 6 host байтів stdin.
+{ G6.161 — pinned Core1 source + exact D5 arithmetic primitive
+  до повторно використовуваного ELF. D5:01010/01011 — резидентні
+  доменні примітиви з pinned D5-таблиці, не окремі DEFINE/LAMBDA
+  в core1.sens. wsm.lowerpinnedcore1add перевіряє canonical Core1,
+  pinned D5/WideIR admission і numeric result width.
+  Runtime: два окремі packed T5M D12 атоми, 6 host байтів stdin.
   Якщо signed D12 вихід не вміщується — exit 2, без звуження D24. }
 unit wsm.core1potik;
 {$mode objfpc}{$H+}{$codepage utf8}
@@ -66,7 +68,7 @@ begin
   Anchor:=EncodeT5M(W);
   WideIRWitness:=BuildVerifiedWideELF(Anchor,Authority);
   Need(StaticProof=WideIRWitness,
-       'оригінальний pinned Core1 DEFINE не збігся з точним D5/WideIR');
+       'точний pinned D5 primitive не збігся з WideIR witness');
   VerifySENSELF64(StaticProof,G);
   Need((G.Kind=3) and (G.Entry=120) and
        (G.FileBytes=Length(StaticProof)),
