@@ -14,6 +14,16 @@
 
 Програму запускати з кореня репозиторію, де є pinned external/sens; файл .sens можна вказати як один аргумент або вибрати через кнопку.
 
+## Спільна форма для Lazarus IDE
+
+Сама форма оголошена в `sens_binary_inspector.pas` як повторно
+використовуваний LCL unit. `sens-inspector.lpr` — тонкий launcher
+для окремого запуску й GTK2/Xvfb self-test; IDE-пакунок включає саме
+цей unit і створює ту саму `TInspectorForm` у процесі Lazarus.
+Pinned-корінь задається через `SetAuthorityRoot`; для standalone
+launcher за замовчуванням використовується `external/sens` від
+поточного кореня репозиторію.
+
 ## Фізична перевірка
 
     bash scripts/test-lcl-inspector.sh
