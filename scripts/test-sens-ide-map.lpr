@@ -82,7 +82,7 @@ begin
   if not Ok then raise Exception.Create('КАРТА-IDE-ПРОВАЛ: '+Reason);
 end;
 var Window:TSensMapWindow;Probe:TOpenProbe;Root,WrongRoot,Fixture:String;
-    SessionButton,CompilerButton,InspectorButton:TButton;
+    SessionButton,CompilerButton,InspectorButton,ProjectionsButton:TButton;
 begin
   if ParamCount<>3 then Halt(64);
   Root:=ParamStr(1);WrongRoot:=ParamStr(2);Fixture:=ParamStr(3);
