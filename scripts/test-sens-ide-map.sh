@@ -22,6 +22,7 @@ timeout 300s lazbuild --ws=gtk2 -B scripts/test-sens-ide-map.lpi   >"$TMP/testbu
 test -x build/ide-map/bin/test-sens-ide-map
 SENS_REPO_ROOT="$ROOT" timeout 90s xvfb-run -a   build/ide-map/bin/test-sens-ide-map "$ROOT" "$TMP/absent"   >"$TMP/ui.log" 2>"$TMP/ui.err"
 grep -Fq 'SENS-LAZARUS-IDE-МАПА-ГАРАЗД:' "$TMP/ui.log"
+grep -Fq 'сеанс-D3=1' "$TMP/ui.log"
 if grep -Fq 'unfreed memory blocks' "$TMP/ui.err"; then
   grep -Fq '0 unfreed memory blocks' "$TMP/ui.err"
 fi
