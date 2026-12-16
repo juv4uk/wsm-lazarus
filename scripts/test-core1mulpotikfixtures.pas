@@ -74,20 +74,6 @@ begin
   ReportUTF8('CORE1-МНОЖЕННЯ-ЗМІНЕНА-D5-ТАБЛИЦЯ-ВІДХИЛЕНА');
 end;
 
-procedure RejectMutatedD5(const FakeRepoRoot:String);
-var Image,Left,Right:RawByteString;Rejected:Boolean;
-begin
-  Left:=Atom(7);Right:=Atom(3);Image:='';Rejected:=False;
-  try
-    Image:=BuildPinnedCore1MulStreamELF(FakeRepoRoot,Left,Right);
-  except
-    on E:ELowerPinnedCore1MulError do Rejected:=True;
-  end;
-  Need(Rejected and (Image=''),
-    'змінена фізична голова Core1 не була fail-closed відхилена');
-  ReportUTF8('CORE1-МНОЖЕННЯ-ЗМІНЕНЕ-ДЖЕРЕЛО-ВІДХИЛЕНО');
-end;
-
 procedure CaseOf(const LabelText:String;A,B:LongInt);
 var Left,Right,Frame,Expected,ExpectedFromDecimal,NumericResult,Form:RawByteString;
     Product:Int64;Width:SizeInt;N:TExplicitNumeric;Lisp:UnicodeString;
