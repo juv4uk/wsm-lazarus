@@ -16,7 +16,7 @@ finish() {
 }
 trap finish EXIT
 trap 'echo "D4-D5-МЕЖІ-ДІАГНОСТИКА: рядок=$LINENO команда=$BASH_COMMAND" >&2' ERR
-for t in git fpc timeout mktemp cmp grep readelf objdump tail awk;do
+for t in git fpc timeout mktemp cmp grep readelf objdump tail;do
   command -v "$t" >/dev/null || { echo "немає $t" >&2;exit 127; }
 done
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || exit 127
