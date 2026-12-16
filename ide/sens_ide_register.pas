@@ -19,6 +19,8 @@ type
     procedure ShowMap(Sender:TObject);
     procedure ShowCompiler(Sender:TObject);
     procedure ShowSession(Sender:TObject);
+    procedure OpenSessionFromMap;
+    procedure OpenCompilerFromMap;
     procedure OpenPath(const Path:String);
     destructor Destroy;override;
   end;
@@ -33,7 +35,8 @@ begin
     FWindow:=TSensMapWindow.Create(nil);
     FWindow.OnClose:=@HideWindow;
     FWindow.OnOpenPath:=@OpenPath;
-    FWindow.OnOpenSession:=@ShowSession;
+    FWindow.OnOpenSession:=@OpenSessionFromMap;
+    FWindow.OnOpenCompiler:=@OpenCompilerFromMap;
   end;
   FWindow.Show;
   FWindow.BringToFront;
@@ -56,6 +59,17 @@ begin
   end;
   FCompiler.Show;
   FCompiler.BringToFront;
+end;
+
+{ Типізовані callback-и без Sender не запускають процес і не дублюють форми. }
+procedure TSensIDEBridge.OpenSessionFromMap;
+begin
+  ShowSession(nil);
+end;
+
+procedure TSensIDEBridge.OpenCompilerFromMap;
+begin
+  ShowCompiler(nil);
 end;
 
 procedure TSensIDEBridge.ShowSession(Sender:TObject);
