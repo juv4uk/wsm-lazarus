@@ -5,7 +5,7 @@ set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || exit 127
-for exe in fpc git timeout readelf cmp grep mktemp python3 sha256sum wc; do
+for exe in fpc git timeout readelf cmp grep mktemp sha256sum wc od tr; do
   command -v "$exe" >/dev/null || { echo "АДАПТИВНЕ-ADD-БЛОК: немає $exe" >&2; exit 127; }
 done
 PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
@@ -70,17 +70,17 @@ readelf -l "$ELF" >"$TMP/segments"
 grep -Eq 'Type:[[:space:]]+DYN' "$TMP/header"
 grep -Fq 'Advanced Micro Devices X86-64' "$TMP/header"
 ! grep -Eq 'INTERP|DYNAMIC' "$TMP/segments"
-python3 - "$ELF" <<'PY'
-import struct,sys
-from pathlib import Path
-data=Path(sys.argv[1]).read_bytes()
-assert data[:4]==b'\x7fELF'
-assert struct.unpack_from('<Q',data,96)[0]==len(data)
-assert struct.unpack_from('<Q',data,104)[0]==len(data)
-assert b'\x44\x89\xc0\x44\x01\xc8\x89\xc3' in data, 'немає нативного ADD'
-assert b'\x81\xe3\xff\xff\xff\x00' in data, 'немає exact D24 fast path'
-assert b'\x48\x83\xf8\x05\x0f\x85' in data, 'немає write(5) перевірки'
-PY
+# ELF64 header/code proof for the x86-64 host; no interpreter is needed.
+printf '\177ELF' | cmp -n 4 - "$ELF"
+elf_bytes="$(wc -c <"$ELF" | tr -d '[:space:]')"
+for offset in 96 104; do
+  field="$(od -An -tu8 -j "$offset" -N 8 "$ELF" | tr -d '[:space:]')"
+  test "$field" = "$elf_bytes"
+done
+od -An -v -tx1 "$ELF" | tr -d '[:space:]' >"$TMP/elf.hex"
+grep -Fq '4489c04401c889c3' "$TMP/elf.hex"
+grep -Fq '81e3ffffff00' "$TMP/elf.hex"
+grep -Fq '4883f8050f85' "$TMP/elf.hex"
 timeout 50s "$TMP/bin/sensd12addpotikadaptive" "$MODE" \
   "$TMP/anchors/02.sens" "$TMP/rebuilt.elf" >"$TMP/rebuilt.out"
 cmp "$ELF" "$TMP/rebuilt.elf"
