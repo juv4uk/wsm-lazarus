@@ -60,11 +60,14 @@ begin
         raise Exception.Create('оглядач зберіг старий authority після відмови');
       if Projections.LoadedDomainCount<>0 then
         raise Exception.Create('оглядач зберіг старі домени після відмови');
+      if Projections.InteractionEnabled then
+        raise Exception.Create('оглядач залишив активні дії без pinned catalog');
     end;
   end;
   Projections.LoadAuthority(AuthorityRoot);
   if (Projections.LoadedDomainCount<>10) or
-     (Projections.CurrentDomain<>3) or (Projections.CurrentRowCount<>8) then
+     (Projections.CurrentDomain<>3) or (Projections.CurrentRowCount<>8) or
+     (not Projections.InteractionEnabled) then
     raise Exception.Create('оглядач не відновився на чинному pin');
   Projections.Show;
   Application.ProcessMessages;
