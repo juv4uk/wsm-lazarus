@@ -37,8 +37,17 @@ mkdir -p build/core1pok/bin build/core1pok/units
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 # ПРАВИЛЬНИЙ РІВЕНЬ: дерево, а не плоский список слів. Плоский список дає
 # ук= як Д7-символ; дерево зберігає структуру визначень.
-"$ROOT/build/core1pok/bin/sensbinary" --дерево-д10 "$SENS" > "$TMP/tree.txt" 2>/dev/null || true
-"$ROOT/build/core1pok/bin/sensbinary" --аналіз-д10 "$SENS" > "$TMP/fiz.txt" 2>/dev/null
+if ! "$ROOT/build/core1pok/bin/sensbinary" --дерево-д10 "$SENS" \
+  > "$TMP/tree.txt" 2> "$TMP/tree.err"; then
+  echo 'CORE1-ДЕРЕВО: структурний огляд D10 недоступний; перевіряю pinned census:'
+  cat "$TMP/tree.err" >&2
+fi
+if ! "$ROOT/build/core1pok/bin/sensbinary" --аналіз-д10 "$SENS" \
+  > "$TMP/fiz.txt" 2> "$TMP/fiz.err"; then
+  echo 'CORE1-АНАЛІЗ-ПОМИЛКА: pinned D10 census не пройшов' >&2
+  cat "$TMP/fiz.err" >&2
+  exit 1
+fi
 
 # Скільки різних ДОВГИХ ук-поверхонь дає саме дерево (якщо воно їх містить).
 grep -o 'ук=[^ ]*' "$TMP/tree.txt" 2>/dev/null | sed 's/^ук=//' | awk 'length($0)>3' | sort -u > "$TMP/tree-uk.txt" || true
