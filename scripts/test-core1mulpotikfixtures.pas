@@ -9,7 +9,7 @@
 program test_core1mulpotikfixtures;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils,Classes,wsm.lowerpinnedcore1mul,wsm.t5m,wsm.numericplane,
-  wsm.numericmul;
+  wsm.numericmul,wsm.domain;
 var Dir:String;Manifest:TStringList;Count:SizeInt;
 
 procedure Need(OK:Boolean;const Why:String);
