@@ -1,17 +1,7 @@
 name: SENS — Project Map, проєкції, інспектор і D3 у Lazarus IDE
 on:
-  # Повна перевірка IDE запускається на зміни її механізмів, щоб exact PR HEAD
-  # мав реальний доказ GTK2/Xvfb, а не лише ручний workflow_dispatch.
-  pull_request:
-    paths:
-      - '.github/workflows/lazarus-sens-ide-session.yml'
-      - 'ide/**'
-      - 'gui/**'
-      - 'src/**'
-      - 'external/sens'
-      - 'scripts/test-sens-ide-session.sh'
-      - 'scripts/test-sens-ide-map.sh'
-      - 'scripts/test-lcl-seans-d3.sh'
+  # Автоматичний PR/push acceptance викликається умовно з дозволеного
+  # core1-repl.yml, щоб не перевищувати FPC workflow budget #805.
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +12,7 @@ jobs:
   ide-d3-session:
     name: FPC 3.2.2 + IDEIntf + GTK2/Xvfb — Project Map, проєкції, інспектор і D3
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Отримати вихідний код
         uses: actions/checkout@v4
@@ -32,8 +22,8 @@ jobs:
       - name: Встановити FPC та Lazarus
         run: |
           set -euo pipefail
-          timeout 360s sudo apt-get update
-          timeout 360s sudo apt-get install -y fp-compiler lcl-gtk2-3.0 lcl-utils-3.0 lazarus-src-3.0 lazarus-ide-3.0 xvfb xauth
+          timeout 600s sudo apt-get update
+          timeout 1200s sudo apt-get install -y --no-install-recommends fp-compiler lcl-gtk2-3.0 lcl-utils-3.0 lazarus-src-3.0 lazarus-ide-3.0 xvfb xauth
           fpc -iV
           lazbuild --version
       - name: Матеріалізувати точний pinned SENS Contract 12.0
