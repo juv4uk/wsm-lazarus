@@ -5,7 +5,7 @@ unit sens_ide_register;
 interface
 procedure Register;
 implementation
-uses SysUtils, Classes, Forms, Controls, MenuIntf, LazIDEIntf,
+uses SysUtils, Classes, Forms, Controls, Dialogs, MenuIntf, LazIDEIntf,
      sens_ide_window,sens_ide_compiler,sens_d3_session_window;
 
 type
@@ -62,36 +62,42 @@ var
   Root, PinnedRoot:String;
   Picker:TSelectDirectoryDialog;
 begin
-  if FSessionWindow=nil then begin
-    Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
-    if Root='' then begin
-      Picker:=TSelectDirectoryDialog.Create(nil);
+  try
+    if FSessionWindow=nil then begin
+      Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
+      if Root='' then begin
+        Picker:=TSelectDirectoryDialog.Create(nil);
+        try
+          Picker.Title:='Оберіть корінь wsm-lazarus із pinned SENS';
+          if not Picker.Execute then Exit;
+          Root:=Picker.FileName;
+        finally
+          Picker.Free;
+        end;
+      end;
+      Root:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
+      PinnedRoot:=Root+'external/sens';
+      if (not FileExists(Root+'AGENTS.md')) or
+         (not FileExists(PinnedRoot+'/contracts/language-contract-12.lisp')) or
+         (not FileExists(PinnedRoot+'/lib/core1.sens')) then
+        raise Exception.Create('немає перевіреного кореня та pinned SENS Contract 12.0');
+
+      FSessionWindow:=TSensD3SessionWindow.Create(nil);
       try
-        Picker.Title:='Оберіть корінь wsm-lazarus із pinned SENS';
-        if not Picker.Execute then Exit;
-        Root:=Picker.FileName;
-      finally
-        Picker.Free;
+        FSessionWindow.ConnectPinned(RawByteString(PinnedRoot));
+        FSessionWindow.OnClose:=@HideWindow;
+      except
+        FreeAndNil(FSessionWindow);
+        raise;
       end;
     end;
-    Root:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
-    PinnedRoot:=Root+'external/sens';
-    if (not FileExists(Root+'AGENTS.md')) or
-       (not FileExists(PinnedRoot+'/contracts/language-contract-12.lisp')) or
-       (not FileExists(PinnedRoot+'/lib/core1.sens')) then
-      raise Exception.Create('немає перевіреного кореня та pinned SENS Contract 12.0');
-
-    FSessionWindow:=TSensD3SessionWindow.Create(nil);
-    try
-      FSessionWindow.ConnectPinned(RawByteString(PinnedRoot));
-      FSessionWindow.OnClose:=@HideWindow;
-    except
-      FreeAndNil(FSessionWindow);
-      raise;
-    end;
+    FSessionWindow.Show;
+    FSessionWindow.BringToFront;
+  except
+    on E:Exception do
+      MessageDlg('Не вдалося відкрити обмежений D3-сеанс: '+E.Message,
+        mtError,[mbOK],0);
   end;
-  FSessionWindow.Show;
-  FSessionWindow.BringToFront;
 end;
 
 procedure TSensIDEBridge.OpenPath(const Path:String);
