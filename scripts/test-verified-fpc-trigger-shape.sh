@@ -35,7 +35,7 @@ check_form() {
 
     if (( in_on )); then
       [[ -z "${line//[[:space:]]/}" ]] && continue
-      [[ "$line" == \#* ]] && continue
+      [[ "$line" =~ ^[[:space:]]*# ]] && continue
       if [[ "$line" =~ ^\ \ ([a-zA-Z_][a-zA-Z_0-9]*): ]]; then
         children=$((children + 1))
       elif [[ "$line" == "  "* ]] && [[ "$line" != "    "* ]]; then
