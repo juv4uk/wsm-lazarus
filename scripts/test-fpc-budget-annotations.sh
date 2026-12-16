@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# G6.229 — гейт бюджету мусить НАЗИВАТИ причину в UI, а не лише падати.
-#
-# Навіщо: три PR цього сеансу були червоні з причини 'FPC-BUDGET-FAIL на push
-# понад бюджет', але в GitHub API видно лише conclusion=failure з порожнім
-# output — тому довелося вивантажувати логи кроку, щоб дізнатися одне слово.
-# Тепер гейт друкує ::error title=...:: і пише зведення в GITHUB_STEP_SUMMARY.
-#
-# Перевіряємо у тимчасовому дереві, щоб не чіпати справжні workflow.
+# G6.229 + #805 — FPC-бюджет завжди показує повний інвентар квот.
+# Перевіряємо PASS/FAIL, списки файлів та GitHub Step Summary у тимчасовому дереві.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
@@ -15,30 +9,18 @@ trap 'rm -rf "$TMP"' EXIT
 CHECKS=0
 ok()   { CHECKS=$((CHECKS+1)); echo "BUDGET-ANNOT-OK   $*"; }
 bad()  { echo "BUDGET-ANNOT-ЗБІЙ $*" >&2; exit 1; }
+has()  { printf '%s' "$1" | grep -Fq -- "$2"; }
 
 mkdir -p "$TMP/.github/workflows" "$TMP/scripts"
 cp "$ROOT/scripts/check-workflow-fpc-budget.sh" "$TMP/scripts/"
 
-# 1) Чисте дерево: один дозволений push-workflow — гейт проходить.
+# 1) Усі дозволені тригери та два різні типи нічного workflow.
 cat > "$TMP/.github/workflows/core1-repl.yml" <<'YML'
 name: core1-repl
 on:
   push:
     branches: [main]
-jobs:
-  a:
-    runs-on: ubuntu-24.04
-    steps:
-      - run: sudo apt-get install -y fp-compiler
-YML
-out=$(cd "$TMP" && bash scripts/check-workflow-fpc-budget.sh 2>&1); rc=$?
-[ "$rc" -eq 0 ] && ok "чисте дерево: гейт проходить" || bad "чисте дерево впало: $out"
-
-# 2) Зайвий push-workflow — гейт падає І називає файл.
-cat > "$TMP/.github/workflows/zai-vyi.yml" <<'YML'
-name: зайвий
-on:
-  push:
+  pull_request:
     branches: [main]
 jobs:
   a:
@@ -46,20 +28,106 @@ jobs:
     steps:
       - run: sudo apt-get install -y fp-compiler
 YML
-out=$(cd "$TMP" && bash scripts/check-workflow-fpc-budget.sh 2>&1); rc=$?
-[ "$rc" -eq 1 ] && ok "зайвий push: гейт падає" || bad "гейт не впав (rc=$rc)"
-printf '%s' "$out" | grep -q 'FPC-BUDGET-FAIL на push' && ok "названо клас збою" || bad "немає рядка FPC-BUDGET-FAIL на push"
-printf '%s' "$out" | grep -q 'zai-vyi.yml' && ok "названо конкретний файл" || bad "файл не названо"
 
-# 3) Анотація для UI: ::error title=...:: з переліком файлів.
-printf '%s' "$out" | grep -q '::error title=FPC-бюджет::' && ok "є ::error-анотація для UI" || bad "немає ::error-анотації"
-printf '%s' "$out" | grep -q 'workflow_dispatch' && ok "анотація містить підказку виправлення" || bad "анотація без підказки"
+cat > "$TMP/.github/workflows/fpc-headless.yml" <<'YML'
+name: fpc-headless
+on:
+  pull_request:
+jobs:
+  a:
+    steps:
+      - run: sudo apt-get install -y fp-compiler
+YML
 
-# 4) Зведення для GITHUB_STEP_SUMMARY.
-SUM="$TMP/summary.md"
-(cd "$TMP" && GITHUB_STEP_SUMMARY="$SUM" bash scripts/check-workflow-fpc-budget.sh >/dev/null 2>&1 || true)
-[ -s "$SUM" ] && ok "записано GITHUB_STEP_SUMMARY" || bad "GITHUB_STEP_SUMMARY порожній"
-grep -q 'FPC-бюджет перевищено' "$SUM" && ok "зведення містить заголовок" || bad "зведення без заголовка"
-grep -q 'zai-vyi.yml' "$SUM" && ok "зведення називає файл" || bad "зведення без файлу"
+cat > "$TMP/.github/workflows/wide-pipe-stdin-memory.yml" <<'YML'
+name: wide-pipe
+on:
+  pull_request:
+jobs:
+  a:
+    steps:
+      - run: sudo apt-get install -y fp-compiler
+YML
+
+cat > "$TMP/.github/workflows/night-apt.yml" <<'YML'
+name: nightly apt
+on:
+  schedule:
+    - cron: "5 3 * * *"
+jobs:
+  a:
+    steps:
+      - run: sudo apt-get install -y fp-compiler
+YML
+
+cat > "$TMP/.github/workflows/night-cached.yml" <<'YML'
+name: nightly cached
+on:
+  schedule:
+    - cron: "15 3 * * *"
+jobs:
+  a:
+    steps:
+      - run: ./scripts/fpc-restore.sh
+YML
+
+# 2) PASS: повний інвентар друкується навіть коли жоден ліміт не перевищений.
+SUM_PASS="$TMP/summary-pass.md"
+out=$(cd "$TMP" && FPC_BUDGET_NIGHTLY_APT=1 GITHUB_STEP_SUMMARY="$SUM_PASS" bash scripts/check-workflow-fpc-budget.sh 2>&1)
+rc=$?
+[ "$rc" -eq 0 ] && ok "чисте дерево: гейт проходить" || bad "чисте дерево впало (rc=$rc): $out"
+has "$out" "FPC-BUDGET workflows=5 push=1/1 pull_request=3/3 schedule=2 schedule_apt=1/1 schedule_cached=1" && ok "точні лічильники квот" || bad "неправильні лічильники: $out"
+has "$out" "FPC-BUDGET-INVENTORY" && ok "інвентар присутній у stdout при PASS" || bad "немає інвентарю при PASS"
+has "$out" "core1-repl.yml" && ok "push-файл названий при PASS" || bad "немає core1-repl.yml"
+has "$out" "fpc-headless.yml" && ok "перший PR-файл названий при PASS" || bad "немає fpc-headless.yml"
+has "$out" "wide-pipe-stdin-memory.yml" && ok "другий PR-файл названий при PASS" || bad "немає wide-pipe-stdin-memory.yml"
+has "$out" "night-apt.yml" && ok "безумовний нічний apt workflow названий" || bad "немає night-apt.yml"
+has "$out" "night-cached.yml" && ok "кешований нічний workflow названий" || bad "немає night-cached.yml"
+[ -s "$SUM_PASS" ] && ok "PASS записав GitHub Step Summary" || bad "PASS summary порожній"
+grep -q 'Інвентар FPC-бюджету' "$SUM_PASS" && ok "PASS summary має заголовок" || bad "PASS summary без заголовка"
+grep -q 'night-cached.yml' "$SUM_PASS" && ok "PASS summary містить кешований файл" || bad "PASS summary не називає кешований файл"
+
+# 3) Перевищуємо push і нічний apt ліміти: гейт називає точні винні файли.
+cat > "$TMP/.github/workflows/zai-vyi.yml" <<'YML'
+name: зайвий push
+on:
+  push:
+    branches: [main]
+jobs:
+  a:
+    steps:
+      - run: sudo apt-get install -y fp-compiler
+YML
+
+cat > "$TMP/.github/workflows/night-extra.yml" <<'YML'
+name: extra nightly apt
+on:
+  schedule:
+    - cron: "25 3 * * *"
+jobs:
+  a:
+    steps:
+      - run: sudo apt-get install -y fp-compiler
+YML
+
+out=$(cd "$TMP" && FPC_BUDGET_NIGHTLY_APT=1 bash scripts/check-workflow-fpc-budget.sh 2>&1)
+rc=$?
+[ "$rc" -eq 1 ] && ok "перевищення квот завершується failure" || bad "гейт не впав (rc=$rc): $out"
+has "$out" "FPC-BUDGET-FAIL на push" && ok "названо клас push-збою" || bad "немає повідомлення про push"
+has "$out" "zai-vyi.yml" && ok "названо зайвий push-файл" || bad "зайвий push-файл не названо"
+has "$out" "FPC-BUDGET-FAIL нічних безумовних apt-встановлень" && ok "названо клас нічного збою" || bad "немає повідомлення про schedule apt"
+has "$out" "night-extra.yml" && ok "названо зайвий нічний apt-файл" || bad "нічний apt-файл не названо"
+has "$out" "::error title=FPC-бюджет::" && ok "є GitHub UI annotation" || bad "немає ::error annotation"
+has "$out" "workflow_dispatch" && ok "є підказка виправлення" || bad "анотація без workflow_dispatch"
+has "$out" "FPC-BUDGET-INVENTORY" && ok "інвентар лишається видимим при FAIL" || bad "інвентар відсутній при FAIL"
+
+# 4) FAIL summary містить повний інвентар та винні файли.
+SUM_FAIL="$TMP/summary-fail.md"
+(cd "$TMP" && FPC_BUDGET_NIGHTLY_APT=1 GITHUB_STEP_SUMMARY="$SUM_FAIL" bash scripts/check-workflow-fpc-budget.sh >/dev/null 2>&1 || true)
+[ -s "$SUM_FAIL" ] && ok "FAIL записав GitHub Step Summary" || bad "FAIL summary порожній"
+grep -q 'Інвентар FPC-бюджету' "$SUM_FAIL" && ok "FAIL summary має загальний інвентар" || bad "FAIL summary без інвентарю"
+grep -q 'zai-vyi.yml' "$SUM_FAIL" && ok "FAIL summary називає push-порушника" || bad "FAIL summary не називає push-порушника"
+grep -q 'night-extra.yml' "$SUM_FAIL" && ok "FAIL summary називає нічного порушника" || bad "FAIL summary не називає нічного порушника"
+grep -q 'FPC-бюджет перевищено' "$SUM_FAIL" && ok "FAIL summary має діагностичний заголовок" || bad "FAIL summary без заголовка перевищення"
 
 echo "BUDGET-ANNOT-PASS checks=$CHECKS"
