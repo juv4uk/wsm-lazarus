@@ -22,26 +22,8 @@ type
     procedure Run;
   end;
 
-procedure TActionProbe.Run;
-begin
-  Inc(Executed);
-end;
-
 var
   WSMCalls: array[0..4] of LongInt;
-
-procedure DrawEmpty(var Grid: TCellGrid);
-begin
-  { Host UI draw callback; the test checks registration, not rendering. }
-end;
-
-procedure WSMOpenMap; begin Inc(WSMCalls[0]); end;
-procedure WSMOpenCompiler; begin Inc(WSMCalls[1]); end;
-procedure WSMOpenD3; begin Inc(WSMCalls[2]); end;
-procedure WSMOpenInspector; begin Inc(WSMCalls[3]); end;
-procedure WSMOpenProjections; begin Inc(WSMCalls[4]); end;
-
-var
   Registry: TActionRegistry;
   ErrorText: TActionError;
   Checks: LongInt;
@@ -53,6 +35,22 @@ var
   WSMAppId: LongInt;
   WSMRegistry: PActionRegistry;
   WSMHandlers: TSensWorkbenchWSMHandlers;
+
+procedure TActionProbe.Run;
+begin
+  Inc(Executed);
+end;
+
+procedure DrawEmpty(var Grid: TCellGrid);
+begin
+  { Host UI draw callback; the test checks registration, not rendering. }
+end;
+
+procedure WSMOpenMap; begin Inc(WSMCalls[0]); end;
+procedure WSMOpenCompiler; begin Inc(WSMCalls[1]); end;
+procedure WSMOpenD3; begin Inc(WSMCalls[2]); end;
+procedure WSMOpenInspector; begin Inc(WSMCalls[3]); end;
+procedure WSMOpenProjections; begin Inc(WSMCalls[4]); end;
 
 procedure Need(Condition: Boolean; const LabelText: String);
 begin
