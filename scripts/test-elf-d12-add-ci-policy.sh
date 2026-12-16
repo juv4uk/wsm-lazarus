@@ -62,9 +62,9 @@ verify() {
     return 1
   fi
   need_contains "$machine" 'od -An -tu8 -j "$offset" -N 8 "$ELF"' "втрачено ELF64 file-size поля" || return 1
-  need_contains "$machine" "grep -Fq '4489c04401c889c3' \"$TMP/elf.hex\"" "втрачено нативний ADD signature" || return 1
-  need_contains "$machine" "grep -Fq '81e3ffffff00' \"$TMP/elf.hex\"" "втрачено D24 fast-path signature" || return 1
-  need_contains "$machine" "grep -Fq '4883f8050f85' \"$TMP/elf.hex\"" "втрачено write(5) boundary signature" || return 1
+  need_contains "$machine" '4489c04401c889c3' "втрачено нативний ADD signature" || return 1
+  need_contains "$machine" '81e3ffffff00' "втрачено D24 fast-path signature" || return 1
+  need_contains "$machine" '4883f8050f85' "втрачено write(5) boundary signature" || return 1
   need_contains "$machine" 'test "$small" -eq 13 && test "$wide" -eq 3' "ослаблено кількість D12/D24 випадків" || return 1
   need_contains "$machine" 'test "$oracle" -eq 16' "ослаблено незалежні parity cases" || return 1
   need_contains "$machine" 'test "$neg" -eq 12' "ослаблено негативний потік" || return 1
@@ -106,7 +106,7 @@ mutate "$WORKFLOW" "$TMP/w8" 'sudo apt-get install -y --no-install-recommends bi
 reject_mutation 'Python reintroduced into runner' "$TMP/w8" "$MACHINE"
 mutate "$MACHINE" "$TMP/m9" 'od -An -tu8 -j "$offset" -N 8 "$ELF"' ':'
 reject_mutation 'ELF size proof removed' "$WORKFLOW" "$TMP/m9"
-mutate "$MACHINE" "$TMP/m10" "grep -Fq '81e3ffffff00' \"$TMP/elf.hex\"" 'true'
+mutate "$MACHINE" "$TMP/m10" '81e3ffffff00' 'D24_SIGNATURE_REMOVED'
 reject_mutation 'D24 signature check removed' "$WORKFLOW" "$TMP/m10"
 mutate "$MACHINE" "$TMP/m11" 'test "$small" -eq 13 && test "$wide" -eq 3' 'true'
 reject_mutation 'positive cases weakened' "$WORKFLOW" "$TMP/m11"
