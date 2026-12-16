@@ -34,8 +34,8 @@ cleanup() {
   local rc=$? f
   if (( rc )); then
     echo "ЯДРО1-ПОТІК-ПРОВАЛ код=$rc" >&2
-    for f in "$TMP"/*.err "$TMP"/*.build; do
-      [[ ! -s "$f" ]] || { echo "--- $f" >&2; tail -n 40 "$f" >&2; }
+    for f in "$TMP"/*.out "$TMP"/*.err "$TMP"/*.build; do
+      [[ ! -s "$f" ]] || { echo "--- $f" >&2; tail -n 60 "$f" >&2; }
     done
   fi
   rm -rf "$TMP"
@@ -54,9 +54,23 @@ for spec in \
     }
   test -x "$TMP/bin/$binary"
 done
+set +e
 timeout 40s "$TMP/bin/test-core1potik-fixtures" "$TMP/data" \
   >"$TMP/fixtures.out" 2>"$TMP/fixtures.err"
-grep -Fq 'CORE1-POTIK-FIXTURES-OK total=40 d12=33 d24=7 bad=7' "$TMP/fixtures.out"
+FIXTURE_RC=$?
+set -e
+if (( FIXTURE_RC != 0 )); then
+  echo "Core1 fixture generator exit=$FIXTURE_RC" >&2
+  cat "$TMP/fixtures.out" >&2
+  cat "$TMP/fixtures.err" >&2
+  exit 1
+fi
+if ! grep -Fq 'CORE1-POTIK-FIXTURES-OK total=40 d12=33 d24=7 bad=7' "$TMP/fixtures.out"; then
+  echo 'Core1 fixture counters differ from the ratified 40-case matrix' >&2
+  cat "$TMP/fixtures.out" >&2
+  cat "$TMP/fixtures.err" >&2
+  exit 1
+fi
 test ! -s "$TMP/fixtures.err"
 test "$(wc -l <"$TMP/data/cases.tsv")" -eq 33
 test "$(wc -l <"$TMP/data/promotion.tsv")" -eq 7
