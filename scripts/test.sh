@@ -24,6 +24,9 @@ BIN_DIR="$BUILD_DIR/bin"
 "$ROOT/scripts/check-no-stale-pin-hardcode.sh"
 "$ROOT/scripts/check-no-lcl.sh"
 bash "$ROOT/scripts/test-verified-fpc-trigger-shape.sh"
+# Runner-и є частиною FPC gate: їхні оракули не повинні повертати Python/AWK.
+timeout 120s bash "$ROOT/scripts/run-ackermann-twins.sh"
+timeout 120s bash "$ROOT/scripts/run-evenodd-twins.sh"
 
 if ! command -v "$FPC_BIN" >/dev/null 2>&1; then
   echo "DOMAIN-FAIL missing Free Pascal compiler: $FPC_BIN" >&2
