@@ -12,13 +12,27 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+has_pull_request_trigger() {
+  local file=$1 line in_on=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" =~ ^on:[[:space:]]*(#.*)?$ ]]; then
+      in_on=1
+      continue
+    fi
+    (( in_on )) || continue
+    [[ "$line" =~ ^[^[:space:]#] ]] && break
+    [[ "$line" =~ ^\ \ pull_request:([[:space:]]*(#.*)?)?$ ]] && return 0
+  done < "$file"
+  return 1
+}
+
 fail=0
 checked=0
 for f in .github/workflows/*.yml; do
   [ -e "$f" ] || continue
   grep -q 'fp-compiler' "$f" || continue
-  # тригер pull_request у блоці on:
-  awk '/^on:[[:space:]]*$/{inon=1;next} inon && /^[^[:space:]#]/{inon=0} inon && /^  pull_request:/{found=1} END{exit(found?0:1)}' "$f" || continue
+  # тригер pull_request у блоці on: — без зовнішнього парсера.
+  has_pull_request_trigger "$f" || continue
   checked=$((checked+1))
   if ! grep -q '^concurrency:' "$f"; then
     echo "WORKFLOW-CONCURRENCY-FAIL $f: pull_request-прогін без concurrency — застарілі прогони не скасовуються" >&2
