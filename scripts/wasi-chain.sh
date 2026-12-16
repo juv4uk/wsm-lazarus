@@ -216,9 +216,9 @@ generator=""
 if [ -z "$generator" ] || [ ! -f "$generator" ]; then
   verdict step=3 name=record verdict=stopped "reason=ecosystem-missing" "ecosystem=${ecosystem:-none}"
   stop 3 record 5 ecosystem-missing "інструментів екосистеми немає (${ecosystem:-тека не вказана}); запис не створено, щоб не вигадувати його"
-if ! command -v python3 >/dev/null 2>&1; then
-  stop 3 record 64 no-record-toolchain "генератор і перевіряч запису juv4uk/ecosystem використовують Python; profile/run кроки вже виконані без нього"
 fi
+if ! command -v python3 >/dev/null 2>&1; then
+  stop 3 record 64 no-record-toolchain "генератор і перевіряч запису juv4uk/ecosystem використовують Python; перші два кроки вже виконані без нього"
 fi
 if [ -z "$oracle" ] || [ -z "$baseline" ]; then
   stop 3 record 64 missing-oracle-or-baseline "крок 3 потребує --oracle і --baseline: генератор навмисно їх не вигадує, а лінія мусить їх назвати"
