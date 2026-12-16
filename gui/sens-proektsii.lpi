@@ -21,7 +21,7 @@
     <Version Value="11"/>
     <Target><Filename Value="../build/lcl/bin/sens-proektsii"/></Target>
     <SearchPaths>
-      <OtherUnitFiles Value="../src"/>
+      <OtherUnitFiles Value="../src;."/>
       <UnitOutputDirectory Value="../build/lcl/proektsii-units/$(TargetCPU)-$(TargetOS)/$(LCLWidgetType)"/>
     </SearchPaths>
   </CompilerOptions>
