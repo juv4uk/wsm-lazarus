@@ -28,6 +28,7 @@ type
     procedure OpenClick(Sender:TObject);
     procedure ItemDoubleClick(Sender:TObject);
     procedure SessionClick(Sender:TObject);
+    procedure SetOnOpenSession(const Handler:TSensSessionOpen);
   public
     constructor Create(AOwner:TComponent);override;
     destructor Destroy;override;
@@ -37,7 +38,7 @@ type
     function EntryPath(Index:Integer):String;
     procedure OpenSession;
     property OnOpenPath:TSensPathOpen read FOnOpenPath write FOnOpenPath;
-    property OnOpenSession:TSensSessionOpen read FOnOpenSession write FOnOpenSession;
+    property OnOpenSession:TSensSessionOpen read FOnOpenSession write SetOnOpenSession;
   end;
 implementation
 
@@ -215,5 +216,11 @@ end;
 procedure TSensMapWindow.SessionClick(Sender:TObject);
 begin
   OpenSession;
+end;
+
+procedure TSensMapWindow.SetOnOpenSession(const Handler:TSensSessionOpen);
+begin
+  FOnOpenSession:=Handler;
+  FSessionButton.Enabled:=Assigned(FOnOpenSession);
 end;
 end.
