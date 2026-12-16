@@ -123,8 +123,8 @@ mutate "$WORKFLOW" "$TMP/w8" 'SENS_VERIFY_MODE: native-only' 'SENS_VERIFY_MODE: 
 reject_mutation 'native job promoted to false full mode' "$TMP/w8" "$MACHINE"
 mutate "$WORKFLOW" "$TMP/w9" 'timeout 600s bash scripts/test-irwideleqgeq.sh' 'echo native-skipped'
 reject_mutation 'native ELF witness skipped' "$TMP/w9" "$MACHINE"
-mutate "$WORKFLOW" "$TMP/w10" 'SENS_VERIFY_MODE: native-only' 'SENS_VERIFY_MODE: full'
-reject_mutation 'native job mode changed' "$TMP/w10" "$MACHINE"
+mutate "$WORKFLOW" "$TMP/w10" 'SENS_VERIFY_MODE: full' 'SENS_VERIFY_MODE: native-only'
+reject_mutation 'oracle silently downgraded to native-only' "$TMP/w10" "$MACHINE"
 mutate "$WORKFLOW" "$TMP/w11" "if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'" 'if: always()'
 reject_mutation 'oracle gate made unconditional' "$TMP/w11" "$MACHINE"
 mutate "$WORKFLOW" "$TMP/w12" 'needs: native-boundaries' 'needs: nothing'
