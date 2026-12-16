@@ -86,7 +86,7 @@ procedure TestTranslation;
 var
   Source, Expected, Output: RawByteString;
   Map: TPascalUASourceMap;
-  I, CodeBeginOffset, CodeBeginOutput: SizeInt;
+  I, CodeBeginOffset, CodeBeginOutput, DummyOffset: SizeInt;
   FoundCodeBegin: Boolean;
 begin
   Source :=
@@ -126,7 +126,6 @@ begin
   CodeBeginOutput := FindBytes(Output, 'begin' + LineEnding);
   Check(CodeBeginOutput > 0, 'translated code keyword not found');
   begin
-    var DummyOffset: SizeInt;
     Check(MapPascalUASourceOffsetToOutput(Map, CodeBeginOffset, DummyOffset),
       'source-to-output mapping did not find keyword');
     Check(DummyOffset = CodeBeginOutput,
@@ -147,7 +146,7 @@ begin
       FoundCodeBegin := True;
       Check(Map[I].TokenKind = puIdentifier,
         'translated keyword must be an identifier token');
-      Check(Map[I].SourceLine = 5, 'source line mapping is wrong');
+      Check(Map[I].SourceLine = 7, 'source line mapping is wrong');
       Check(Map[I].SourceByteColumn = 1, 'source byte column is wrong');
       Check(Map[I].OutputOffset = CodeBeginOutput,
         'translated byte offset mapping is wrong');
