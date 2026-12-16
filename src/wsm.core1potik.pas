@@ -21,7 +21,7 @@ procedure Need(Ok:Boolean;const Why:String);
 begin if not Ok then raise ECore1Potik.Create(Why) end;
 
 { RepoRoot: позичений шлях до робочого дерева із pinned external/sens.
-  Machine: host-вибір між ДВОМА вже ратифікованими фізичними Core1 тілами.
+  Machine: host-вибір між ДВОМА точними pinned D5-примітивами.
   Result: власний managed RawByteString ELF64 PIE. Zero-атоми отримано
   лише через чинний D12-кодек; StaticProof — машинний свідок pinned D5/WideIR,
   а не вигаданої Core1-обгортки чи Pascal-копії мовного закону.
@@ -29,7 +29,7 @@ begin if not Ok then raise ECore1Potik.Create(Why) end;
   використовується вже перевірений runtime x86 emitter. Жодного
   захопленого heap-об’єкта між викликами, тимчасові рядки керовані FPC.
 
-  1) Чому двійковий DEFINE із core1.sens перевіряється до dynamic ELF?
+  1) Чому pinned D5 примітив допускається до dynamic ELF через WideIR?
   2) Навіщо зіставляти повні байти StaticProof і WideIRWitness?
   3) Чому 2×W12 зі stdin — не одна канонічна програма .sens?
   4) Хто відхиляє D12-результат, для якого потрібний D24?
@@ -70,7 +70,7 @@ begin
   VerifySENSELF64(StaticProof,G);
   Need((G.Kind=3) and (G.Entry=120) and
        (G.FileBytes=Length(StaticProof)),
-       'статичний pinned Core1 не є ELF64 PIE');
+       'статичний pinned D5 профіль не є ELF64 PIE');
   case Machine of
     cpAdd:Result:=BuildVerifiedDynamicD12AddELF(Anchor,Authority);
     cpSub:Result:=WrapExactSixByteFrame(
