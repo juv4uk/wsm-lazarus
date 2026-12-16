@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# G8.4: IDE-команда використовує ту саму перевірену D3 LCL-форму.
+# G8.4: Project Map, фізичний інспектор і D3 використовують спільні LCL-форми.
 set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -65,4 +65,6 @@ grep -Fq 'property PinnedRoot: String read FPinnedRoot;' gui/sens_d3_session_win
 grep -Fq 'DirectoryExists(FPinnedRoot)' gui/sens_d3_session_window.pas
 grep -Fq 'CompareStr(FSessionWindow.PinnedRoot,PinnedRoot)<>0' ide/sens_ide_register.pas
 grep -Fq 'FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot)' ide/sens_ide_register.pas
-echo 'SENS-IDE-D3-ГАРАЗД IDEIntf=так спільна-LCL-форма=так GTK2/Xvfb=так; повний-REPL=ні Core4=ні'
+grep -Fq 'LoadPinnedDomains(FAuthorityRoot, Tables)' gui/sens_binary_inspector.pas
+grep -Fq 'LoadPinnedProjections(FAuthorityRoot, ProjectionCatalog)' gui/sens_binary_inspector.pas
+echo 'SENS-IDE-ГАРАЗД IDEIntf=так Project-Map=так фізичний-інспектор=так D3=обмежений GTK2/Xvfb=так повний-REPL=ні Core4=ні'
