@@ -26,10 +26,15 @@ verify() {
   line_is "$events" '  workflow_dispatch:' || fail "втрачено ручний тригер"
   if grep -Eq '^  push:' "$events"; then fail "важкий workflow не повинен запускатися на кожний push"; fi
   line_is "$events" "    - cron: '20 3 * * *'" || fail "змінено нічний графік"
-  line_is "$events" "      - 'scripts/test-irwide-numberp-ci-policy.sh'" || fail "PR не охоплює policy guard"
-  line_is "$events" "      - 'scripts/test-irwidenumberp.sh'" || fail "PR не охоплює native witness"
-  line_is "$events" "      - 'scripts/sync-authority.sh'" || fail "PR не охоплює синхронізацію authority"
-  if grep -Eq 'python3|\\.py' "$workflow"; then fail "workflow досі викликає Python або старий Python guard"; fi
+  for path in \
+    '.github/workflows/irwide-numberp.yml' \
+    'scripts/test-irwide-numberp-ci-policy.sh' \
+    'scripts/**' 'src/**' 'external/sens' 'refs/fpc-toolchain.properties'; do
+    line_is "$events" "      - '$path'" || fail "PR не охоплює $path"
+  done
+  if grep -Fq 'python3' "$workflow" || grep -Fq '.py' "$workflow"; then
+    fail "workflow досі викликає Python або старий Python guard"
+  fi
 
   contains "$native" 'runs-on: ubuntu-24.04' || fail "native job змінив runner"
   contains "$native" 'bash ./scripts/fpc-restore.sh' || fail "native job втратив pinned FPC"
