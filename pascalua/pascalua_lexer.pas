@@ -529,7 +529,953 @@ var
   end;
 
 begin
-  IsDirective := At('{
+  IsDirective := At('{' + '
+  if IsDirective then Kind := puDirective
+  else Kind := puComment;
+
+  Depth := 0;
+  if Current = '{' then begin
+    Push(commentBrace);
+    Advance;
+  end
+  else if At('(*') then begin
+    Push(commentParen);
+    Advance;
+    Advance;
+  end
+  else if At('//') then begin
+    Push(commentLine);
+    Advance;
+    Advance;
+  end
+  else
+    Fail('internal lexer error: expected comment opener');
+
+  while Depth > 0 do begin
+    if FPosition > Length(FSource) then
+      Fail('unterminated Pascal comment');
+
+    if Stack[Depth - 1] = commentLine then begin
+      if Current in [#10, #13] then Pop
+      else Advance;
+    end
+    else if Current = '{' then begin
+      Push(commentBrace);
+      Advance;
+    end
+    else if At('(*') then begin
+      Push(commentParen);
+      Advance;
+      Advance;
+    end
+    else if At('//') then begin
+      Push(commentLine);
+      Advance;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentBrace) and (Current = '}') then begin
+      Pop;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentParen) and At('*)') then begin
+      Pop;
+      Advance;
+      Advance;
+    end
+    else
+      Advance;
+  end;
+end;
+
+procedure TPascalUAScanner.ScanSymbol;
+begin
+  if At(':=') or At('..') or At('<=') or At('>=') or At('<>') or
+     At('><') or At('+=') or At('-=') or At('*=') or At('/=') or
+     At('**') or At('<<') or At('>>') or At('(.') or At('.)') then begin
+    Advance;
+    Advance;
+  end
+  else
+    Advance;
+end;
+
+procedure TPascalUAScanner.ScanToken;
+var
+  Start, StartLine, StartColumn: SizeInt;
+  Kind: TPascalUATokenKind;
+begin
+  Start := FPosition;
+  StartLine := FLine;
+  StartColumn := FColumn;
+
+  if Current in [' ', #9..#13] then begin
+    Kind := puWhitespace;
+    ScanWhitespace;
+  end
+  else if (Current = '{') or At('(*') or At('//') then
+    ScanComment(Kind)
+  else if Current = '''' then begin
+    Kind := puString;
+    ScanString;
+  end
+  else if (Current = '&') and IsIdentifierStartAt(FPosition + 1) then begin
+    Kind := puIdentifier;
+    ScanEscapedIdentifier;
+  end
+  else if IsIdentifierStartAt(FPosition) then begin
+    Kind := puIdentifier;
+    ScanIdentifier;
+  end
+  else if IsNumberStartAt(FPosition) then begin
+    Kind := puNumber;
+    ScanNumber;
+  end
+  else begin
+    Kind := puSymbol;
+    ScanSymbol;
+  end;
+
+  EmitToken(Start, StartLine, StartColumn, Kind);
+end;
+
+function TPascalUAScanner.Execute(
+  out SourceMap: TPascalUASourceMap): RawByteString;
+begin
+  ValidateSource;
+  ValidateKeywords;
+  while FPosition <= Length(FSource) do ScanToken;
+  SetLength(FMap, FMapCount);
+  SourceMap := FMap;
+  if FOutput.Size = 0 then Result := ''
+  else
+    SetString(Result, PAnsiChar(FOutput.Memory), FOutput.Size);
+end;
+
+function TranslatePascalUA(const Source: RawByteString;
+  const Keywords: TPascalUAKeywords;
+  out SourceMap: TPascalUASourceMap): RawByteString;
+var
+  Scanner: TPascalUAScanner;
+begin
+  Scanner := TPascalUAScanner.Create(Source, Keywords);
+  try
+    Result := Scanner.Execute(SourceMap);
+  finally
+    Scanner.Free;
+  end;
+end;
+
+function MapPascalUASourceOffsetToOutput(
+  const SourceMap: TPascalUASourceMap; SourceOffset: SizeInt;
+  out OutputOffset: SizeInt): Boolean;
+var
+  I, Delta: SizeInt;
+  Entry: TPascalUASourceMapEntry;
+begin
+  Result := False;
+  OutputOffset := 0;
+  if SourceOffset < 1 then Exit;
+  for I := 0 to High(SourceMap) do begin
+    Entry := SourceMap[I];
+    if (SourceOffset >= Entry.SourceOffset) and
+       (SourceOffset < Entry.SourceOffset + Entry.SourceLength) then begin
+      Delta := SourceOffset - Entry.SourceOffset;
+      if Entry.Changed then OutputOffset := Entry.OutputOffset
+      else OutputOffset := Entry.OutputOffset + Delta;
+      Exit(True);
+    end;
+  end;
+  if Length(SourceMap) = 0 then begin
+    if SourceOffset = 1 then begin
+      OutputOffset := 1;
+      Exit(True);
+    end;
+  end
+  else begin
+    Entry := SourceMap[High(SourceMap)];
+    if SourceOffset = Entry.SourceOffset + Entry.SourceLength then begin
+      OutputOffset := Entry.OutputOffset + Entry.OutputLength;
+      Exit(True);
+    end;
+  end;
+end;
+
+function MapPascalUAOutputOffsetToSource(
+  const SourceMap: TPascalUASourceMap; OutputOffset: SizeInt;
+  out SourceOffset: SizeInt): Boolean;
+var
+  I, Delta: SizeInt;
+  Entry: TPascalUASourceMapEntry;
+begin
+  Result := False;
+  SourceOffset := 0;
+  if OutputOffset < 1 then Exit;
+  for I := 0 to High(SourceMap) do begin
+    Entry := SourceMap[I];
+    if (OutputOffset >= Entry.OutputOffset) and
+       (OutputOffset < Entry.OutputOffset + Entry.OutputLength) then begin
+      Delta := OutputOffset - Entry.OutputOffset;
+      if Entry.Changed then SourceOffset := Entry.SourceOffset
+      else SourceOffset := Entry.SourceOffset + Delta;
+      Exit(True);
+    end;
+  end;
+  if Length(SourceMap) = 0 then begin
+    if OutputOffset = 1 then begin
+      SourceOffset := 1;
+      Exit(True);
+    end;
+  end
+  else begin
+    Entry := SourceMap[High(SourceMap)];
+    if OutputOffset = Entry.OutputOffset + Entry.OutputLength then begin
+      SourceOffset := Entry.SourceOffset + Entry.SourceLength;
+      Exit(True);
+    end;
+  end;
+end;
+
+end.
+) or At('(*
+  if IsDirective then Kind := puDirective
+  else Kind := puComment;
+
+  Depth := 0;
+  if Current = '{' then begin
+    Push(commentBrace);
+    Advance;
+  end
+  else if At('(*') then begin
+    Push(commentParen);
+    Advance;
+    Advance;
+  end
+  else if At('//') then begin
+    Push(commentLine);
+    Advance;
+    Advance;
+  end
+  else
+    Fail('internal lexer error: expected comment opener');
+
+  while Depth > 0 do begin
+    if FPosition > Length(FSource) then
+      Fail('unterminated Pascal comment');
+
+    if Stack[Depth - 1] = commentLine then begin
+      if Current in [#10, #13] then Pop
+      else Advance;
+    end
+    else if Current = '{' then begin
+      Push(commentBrace);
+      Advance;
+    end
+    else if At('(*') then begin
+      Push(commentParen);
+      Advance;
+      Advance;
+    end
+    else if At('//') then begin
+      Push(commentLine);
+      Advance;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentBrace) and (Current = '}') then begin
+      Pop;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentParen) and At('*)') then begin
+      Pop;
+      Advance;
+      Advance;
+    end
+    else
+      Advance;
+  end;
+end;
+
+procedure TPascalUAScanner.ScanSymbol;
+begin
+  if At(':=') or At('..') or At('<=') or At('>=') or At('<>') or
+     At('><') or At('+=') or At('-=') or At('*=') or At('/=') or
+     At('**') or At('<<') or At('>>') or At('(.') or At('.)') then begin
+    Advance;
+    Advance;
+  end
+  else
+    Advance;
+end;
+
+procedure TPascalUAScanner.ScanToken;
+var
+  Start, StartLine, StartColumn: SizeInt;
+  Kind: TPascalUATokenKind;
+begin
+  Start := FPosition;
+  StartLine := FLine;
+  StartColumn := FColumn;
+
+  if Current in [' ', #9..#13] then begin
+    Kind := puWhitespace;
+    ScanWhitespace;
+  end
+  else if (Current = '{') or At('(*') or At('//') then
+    ScanComment(Kind)
+  else if Current = '''' then begin
+    Kind := puString;
+    ScanString;
+  end
+  else if IsIdentifierStartAt(FPosition) then begin
+    Kind := puIdentifier;
+    ScanIdentifier;
+  end
+  else if IsNumberStartAt(FPosition) then begin
+    Kind := puNumber;
+    ScanNumber;
+  end
+  else begin
+    Kind := puSymbol;
+    ScanSymbol;
+  end;
+
+  EmitToken(Start, StartLine, StartColumn, Kind);
+end;
+
+function TPascalUAScanner.Execute(
+  out SourceMap: TPascalUASourceMap): RawByteString;
+begin
+  ValidateSource;
+  ValidateKeywords;
+  while FPosition <= Length(FSource) do ScanToken;
+  SetLength(FMap, FMapCount);
+  SourceMap := FMap;
+  if FOutput.Size = 0 then Result := ''
+  else
+    SetString(Result, PAnsiChar(FOutput.Memory), FOutput.Size);
+end;
+
+function TranslatePascalUA(const Source: RawByteString;
+  const Keywords: TPascalUAKeywords;
+  out SourceMap: TPascalUASourceMap): RawByteString;
+var
+  Scanner: TPascalUAScanner;
+begin
+  Scanner := TPascalUAScanner.Create(Source, Keywords);
+  try
+    Result := Scanner.Execute(SourceMap);
+  finally
+    Scanner.Free;
+  end;
+end;
+
+end.
+);
+  if IsDirective then Kind := puDirective
+  else Kind := puComment;
+
+  Depth := 0;
+  if Current = '{' then begin
+    Push(commentBrace);
+    Advance;
+  end
+  else if At('(*') then begin
+    Push(commentParen);
+    Advance;
+    Advance;
+  end
+  else if At('//') then begin
+    Push(commentLine);
+    Advance;
+    Advance;
+  end
+  else
+    Fail('internal lexer error: expected comment opener');
+
+  while Depth > 0 do begin
+    if FPosition > Length(FSource) then
+      Fail('unterminated Pascal comment');
+
+    if Stack[Depth - 1] = commentLine then begin
+      if Current in [#10, #13] then Pop
+      else Advance;
+    end
+    else if Current = '{' then begin
+      Push(commentBrace);
+      Advance;
+    end
+    else if At('(*') then begin
+      Push(commentParen);
+      Advance;
+      Advance;
+    end
+    else if At('//') then begin
+      Push(commentLine);
+      Advance;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentBrace) and (Current = '}') then begin
+      Pop;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentParen) and At('*)') then begin
+      Pop;
+      Advance;
+      Advance;
+    end
+    else
+      Advance;
+  end;
+end;
+
+procedure TPascalUAScanner.ScanSymbol;
+begin
+  if At(':=') or At('..') or At('<=') or At('>=') or At('<>') or
+     At('><') or At('+=') or At('-=') or At('*=') or At('/=') or
+     At('**') or At('<<') or At('>>') or At('(.') or At('.)') then begin
+    Advance;
+    Advance;
+  end
+  else
+    Advance;
+end;
+
+procedure TPascalUAScanner.ScanToken;
+var
+  Start, StartLine, StartColumn: SizeInt;
+  Kind: TPascalUATokenKind;
+begin
+  Start := FPosition;
+  StartLine := FLine;
+  StartColumn := FColumn;
+
+  if Current in [' ', #9..#13] then begin
+    Kind := puWhitespace;
+    ScanWhitespace;
+  end
+  else if (Current = '{') or At('(*') or At('//') then
+    ScanComment(Kind)
+  else if Current = '''' then begin
+    Kind := puString;
+    ScanString;
+  end
+  else if IsIdentifierStartAt(FPosition) then begin
+    Kind := puIdentifier;
+    ScanIdentifier;
+  end
+  else if IsNumberStartAt(FPosition) then begin
+    Kind := puNumber;
+    ScanNumber;
+  end
+  else begin
+    Kind := puSymbol;
+    ScanSymbol;
+  end;
+
+  EmitToken(Start, StartLine, StartColumn, Kind);
+end;
+
+function TPascalUAScanner.Execute(
+  out SourceMap: TPascalUASourceMap): RawByteString;
+begin
+  ValidateSource;
+  ValidateKeywords;
+  while FPosition <= Length(FSource) do ScanToken;
+  SetLength(FMap, FMapCount);
+  SourceMap := FMap;
+  if FOutput.Size = 0 then Result := ''
+  else
+    SetString(Result, PAnsiChar(FOutput.Memory), FOutput.Size);
+end;
+
+function TranslatePascalUA(const Source: RawByteString;
+  const Keywords: TPascalUAKeywords;
+  out SourceMap: TPascalUASourceMap): RawByteString;
+var
+  Scanner: TPascalUAScanner;
+begin
+  Scanner := TPascalUAScanner.Create(Source, Keywords);
+  try
+    Result := Scanner.Execute(SourceMap);
+  finally
+    Scanner.Free;
+  end;
+end;
+
+end.
+) or At('(*' + '
+  if IsDirective then Kind := puDirective
+  else Kind := puComment;
+
+  Depth := 0;
+  if Current = '{' then begin
+    Push(commentBrace);
+    Advance;
+  end
+  else if At('(*') then begin
+    Push(commentParen);
+    Advance;
+    Advance;
+  end
+  else if At('//') then begin
+    Push(commentLine);
+    Advance;
+    Advance;
+  end
+  else
+    Fail('internal lexer error: expected comment opener');
+
+  while Depth > 0 do begin
+    if FPosition > Length(FSource) then
+      Fail('unterminated Pascal comment');
+
+    if Stack[Depth - 1] = commentLine then begin
+      if Current in [#10, #13] then Pop
+      else Advance;
+    end
+    else if Current = '{' then begin
+      Push(commentBrace);
+      Advance;
+    end
+    else if At('(*') then begin
+      Push(commentParen);
+      Advance;
+      Advance;
+    end
+    else if At('//') then begin
+      Push(commentLine);
+      Advance;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentBrace) and (Current = '}') then begin
+      Pop;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentParen) and At('*)') then begin
+      Pop;
+      Advance;
+      Advance;
+    end
+    else
+      Advance;
+  end;
+end;
+
+procedure TPascalUAScanner.ScanSymbol;
+begin
+  if At(':=') or At('..') or At('<=') or At('>=') or At('<>') or
+     At('><') or At('+=') or At('-=') or At('*=') or At('/=') or
+     At('**') or At('<<') or At('>>') or At('(.') or At('.)') then begin
+    Advance;
+    Advance;
+  end
+  else
+    Advance;
+end;
+
+procedure TPascalUAScanner.ScanToken;
+var
+  Start, StartLine, StartColumn: SizeInt;
+  Kind: TPascalUATokenKind;
+begin
+  Start := FPosition;
+  StartLine := FLine;
+  StartColumn := FColumn;
+
+  if Current in [' ', #9..#13] then begin
+    Kind := puWhitespace;
+    ScanWhitespace;
+  end
+  else if (Current = '{') or At('(*') or At('//') then
+    ScanComment(Kind)
+  else if Current = '''' then begin
+    Kind := puString;
+    ScanString;
+  end
+  else if (Current = '&') and IsIdentifierStartAt(FPosition + 1) then begin
+    Kind := puIdentifier;
+    ScanEscapedIdentifier;
+  end
+  else if IsIdentifierStartAt(FPosition) then begin
+    Kind := puIdentifier;
+    ScanIdentifier;
+  end
+  else if IsNumberStartAt(FPosition) then begin
+    Kind := puNumber;
+    ScanNumber;
+  end
+  else begin
+    Kind := puSymbol;
+    ScanSymbol;
+  end;
+
+  EmitToken(Start, StartLine, StartColumn, Kind);
+end;
+
+function TPascalUAScanner.Execute(
+  out SourceMap: TPascalUASourceMap): RawByteString;
+begin
+  ValidateSource;
+  ValidateKeywords;
+  while FPosition <= Length(FSource) do ScanToken;
+  SetLength(FMap, FMapCount);
+  SourceMap := FMap;
+  if FOutput.Size = 0 then Result := ''
+  else
+    SetString(Result, PAnsiChar(FOutput.Memory), FOutput.Size);
+end;
+
+function TranslatePascalUA(const Source: RawByteString;
+  const Keywords: TPascalUAKeywords;
+  out SourceMap: TPascalUASourceMap): RawByteString;
+var
+  Scanner: TPascalUAScanner;
+begin
+  Scanner := TPascalUAScanner.Create(Source, Keywords);
+  try
+    Result := Scanner.Execute(SourceMap);
+  finally
+    Scanner.Free;
+  end;
+end;
+
+function MapPascalUASourceOffsetToOutput(
+  const SourceMap: TPascalUASourceMap; SourceOffset: SizeInt;
+  out OutputOffset: SizeInt): Boolean;
+var
+  I, Delta: SizeInt;
+  Entry: TPascalUASourceMapEntry;
+begin
+  Result := False;
+  OutputOffset := 0;
+  if SourceOffset < 1 then Exit;
+  for I := 0 to High(SourceMap) do begin
+    Entry := SourceMap[I];
+    if (SourceOffset >= Entry.SourceOffset) and
+       (SourceOffset < Entry.SourceOffset + Entry.SourceLength) then begin
+      Delta := SourceOffset - Entry.SourceOffset;
+      if Entry.Changed then OutputOffset := Entry.OutputOffset
+      else OutputOffset := Entry.OutputOffset + Delta;
+      Exit(True);
+    end;
+  end;
+  if Length(SourceMap) = 0 then begin
+    if SourceOffset = 1 then begin
+      OutputOffset := 1;
+      Exit(True);
+    end;
+  end
+  else begin
+    Entry := SourceMap[High(SourceMap)];
+    if SourceOffset = Entry.SourceOffset + Entry.SourceLength then begin
+      OutputOffset := Entry.OutputOffset + Entry.OutputLength;
+      Exit(True);
+    end;
+  end;
+end;
+
+function MapPascalUAOutputOffsetToSource(
+  const SourceMap: TPascalUASourceMap; OutputOffset: SizeInt;
+  out SourceOffset: SizeInt): Boolean;
+var
+  I, Delta: SizeInt;
+  Entry: TPascalUASourceMapEntry;
+begin
+  Result := False;
+  SourceOffset := 0;
+  if OutputOffset < 1 then Exit;
+  for I := 0 to High(SourceMap) do begin
+    Entry := SourceMap[I];
+    if (OutputOffset >= Entry.OutputOffset) and
+       (OutputOffset < Entry.OutputOffset + Entry.OutputLength) then begin
+      Delta := OutputOffset - Entry.OutputOffset;
+      if Entry.Changed then SourceOffset := Entry.SourceOffset
+      else SourceOffset := Entry.SourceOffset + Delta;
+      Exit(True);
+    end;
+  end;
+  if Length(SourceMap) = 0 then begin
+    if OutputOffset = 1 then begin
+      SourceOffset := 1;
+      Exit(True);
+    end;
+  end
+  else begin
+    Entry := SourceMap[High(SourceMap)];
+    if OutputOffset = Entry.OutputOffset + Entry.OutputLength then begin
+      SourceOffset := Entry.SourceOffset + Entry.SourceLength;
+      Exit(True);
+    end;
+  end;
+end;
+
+end.
+) or At('(*
+  if IsDirective then Kind := puDirective
+  else Kind := puComment;
+
+  Depth := 0;
+  if Current = '{' then begin
+    Push(commentBrace);
+    Advance;
+  end
+  else if At('(*') then begin
+    Push(commentParen);
+    Advance;
+    Advance;
+  end
+  else if At('//') then begin
+    Push(commentLine);
+    Advance;
+    Advance;
+  end
+  else
+    Fail('internal lexer error: expected comment opener');
+
+  while Depth > 0 do begin
+    if FPosition > Length(FSource) then
+      Fail('unterminated Pascal comment');
+
+    if Stack[Depth - 1] = commentLine then begin
+      if Current in [#10, #13] then Pop
+      else Advance;
+    end
+    else if Current = '{' then begin
+      Push(commentBrace);
+      Advance;
+    end
+    else if At('(*') then begin
+      Push(commentParen);
+      Advance;
+      Advance;
+    end
+    else if At('//') then begin
+      Push(commentLine);
+      Advance;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentBrace) and (Current = '}') then begin
+      Pop;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentParen) and At('*)') then begin
+      Pop;
+      Advance;
+      Advance;
+    end
+    else
+      Advance;
+  end;
+end;
+
+procedure TPascalUAScanner.ScanSymbol;
+begin
+  if At(':=') or At('..') or At('<=') or At('>=') or At('<>') or
+     At('><') or At('+=') or At('-=') or At('*=') or At('/=') or
+     At('**') or At('<<') or At('>>') or At('(.') or At('.)') then begin
+    Advance;
+    Advance;
+  end
+  else
+    Advance;
+end;
+
+procedure TPascalUAScanner.ScanToken;
+var
+  Start, StartLine, StartColumn: SizeInt;
+  Kind: TPascalUATokenKind;
+begin
+  Start := FPosition;
+  StartLine := FLine;
+  StartColumn := FColumn;
+
+  if Current in [' ', #9..#13] then begin
+    Kind := puWhitespace;
+    ScanWhitespace;
+  end
+  else if (Current = '{') or At('(*') or At('//') then
+    ScanComment(Kind)
+  else if Current = '''' then begin
+    Kind := puString;
+    ScanString;
+  end
+  else if IsIdentifierStartAt(FPosition) then begin
+    Kind := puIdentifier;
+    ScanIdentifier;
+  end
+  else if IsNumberStartAt(FPosition) then begin
+    Kind := puNumber;
+    ScanNumber;
+  end
+  else begin
+    Kind := puSymbol;
+    ScanSymbol;
+  end;
+
+  EmitToken(Start, StartLine, StartColumn, Kind);
+end;
+
+function TPascalUAScanner.Execute(
+  out SourceMap: TPascalUASourceMap): RawByteString;
+begin
+  ValidateSource;
+  ValidateKeywords;
+  while FPosition <= Length(FSource) do ScanToken;
+  SetLength(FMap, FMapCount);
+  SourceMap := FMap;
+  if FOutput.Size = 0 then Result := ''
+  else
+    SetString(Result, PAnsiChar(FOutput.Memory), FOutput.Size);
+end;
+
+function TranslatePascalUA(const Source: RawByteString;
+  const Keywords: TPascalUAKeywords;
+  out SourceMap: TPascalUASourceMap): RawByteString;
+var
+  Scanner: TPascalUAScanner;
+begin
+  Scanner := TPascalUAScanner.Create(Source, Keywords);
+  try
+    Result := Scanner.Execute(SourceMap);
+  finally
+    Scanner.Free;
+  end;
+end;
+
+end.
+);
+  if IsDirective then Kind := puDirective
+  else Kind := puComment;
+
+  Depth := 0;
+  if Current = '{' then begin
+    Push(commentBrace);
+    Advance;
+  end
+  else if At('(*') then begin
+    Push(commentParen);
+    Advance;
+    Advance;
+  end
+  else if At('//') then begin
+    Push(commentLine);
+    Advance;
+    Advance;
+  end
+  else
+    Fail('internal lexer error: expected comment opener');
+
+  while Depth > 0 do begin
+    if FPosition > Length(FSource) then
+      Fail('unterminated Pascal comment');
+
+    if Stack[Depth - 1] = commentLine then begin
+      if Current in [#10, #13] then Pop
+      else Advance;
+    end
+    else if Current = '{' then begin
+      Push(commentBrace);
+      Advance;
+    end
+    else if At('(*') then begin
+      Push(commentParen);
+      Advance;
+      Advance;
+    end
+    else if At('//') then begin
+      Push(commentLine);
+      Advance;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentBrace) and (Current = '}') then begin
+      Pop;
+      Advance;
+    end
+    else if (Stack[Depth - 1] = commentParen) and At('*)') then begin
+      Pop;
+      Advance;
+      Advance;
+    end
+    else
+      Advance;
+  end;
+end;
+
+procedure TPascalUAScanner.ScanSymbol;
+begin
+  if At(':=') or At('..') or At('<=') or At('>=') or At('<>') or
+     At('><') or At('+=') or At('-=') or At('*=') or At('/=') or
+     At('**') or At('<<') or At('>>') or At('(.') or At('.)') then begin
+    Advance;
+    Advance;
+  end
+  else
+    Advance;
+end;
+
+procedure TPascalUAScanner.ScanToken;
+var
+  Start, StartLine, StartColumn: SizeInt;
+  Kind: TPascalUATokenKind;
+begin
+  Start := FPosition;
+  StartLine := FLine;
+  StartColumn := FColumn;
+
+  if Current in [' ', #9..#13] then begin
+    Kind := puWhitespace;
+    ScanWhitespace;
+  end
+  else if (Current = '{') or At('(*') or At('//') then
+    ScanComment(Kind)
+  else if Current = '''' then begin
+    Kind := puString;
+    ScanString;
+  end
+  else if IsIdentifierStartAt(FPosition) then begin
+    Kind := puIdentifier;
+    ScanIdentifier;
+  end
+  else if IsNumberStartAt(FPosition) then begin
+    Kind := puNumber;
+    ScanNumber;
+  end
+  else begin
+    Kind := puSymbol;
+    ScanSymbol;
+  end;
+
+  EmitToken(Start, StartLine, StartColumn, Kind);
+end;
+
+function TPascalUAScanner.Execute(
+  out SourceMap: TPascalUASourceMap): RawByteString;
+begin
+  ValidateSource;
+  ValidateKeywords;
+  while FPosition <= Length(FSource) do ScanToken;
+  SetLength(FMap, FMapCount);
+  SourceMap := FMap;
+  if FOutput.Size = 0 then Result := ''
+  else
+    SetString(Result, PAnsiChar(FOutput.Memory), FOutput.Size);
+end;
+
+function TranslatePascalUA(const Source: RawByteString;
+  const Keywords: TPascalUAKeywords;
+  out SourceMap: TPascalUASourceMap): RawByteString;
+var
+  Scanner: TPascalUAScanner;
+begin
+  Scanner := TPascalUAScanner.Create(Source, Keywords);
+  try
+    Result := Scanner.Execute(SourceMap);
+  finally
+    Scanner.Free;
+  end;
+end;
+
+end.
+);
   if IsDirective then Kind := puDirective
   else Kind := puComment;
 

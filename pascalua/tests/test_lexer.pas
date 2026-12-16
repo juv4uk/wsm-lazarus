@@ -87,7 +87,7 @@ var
   Source, Expected, Output: RawByteString;
   Map: TPascalUASourceMap;
   I, CodeBeginOffset, CodeBeginOutput, DummyOffset: SizeInt;
-  FoundCodeBegin: Boolean;
+  FoundCodeBegin, FoundDirective: Boolean;
 begin
   Source :=
     'програма Demo;' + LineEnding +
@@ -157,10 +157,14 @@ begin
     end;
   Check(FoundCodeBegin, 'missing source-map entry for rewritten keyword');
 
-  for I := 0 to High(Map) do
+  FoundDirective := False;
+  for I := 0 to High(Map) do begin
+    if Map[I].TokenKind = puDirective then FoundDirective := True;
     if Map[I].TokenKind in [puString, puComment, puDirective] then
       Check(not Map[I].Changed,
         'string/comment/directive was rewritten');
+  end;
+  Check(FoundDirective, 'paren-style compiler directive was not classified');
 end;
 
 procedure TestEmptyInput;
