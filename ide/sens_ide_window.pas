@@ -14,16 +14,18 @@ type
   TSensPathOpen = procedure(const Path:String) of object;
   TSensSessionOpen = procedure of object;
   TSensCompilerOpen = procedure of object;
+  TSensInspectorOpen = procedure of object;
   TSensMapWindow = class(TForm)
   private
     FRoot:String;
     FPaths:TStringList;
     FList:TListView;
     FStatus:TLabel;
-    FChoose,FOpen,FSessionButton,FCompilerButton:TButton;
+    FChoose,FOpen,FSessionButton,FCompilerButton,FInspectorButton:TButton;
     FOnOpenPath:TSensPathOpen;
     FOnOpenSession:TSensSessionOpen;
     FOnOpenCompiler:TSensCompilerOpen;
+    FOnOpenInspector:TSensInspectorOpen;
     procedure Rebuild;
     procedure AddEntry(const Title,RelativePath,Description:String);
     procedure ChooseClick(Sender:TObject);
@@ -31,8 +33,10 @@ type
     procedure ItemDoubleClick(Sender:TObject);
     procedure SessionClick(Sender:TObject);
     procedure CompilerClick(Sender:TObject);
+    procedure InspectorClick(Sender:TObject);
     procedure SetOnOpenSession(const Handler:TSensSessionOpen);
     procedure SetOnOpenCompiler(const Handler:TSensCompilerOpen);
+    procedure SetOnOpenInspector(const Handler:TSensInspectorOpen);
   public
     constructor Create(AOwner:TComponent);override;
     destructor Destroy;override;
@@ -42,10 +46,12 @@ type
     function EntryPath(Index:Integer):String;
     procedure OpenSession;
     function OpenCompiler:Boolean;
+    function OpenInspector:Boolean;
     property RepositoryRoot:String read FRoot;
     property OnOpenPath:TSensPathOpen read FOnOpenPath write FOnOpenPath;
     property OnOpenSession:TSensSessionOpen read FOnOpenSession write SetOnOpenSession;
     property OnOpenCompiler:TSensCompilerOpen read FOnOpenCompiler write SetOnOpenCompiler;
+    property OnOpenInspector:TSensInspectorOpen read FOnOpenInspector write SetOnOpenInspector;
   end;
 implementation
 
@@ -57,7 +63,7 @@ begin
   Width:=980;Height:=590;Position:=poScreenCenter;
   FPaths:=TStringList.Create;
   TopPanel:=TPanel.Create(Self);TopPanel.Parent:=Self;
-  TopPanel.Align:=alTop;TopPanel.Height:=64;
+  TopPanel.Align:=alTop;TopPanel.Height:=104;
   FChoose:=TButton.Create(Self);FChoose.Parent:=TopPanel;
   FChoose.SetBounds(12,12,235,36);
   FChoose.Caption:='Обрати корінь проєкту SENS';
@@ -78,6 +84,12 @@ begin
   FCompilerButton.Caption:='Відкрити компілятор';
   FCompilerButton.Enabled:=False;
   FCompilerButton.OnClick:=@CompilerClick;
+  FInspectorButton:=TButton.Create(Self);FInspectorButton.Parent:=TopPanel;
+  FInspectorButton.Name:='SENSOpenBinaryInspector';
+  FInspectorButton.SetBounds(12,56,235,34);
+  FInspectorButton.Caption:='Відкрити фізичний інспектор';
+  FInspectorButton.Enabled:=False;
+  FInspectorButton.OnClick:=@InspectorClick;
   FList:=TListView.Create(Self);FList.Parent:=Self;
   FList.Align:=alClient;FList.ViewStyle:=vsReport;
   FList.RowSelect:=True;FList.ReadOnly:=True;FList.HideSelection:=False;
@@ -262,5 +274,30 @@ procedure TSensMapWindow.SetOnOpenCompiler(const Handler:TSensCompilerOpen);
 begin
   FOnOpenCompiler:=Handler;
   FCompilerButton.Enabled:=Assigned(FOnOpenCompiler);
+end;
+
+{ Повторно використовує спільну фізичну LCL-форму інспектора.
+  Мапа не копіює T5M reader/binder і не створює друге вікно-процес. }
+function TSensMapWindow.OpenInspector:Boolean;
+begin
+  Result:=False;
+  if not Assigned(FOnOpenInspector) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда фізичного інспектора не підключена';
+    Exit;
+  end;
+  FOnOpenInspector;
+  FStatus.Caption:='Команду фізичного інспектора передано IDE';
+  Result:=True;
+end;
+
+procedure TSensMapWindow.InspectorClick(Sender:TObject);
+begin
+  OpenInspector;
+end;
+
+procedure TSensMapWindow.SetOnOpenInspector(const Handler:TSensInspectorOpen);
+begin
+  FOnOpenInspector:=Handler;
+  FInspectorButton.Enabled:=Assigned(FOnOpenInspector);
 end;
 end.
