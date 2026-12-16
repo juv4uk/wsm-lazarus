@@ -3,7 +3,7 @@
 # Bash only: no Python, AWK, YAML package, or SENS semantic interpretation.
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKFLOW="$ROOT/.github/workflows/sens-ide-ir-tree.yml"
 
 fail() {
@@ -19,7 +19,7 @@ occurrences() {
   local rest="$1" needle="$2" count=0
   [[ -n "$needle" ]] || { printf '0'; return; }
   while [[ "$rest" == *"$needle"* ]]; do
-    rest="\${rest#*"$needle"}"
+    rest="${rest#*"$needle"}"
     count=$((count + 1))
   done
   printf '%d' "$count"
@@ -44,14 +44,14 @@ check_policy() {
       in_on=0
     fi
     if (( in_on )) && [[ "$line" =~ ^\ \ ([a-z_]+):[[:space:]]*$ ]]; then
-      events+=" \${BASH_REMATCH[1]}"
+      events+=" ${BASH_REMATCH[1]}"
     fi
   done <<< "$source"
 
   [[ "$on_count" -eq 1 ]] ||
     { fail 'неоднозначний on: блок'; return 1; }
   [[ "$events" == ' schedule workflow_dispatch' ]] ||
-    { fail "очікуються лише schedule та workflow_dispatch; отримано:\${events:- порожньо}"; return 1; }
+    { fail "очікуються лише schedule та workflow_dispatch; отримано:${events:- порожньо}"; return 1; }
 
   has "$source" "    - cron: '37 2 * * *'" ||
     { fail 'змінено задокументований добовий розклад'; return 1; }
@@ -94,7 +94,7 @@ check_policy() {
 
 expect_rejected() {
   local label="$1" before="$2" after="$3" candidate
-  candidate="\${ORIGINAL/"$before"/"$after"}"
+  candidate="${ORIGINAL/"$before"/"$after"}"
   [[ "$candidate" != "$ORIGINAL" ]] ||
     { fail "негативна мутація не застосувалася: $label"; return 1; }
   if check_policy "$candidate" >/dev/null 2>&1; then
