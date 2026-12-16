@@ -30,4 +30,16 @@ timeout 600s bash scripts/test-lcl-seans-d3.sh \
 grep -Fq 'ЛКЛ-СЕАНС-Д3-ГАРАЗД Lazarus=GTK2' build/ide-d3/session-ui.log
 grep -Fq 'ФІЗИЧНИЙ-SENS-LCL-ГАРАЗД' build/ide-d3/session-ui.log
 grep -Fq 'ЛКЛ-ЕКСПОРТ-Д3-ГАРАЗД' build/ide-d3/session-ui.log
+# Програма та її UI — один LCL-процес: IDE не запускає окремий CLI.
+for source in ide/sens_ide_register.pas gui/sens_d3_session_window.pas; do
+  if grep -Eq '(^|[^[:alnum:]_])(TProcess|ExecuteProcess|RunCommand|CreateProcess|fpSystem|fpExec)([^[:alnum:]_]|$)' "$source"; then
+    echo "SENS-IDE-D3-БЛОКЕР: UI не повинен запускати дочірній процес: $source" >&2
+    exit 1
+  fi
+done
+grep -Fq 'TSensD3SessionWindow = class(TForm)' gui/sens_d3_session_window.pas
+grep -Fq 'FSession: TNativeSession;' gui/sens_d3_session_window.pas
+grep -Fq 'FPhysicalExecutor: TBinaryExecutor;' gui/sens_d3_session_window.pas
+grep -Fq 'FSession := TNativeSession.Create(NewNativeD3Executor(Root));' gui/sens_d3_session_window.pas
+grep -Fq 'FSessionWindow.ConnectPinned(RawByteString(PinnedRoot))' ide/sens_ide_register.pas
 echo 'SENS-IDE-D3-ГАРАЗД IDEIntf=так спільна-LCL-форма=так GTK2/Xvfb=так; повний-REPL=ні Core4=ні'
