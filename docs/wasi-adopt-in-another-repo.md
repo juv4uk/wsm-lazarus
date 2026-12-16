@@ -21,12 +21,12 @@
 
 ## Що скопіювати
 
-Два файли несуть **стан контракту** — саме їх треба оновлювати, коли контракт
-змінюється:
+Два Pascal-файли реалізують перевіряч, а JSON-знімок несе **стан контракту** — оновлюйте їх разом, коли змінюється інтерфейс або профіль:
 
 | файл | звідки | навіщо |
 | :--- | :--- | :--- |
-| `scripts/wasi-check-imports.py` | `juv4uk/wsm-lazarus` | перевіряч: розбирає `.wasm` і називає порушений `(module, name)` |
+| `scripts/wasi-check-imports.lpr` | `juv4uk/wsm-lazarus` | FPC CLI: читає модуль і друкує присудок з кодом виходу |
+| `scripts/wasiimports.pas` | `juv4uk/wsm-lazarus` | парсер WASM core і JSON-профілю; потрібен поруч із CLI source |
 | `wasi/wasi-profile.snapshot.json` | `juv4uk/wsm-lazarus` (знімок `juv4uk/wsm-target-contract`) | профіль: рівні `witness`/`collector`, дозволені імпорти, коміт джерела |
 
 Поруч мусить лежати **точка входу** `scripts/wasi-conformance.sh`. Вона не несе
@@ -36,7 +36,8 @@
 ```bash
 # у корені вашого репозиторію, коли wsm-lazarus лежить поруч
 mkdir -p scripts wasi
-cp ../wsm-lazarus/scripts/wasi-check-imports.py   scripts/
+cp ../wsm-lazarus/scripts/wasi-check-imports.lpr  scripts/
+cp ../wsm-lazarus/scripts/wasiimports.pas         scripts/
 cp ../wsm-lazarus/wasi/wasi-profile.snapshot.json wasi/
 cp ../wsm-lazarus/scripts/wasi-conformance.sh     scripts/
 ```
@@ -46,8 +47,7 @@ cp ../wsm-lazarus/scripts/wasi-conformance.sh     scripts/
 `scripts/` + `wasi/`, і всі три файли в одному каталозі. Явний шлях завжди можна
 передати `--profile`.
 
-Перевірка не потребує нічого, крім `bash` і `python3` зі стандартною
-бібліотекою. Рушій WASI (`wasmtime`, `wasmer`, `wasm3`, `node`) — необов'язковий:
+Перевірка потребує `bash`, Free Pascal і пакета `fp-units-fcl` (у ньому `fpjson/jsonparser`). Python не потрібен для перевірки імпортів. Рушій WASI (`wasmtime`, `wasmer`, `wasm3`, `node`) — необов'язковий:
 без нього крок виконання позначається `run=skipped`, і це видно в підсумку, а не
 мовчки пропускається.
 
@@ -111,7 +111,7 @@ bash scripts/wasi-conformance.sh шлях/до/модуля.wasm \
 | 2 | файл не читається або не є ядровим wasm-модулем (компонент, магія, обір'яна секція) | `WASI-CONFORMANCE\|unreadable\|...` | перевірити шлях і те, що артефакт справді `.wasm` |
 | 3 | модуль відповідає профілю, але виконання не вдалося: інший рядок, ненульовий вихід, збій рушія | `WASI-CONFORMANCE\|execution-failed\|...` | дивитися `reason=`: `mismatch`, `runtime-exit-N`, `runtime-not-invocable` |
 | 4 | профілю немає, він нечитабельний або не містить `ratified`/`tiers` | `WASI-CONFORMANCE\|profile-missing\|...` | скопіювати знімок поруч із точкою входу |
-| 64 | погане використання або помилка налаштування: немає `--tier`, невідомий рівень, немає перевіряча, немає `python3`, перевіряч упав | `WASI-CONFORMANCE\|setup-error\|...` | це не присудок про модуль; лагодити виклик |
+| 64 | погане використання або помилка налаштування: немає `--tier`, невідомий рівень, немає FPC/вихідного модуля перевіряча, збірка перевіряча впала | `WASI-CONFORMANCE\|setup-error\|...` | це не присудок про модуль; лагодити виклик |
 
 Коди 2, 3 і 4 — різні речі, і саме тому вони різні: «файл не той», «модуль
 поганий» і «зламане налаштування» ведуть до різних дій.
@@ -149,7 +149,7 @@ WASI-CONFORMANCE|ok|tier=witness|profile=v0|ratified=false|honest=yes|imports=2|
    розходження з контрактом видно з виводу, а не з поведінки.
 3. Перенесіть `ratified` і `status` **як є**. Не перемикайте `ratified` руками,
    щоб «пройшло»: точка входу все одно не перекаже непідперте `true` як `true`.
-4. Проженіть `python3 tests/test_wasi_check_imports.py` і
+4. Проженіть `bash tests/test-wasi-imports.sh` і
    `bash scripts/wasi-selftest-adoption.sh` у репозиторії-джерелі — а у своєму
    хоча б перший крок зі своїм модулем.
 5. Якщо новий рівень додає імпорт, який ваш модуль уже використовує, — це
@@ -190,7 +190,7 @@ WASI-CONFORMANCE|ok|tier=witness|profile=v0|ratified=false|honest=yes|imports=2|
 
 ## Як перевірити саме всиновлення
 
-У `juv4uk/wsm-lazarus` є `scripts/wasi-selftest-adoption.sh`: він копіює два файли
+У `juv4uk/wsm-lazarus` є `scripts/wasi-selftest-adoption.sh`: він копіює Pascal CLI, його unit і профіль
 контракту й точку входу в порожній тимчасовий каталог, збирає там модулі
 генератором фікстур, прибирає генератор і проганяє перевірку з того каталогу.
 Відповідний модуль мусить пройти, відхилений — упасти, і жоден файл репозиторію
