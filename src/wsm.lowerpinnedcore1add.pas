@@ -90,10 +90,11 @@ end;
 
 procedure AdmitPinnedD5Program(const RepoRoot:String;
   const LeftPhysical,RightPhysical,ExpectedHead:RawByteString;
-  out L,R,ProgramPhysical:RawByteString);
-var W:TExactWords;Authority:RawByteString;
-    Tables:TDomainSet;IR:TWideIR;Stats:TWideIRGuardStats;
+  out ProgramPhysical:RawByteString);
+var L,R:RawByteString;W:TExactWords;Authority:RawByteString;
+    Tables:TDomainSet;IR:TWideIR;Stats:TWideIRWideIRGuardStats;
 begin
+  ProgramPhysical:='';
   Need((ExpectedHead='01010') or (ExpectedHead='01011'),
     'непідтриманий фізичний D5 профіль Core1');
   ValidatePinnedCore1Source(RepoRoot);
@@ -125,13 +126,13 @@ end;
 
 function BuildPinnedCore1BinaryELF(const RepoRoot:String;
   const LeftPhysical,RightPhysical,ExpectedHead:RawByteString):RawByteString;
-var L,R,ProgramPhysical,Sum:RawByteString;
+var ProgramPhysical,Sum:RawByteString;
     SumWords:TExactWords;Geometry:TELFGeometry;
     Authority:RawByteString;
 begin
   Result:='';
   AdmitPinnedD5Program(RepoRoot,LeftPhysical,RightPhysical,ExpectedHead,
-    L,R,ProgramPhysical);
+    ProgramPhysical);
   Authority:=RawByteString(IncludeTrailingPathDelimiter(
     ExpandFileName(RepoRoot))+'external/sens');
 
@@ -162,7 +163,7 @@ end;
   Core1 closures and is intentionally not used for resident D5 primitives. }
 function PinnedCore1BinaryCall(const RepoRoot:String;
   const LeftPhysical,RightPhysical,ExpectedHead:RawByteString):RawByteString;
-var L,R,ProgramPhysical:RawByteString;Runtime:TCore1Selektor;
+var ProgramPhysical:RawByteString;Runtime:TCore1Selektor;
 begin
   AdmitPinnedD5Program(RepoRoot,LeftPhysical,RightPhysical,ExpectedHead,
     L,R,ProgramPhysical);
