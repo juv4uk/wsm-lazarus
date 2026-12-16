@@ -31,8 +31,8 @@ grep -Fq 'property RepositoryRoot:String read FRoot;' ide/sens_ide_window.pas
 grep -Fq 'FCompilerButton.OnClick:=@CompilerClick;' ide/sens_ide_window.pas
 grep -Fq "FSessionButton.Name:='SENSOpenD3Session';" ide/sens_ide_window.pas
 grep -Fq "FCompilerButton.Name:='SENSOpenCompiler';" ide/sens_ide_window.pas
-grep -Fq 'TButtonClickAccess(SessionButton).Click;' scripts/test-sens-ide-map.lpr
-grep -Fq 'TButtonClickAccess(CompilerButton).Click;' scripts/test-sens-ide-map.lpr
+grep -Fq 'TButtonClickAccess(SessionButton).TriggerClick;' scripts/test-sens-ide-map.lpr
+grep -Fq 'TButtonClickAccess(CompilerButton).TriggerClick;' scripts/test-sens-ide-map.lpr
 if grep -Fq 'unfreed memory blocks' "$TMP/ui.err"; then
   grep -Fq '0 unfreed memory blocks' "$TMP/ui.err"
 fi
