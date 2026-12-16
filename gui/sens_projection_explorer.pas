@@ -61,6 +61,7 @@ type
     function CurrentDomain:Integer;
     function CurrentRowCount:Integer;
     function StatusText:String;
+    function InteractionEnabled:Boolean;
     property AuthorityRoot:String read FAuthorityRoot;
     procedure SelfTest;
     procedure SelfTestPhysicalD7(const TempDir:String);
@@ -268,6 +269,15 @@ end;
 function TProektsiiForm.StatusText:String;
 begin
   Result:=Status.Caption;
+end;
+
+function TProektsiiForm.InteractionEnabled:Boolean;
+begin
+  Result:=Selector.Enabled and SurfaceSelector.Enabled and SearchField.Enabled and
+    SearchButton.Enabled and SecondEnabled.Enabled and Found.Enabled and
+    PhysicalButton.Enabled and
+    (SecondSurface.Enabled=SecondEnabled.Checked) and
+    (SecondField.Enabled=SecondEnabled.Checked);
 end;
 
 { Усі файлові дані — ПОЗИЧЕНІ host байти canonical T5M до validation.
