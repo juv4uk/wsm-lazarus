@@ -58,7 +58,9 @@ def native(root: Path, compiler: Path, fixtures: Path, tmp: Path) -> None:
         need(reply.returncode == 0 and b"ELF" in reply.stdout
              and output.is_file() and os.access(output, os.X_OK),
              "незалежний компілятор відмовив: " + output.name +
-             reply.stderr.decode("utf-8", "replace")[-150:])
+             " returncode=" + str(reply.returncode) +
+             " stdout=" + reply.stdout.decode("utf-8", "replace")[-500:] +
+             " stderr=" + reply.stderr.decode("utf-8", "replace")[-500:])
         data = output.read_bytes()
         need(len(data) > 120 and data[:4] == b"\x7fELF",
              "відсутній машинний ELF64")
