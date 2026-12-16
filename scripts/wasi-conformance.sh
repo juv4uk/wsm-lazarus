@@ -4,8 +4,7 @@
 # Одна точка входу: перевірити WASI-модуль проти спільного профілю імпортів.
 #
 # Навіщо: доти інший репозиторій мусив копіювати файли навмання й сам вирішувати,
-# які коди виходу що означають. Тепер він копіює два файли, які несуть контракт
-# (`wasi-check-imports.py` і `wasi-profile.snapshot.json`), і кличе цю точку
+# які коди виходу що означають. Тепер він копіює Pascal CLI, його unit `wasiimports.pas` та JSON-знімок профілю, і кличе цю точку
 # входу. Уся логіка присудку — тут, щоб «відповідає» означало одне й те саме в
 # кожному репозиторії.
 #
@@ -21,7 +20,7 @@
 #   2. перевіряє, що `ratified` узгоджене зі `status` і з записаним комітом
 #      джерела. Неузгоджене твердження не переказується як істина: у виводі буде
 #      `ratified=unverified`, `honest=no`;
-#   3. кличе перевіряч імпортів (`wasi-check-imports.py`) на модулі;
+#   3. кличе перевіряч імпортів (`wasi-check-imports.lpr`) на модулі;
 #   4. якщо є рушій WASI і передано `--expected`, виконує модуль і порівнює stdout
 #      з очікуваним рядком;
 #   5. друкує один машинозчитуваний підсумковий рядок `WASI-CONFORMANCE|...`.
@@ -32,10 +31,10 @@
 #   2 — файл не читається або не є wasm-модулем;
 #   3 — модуль відповідає профілю, але виконання не вдалося (розбіжність або збій);
 #   4 — профілю немає або він нечитабельний;
-#  64 — погане використання або помилка налаштування (немає python3, перевіряча,
+#  64 — погане використання або помилка налаштування (немає FPC/перевіряча,
 #       невідомий рівень, перевіряч упав).
 #
-# Залежності: bash, python3 (у перевірячі), grep, head, mktemp, dirname, rm.
+# Залежності: bash, FPC + fp-units-fcl, grep, head, mktemp, dirname, rm.
 # Рушій WASI не обов'язковий: без нього крок виконання позначається `skipped`,
 # і це видно в підсумковому рядку, а не мовчки пропускається.
 #
@@ -180,12 +179,6 @@ case "$tier" in
   *[!A-Za-z0-9_-]*) die_usage "неприпустимий рівень: $tier" ;;
 esac
 
-if ! command -v python3 >/dev/null 2>&1; then
-  summary setup-error "reason=no-python3" "tier=$tier" "exit=64"
-  printf 'wasi-conformance: немає python3; перевіряч імпортів написаний на ньому\n' >&2
-  exit 64
-fi
-
 # --- профіль ---------------------------------------------------------------
 # Порядок пошуку: спершу поруч із точкою входу (так виглядає скопійований
 # набір), потім у ../wasi/ (так виглядає цей репозиторій). Споживач, який
@@ -283,10 +276,17 @@ if ! grep -qE "\"$tier\"[[:space:]]*:[[:space:]]*\{" "$profile_path" 2>/dev/null
 fi
 
 # --- перевіряч -------------------------------------------------------------
-[ -n "$checker_path" ] || checker_path="$here/wasi-check-imports.py"
+[ -n "$checker_path" ] || checker_path="$here/wasi-check-imports.lpr"
 if [ ! -f "$checker_path" ]; then
   summary setup-error "reason=checker-missing" "tier=$tier" "checker=$checker_path" "exit=64"
-  printf 'wasi-conformance: немає перевіряча %s (скопіюйте wasi-check-imports.py)\n' "$checker_path" >&2
+  printf 'wasi-conformance: немає вихідного коду перевіряча %s (скопіюйте wasi-check-imports.lpr)\n' "$checker_path" >&2
+  exit 64
+fi
+checker_dir="$(cd "$(dirname "$checker_path")" && pwd)"
+checker_unit="$checker_dir/wasiimports.pas"
+if [ ! -f "$checker_unit" ]; then
+  summary setup-error "reason=checker-unit-missing" "tier=$tier" "unit=$checker_unit" "exit=64"
+  printf 'wasi-conformance: немає FPC-модуля %s\n' "$checker_unit" >&2
   exit 64
 fi
 
@@ -316,7 +316,21 @@ common_fields=(
   "honest=$honest"
 )
 
-python3 "$checker_path" --profile "$profile_path" --tier "$tier" "$module" \
+FPC_BIN="${FPC:-fpc}"
+if ! command -v "$FPC_BIN" >/dev/null 2>&1; then
+  summary setup-error "reason=no-fpc" "tier=$tier" "exit=64"
+  printf 'wasi-conformance: немає Free Pascal compiler: %s\n' "$FPC_BIN" >&2
+  exit 64
+fi
+mkdir -p "$tmp/units"
+if ! timeout 120s "$FPC_BIN" -B -Mobjfpc -Cr -Co -Ci -gl \
+  -Fu"$checker_dir" -FU"$tmp/units" -FE"$tmp" -owasi-check-imports \
+  "$checker_path" >"$tmp/checker.build" 2>&1; then
+  tail -n 25 "$tmp/checker.build" >&2
+  summary setup-error "reason=checker-build-failed" "tier=$tier" "exit=64"
+  exit 64
+fi
+"$tmp/wasi-check-imports" --profile "$profile_path" --tier "$tier" "$module" \
   >"$tmp/imports.out" 2>"$tmp/imports.err"
 imports_code=$?
 
@@ -334,6 +348,10 @@ elif [ "$imports_code" -eq 1 ]; then
   first="${first:0:160}"
   summary refused "${common_fields[@]}" "run=skipped" "problems=1" "first=${first:-unknown}" "exit=1"
   exit 1
+elif [ "$imports_code" -eq 4 ]; then
+  printf '%s\n' "$(<"$tmp/imports.err")" >&2
+  summary profile-missing "reason=unparseable" "tier=$tier" "profile=$profile_path" "exit=4"
+  exit 4
 elif [ "$imports_code" -eq 2 ]; then
   reason="$(grep -oE 'WASI-IMPORTS\|[a-z-]+' "$tmp/imports.err" | head -n1)"
   reason="${reason#WASI-IMPORTS|}"

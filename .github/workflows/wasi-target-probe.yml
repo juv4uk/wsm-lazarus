@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl build-essential
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl binutils curl build-essential
           fpc -iV
           # wasmtime — офіційний бінарник; якщо мережа недоступна, зонд це
           # зафіксує, а не вдасть успіх.
@@ -99,7 +99,7 @@ jobs:
       - name: Check the import enforcement
         # Перша точка, де профіль імпортів справді застосовується до модуля, а не
         # описується в документі. Тести будують wasm байтами, компілятор не потрібен.
-        run: python3 tests/test_wasi_check_imports.py
+        run: timeout 180s bash tests/test-wasi-imports.sh
 
       - name: Check the adoption path
         # Інший репозиторій мусить уміти взяти перевірку, скопіювавши два файли

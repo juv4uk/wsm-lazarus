@@ -156,7 +156,7 @@ bash scripts/build-fpc-wasip1.sh --build --probe   # і довести діло�
 
 Профіль імпортів застосовується до модуля не документом, а точкою входу
 `scripts/wasi-conformance.sh`. Іншому репозиторію достатньо скопіювати два файли
-контракту (`scripts/wasi-check-imports.py`, `wasi/wasi-profile.snapshot.json`) і
+контракту (`scripts/wasi-check-imports.lpr`, `scripts/wasiimports.pas`, `wasi/wasi-profile.snapshot.json`) і
 саму точку входу; коди виходу, крок workflow, порядок оновлення знімка й межі
 доказу описані в [`docs/wasi-adopt-in-another-repo.md`](wasi-adopt-in-another-repo.md).
 Всиновлення перевіряє `scripts/wasi-selftest-adoption.sh` — він проходить цей
