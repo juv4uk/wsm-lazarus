@@ -23,6 +23,7 @@ BIN_DIR="$BUILD_DIR/bin"
 "$ROOT/scripts/check-pin.sh"
 "$ROOT/scripts/check-no-stale-pin-hardcode.sh"
 "$ROOT/scripts/check-no-lcl.sh"
+bash "$ROOT/scripts/test-verified-fpc-trigger-shape.sh"
 
 if ! command -v "$FPC_BIN" >/dev/null 2>&1; then
   echo "DOMAIN-FAIL missing Free Pascal compiler: $FPC_BIN" >&2
