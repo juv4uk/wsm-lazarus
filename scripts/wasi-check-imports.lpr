@@ -3,7 +3,7 @@ program wasi_check_imports;
 {$mode objfpc}{$H+}{$codepage utf8}
 
 uses
-  SysUtils, wasiimports;
+  cwstring, SysUtils, wasiimports;
 
 procedure Usage;
 begin
