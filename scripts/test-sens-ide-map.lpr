@@ -7,11 +7,17 @@ type
   TOpenProbe=class
     Count:Integer;
     LastPath:String;
+    SessionCount:Integer;
     procedure OpenPath(const Path:String);
+    procedure OpenSession;
   end;
 procedure TOpenProbe.OpenPath(const Path:String);
 begin
   Inc(Count);LastPath:=Path;
+end;
+procedure TOpenProbe.OpenSession;
+begin
+  Inc(SessionCount);
 end;
 procedure Need(Ok:Boolean;const Reason:String);
 begin
@@ -30,7 +36,11 @@ begin
     Need(not Window.OpenEntry(-1),'негативний індекс');
     Need(not Window.OpenEntry(8),'індекс поза межами');
     Need(not Window.OpenEntry(6),'без IDE callback відкриття заборонено');
+    Need(Probe.SessionCount=0,'сеанс запустився без IDE callback');
     Window.OnOpenPath:=@Probe.OpenPath;
+    Window.OnOpenSession:=@Probe.OpenSession;
+    Window.OpenSession;
+    Need(Probe.SessionCount=1,'мапа не передала дію відкриття D3-сеансу');
     Window.Show;
     Application.ProcessMessages;
     Need(Window.Visible,'справжнє графічне LCL-вікно не показано');
@@ -49,7 +59,7 @@ begin
     Need(Probe.Count=2,'callback після відмови');
     Need(Window.SetRepositoryRoot(Root),'відновлення кореня');
     Need(Window.EntryCount=8,'відновлення повної карти');
-    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 негативи=4 відновлення=так');
+    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3=1 негативи=4 відновлення=так');
   finally
     Window.Free;
     Probe.Free;
