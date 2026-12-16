@@ -49,6 +49,23 @@ begin
     raise Exception.Create('оглядач не завантажив усі десять pinned доменів');
   if (Projections.CurrentDomain<>3) or (Projections.CurrentRowCount<>8) then
     raise Exception.Create('оглядач не відкрив точну таблицю D3');
+  { Неправильний pin має очистити всі десять таблиць, після чого
+    той самий екземпляр повинен відновитися на чинному authority. }
+  try
+    Projections.LoadAuthority(WrongAuthorityRoot);
+    raise Exception.Create('оглядач прийняв відсутній pinned root');
+  except
+    on E:Exception do begin
+      if Projections.AuthorityRoot<>'' then
+        raise Exception.Create('оглядач зберіг старий authority після відмови');
+      if Projections.LoadedDomainCount<>0 then
+        raise Exception.Create('оглядач зберіг старі домени після відмови');
+    end;
+  end;
+  Projections.LoadAuthority(AuthorityRoot);
+  if (Projections.LoadedDomainCount<>10) or
+     (Projections.CurrentDomain<>3) or (Projections.CurrentRowCount<>8) then
+    raise Exception.Create('оглядач не відновився на чинному pin');
   Projections.Show;
   Application.ProcessMessages;
   Inc(ProjectionsCount);
@@ -99,7 +116,7 @@ begin
       IncludeTrailingPathDelimiter(ExpandFileName(Root)),
       'мапа не зберегла обраний корінь');
     Need(not Window.OpenEntry(-1),'негативний індекс');
-    Need(not Window.OpenEntry(8),'індекс поза межами');
+    Need(not Window.OpenEntry(9),'індекс поза межами');
     Need(not Window.OpenEntry(6),'без IDE callback відкриття заборонено');
     Need(Probe.SessionCount=0,'сеанс запустився без IDE callback');
     Need(not Window.OpenCompiler,'компілятор відкрився без IDE callback');
