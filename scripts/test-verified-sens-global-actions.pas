@@ -56,7 +56,7 @@ begin
   Need(ActionRegistryContextCount(Registry, acWindow) = SensWorkbenchActionCount,
     'дії не належать контексту вікна');
   Need(ActionRegistryContextCount(Registry, acDesk) = 0,
-    'віконна дія помилково з'явилась на столі');
+    'віконна дія помилково з''явилась на столі');
 
   Need(Registry.Items[MapIndex].Caption = 'Мапа проєкту SENS',
     'змінився підпис мапи');
