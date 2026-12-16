@@ -42,6 +42,7 @@ type
     function EntryPath(Index:Integer):String;
     procedure OpenSession;
     function OpenCompiler:Boolean;
+    property RepositoryRoot:String read FRoot;
     property OnOpenPath:TSensPathOpen read FOnOpenPath write FOnOpenPath;
     property OnOpenSession:TSensSessionOpen read FOnOpenSession write SetOnOpenSession;
     property OnOpenCompiler:TSensCompilerOpen read FOnOpenCompiler write SetOnOpenCompiler;
