@@ -12,19 +12,35 @@ interface
 uses Classes, SysUtils, Forms, Controls, StdCtrls, ComCtrls, Dialogs, ExtCtrls;
 type
   TSensPathOpen = procedure(const Path:String) of object;
+  TSensSessionOpen = procedure of object;
+  TSensCompilerOpen = procedure of object;
+  TSensInspectorOpen = procedure of object;
+  TSensProjectionsOpen = procedure of object;
   TSensMapWindow = class(TForm)
   private
     FRoot:String;
     FPaths:TStringList;
     FList:TListView;
     FStatus:TLabel;
-    FChoose,FOpen:TButton;
+    FChoose,FOpen,FSessionButton,FCompilerButton,FInspectorButton,FProjectionsButton:TButton;
     FOnOpenPath:TSensPathOpen;
+    FOnOpenSession:TSensSessionOpen;
+    FOnOpenCompiler:TSensCompilerOpen;
+    FOnOpenInspector:TSensInspectorOpen;
+    FOnOpenProjections:TSensProjectionsOpen;
     procedure Rebuild;
     procedure AddEntry(const Title,RelativePath,Description:String);
     procedure ChooseClick(Sender:TObject);
     procedure OpenClick(Sender:TObject);
     procedure ItemDoubleClick(Sender:TObject);
+    procedure SessionClick(Sender:TObject);
+    procedure CompilerClick(Sender:TObject);
+    procedure InspectorClick(Sender:TObject);
+    procedure ProjectionsClick(Sender:TObject);
+    procedure SetOnOpenSession(const Handler:TSensSessionOpen);
+    procedure SetOnOpenCompiler(const Handler:TSensCompilerOpen);
+    procedure SetOnOpenInspector(const Handler:TSensInspectorOpen);
+    procedure SetOnOpenProjections(const Handler:TSensProjectionsOpen);
   public
     constructor Create(AOwner:TComponent);override;
     destructor Destroy;override;
@@ -32,7 +48,16 @@ type
     function OpenEntry(Index:Integer):Boolean;
     function EntryCount:Integer;
     function EntryPath(Index:Integer):String;
+    procedure OpenSession;
+    function OpenCompiler:Boolean;
+    function OpenInspector:Boolean;
+    function OpenProjections:Boolean;
+    property RepositoryRoot:String read FRoot;
     property OnOpenPath:TSensPathOpen read FOnOpenPath write FOnOpenPath;
+    property OnOpenSession:TSensSessionOpen read FOnOpenSession write SetOnOpenSession;
+    property OnOpenCompiler:TSensCompilerOpen read FOnOpenCompiler write SetOnOpenCompiler;
+    property OnOpenInspector:TSensInspectorOpen read FOnOpenInspector write SetOnOpenInspector;
+    property OnOpenProjections:TSensProjectionsOpen read FOnOpenProjections write SetOnOpenProjections;
   end;
 implementation
 
@@ -44,7 +69,7 @@ begin
   Width:=980;Height:=590;Position:=poScreenCenter;
   FPaths:=TStringList.Create;
   TopPanel:=TPanel.Create(Self);TopPanel.Parent:=Self;
-  TopPanel.Align:=alTop;TopPanel.Height:=64;
+  TopPanel.Align:=alTop;TopPanel.Height:=104;
   FChoose:=TButton.Create(Self);FChoose.Parent:=TopPanel;
   FChoose.SetBounds(12,12,235,36);
   FChoose.Caption:='Обрати корінь проєкту SENS';
@@ -53,6 +78,30 @@ begin
   FOpen.SetBounds(266,12,240,36);
   FOpen.Caption:='Відкрити вибране в Lazarus';
   FOpen.OnClick:=@OpenClick;
+  FSessionButton:=TButton.Create(Self);FSessionButton.Parent:=TopPanel;
+  FSessionButton.Name:='SENSOpenD3Session';
+  FSessionButton.SetBounds(520,12,230,36);
+  FSessionButton.Caption:='Відкрити сеанс D3';
+  FSessionButton.Enabled:=False;
+  FSessionButton.OnClick:=@SessionClick;
+  FCompilerButton:=TButton.Create(Self);FCompilerButton.Parent:=TopPanel;
+  FCompilerButton.Name:='SENSOpenCompiler';
+  FCompilerButton.SetBounds(765,12,195,36);
+  FCompilerButton.Caption:='Відкрити компілятор';
+  FCompilerButton.Enabled:=False;
+  FCompilerButton.OnClick:=@CompilerClick;
+  FInspectorButton:=TButton.Create(Self);FInspectorButton.Parent:=TopPanel;
+  FInspectorButton.Name:='SENSOpenBinaryInspector';
+  FInspectorButton.SetBounds(12,56,235,34);
+  FInspectorButton.Caption:='Відкрити фізичний інспектор';
+  FInspectorButton.Enabled:=False;
+  FInspectorButton.OnClick:=@InspectorClick;
+  FProjectionsButton:=TButton.Create(Self);FProjectionsButton.Parent:=TopPanel;
+  FProjectionsButton.Name:='SENSOpenProjectionExplorer';
+  FProjectionsButton.SetBounds(260,56,260,34);
+  FProjectionsButton.Caption:='Оглядач шести проєкцій';
+  FProjectionsButton.Enabled:=False;
+  FProjectionsButton.OnClick:=@ProjectionsClick;
   FList:=TListView.Create(Self);FList.Parent:=Self;
   FList.Align:=alClient;FList.ViewStyle:=vsReport;
   FList.RowSelect:=True;FList.ReadOnly:=True;FList.HideSelection:=False;
@@ -109,10 +158,12 @@ begin
       'спільний перевірений backend підтриманих форм');
     AddEntry('Графічний компілятор','gui/sens-wide-compiler.lpi',
       'існуючий Lazarus/LCL проєкт');
-    AddEntry('Фізичний інспектор','gui/sens-inspector.lpi',
-      'існуючий Lazarus/LCL проєкт');
+    AddEntry('Фізичний інспектор','gui/sens_binary_inspector.pas',
+      'спільний LCL unit; форма відкривається без окремого проєкту');
     AddEntry('Тест нативного потоку','scripts/test-irwidefront-potik.sh',
       'механічні ELF64 і незалежний SENS oracle');
+    AddEntry('Оглядач шести проєкцій','gui/sens_projection_explorer.pas',
+      'D1–D10, шість pinned поверхонь, точний пошук і фізичний D7');
   finally
     FList.Items.EndUpdate;
   end;
@@ -188,5 +239,103 @@ function TSensMapWindow.EntryPath(Index:Integer):String;
 begin
   Result:='';
   if (Index>=0) and (Index<FPaths.Count) then Result:=FPaths[Index];
+end;
+
+{ Мапа передає дію до того самого IDE bridge, що й пункт Tools.
+  Віджет не створює сеанс, evaluator чи окремий процес. }
+procedure TSensMapWindow.OpenSession;
+begin
+  if not Assigned(FOnOpenSession) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда відкриття сеансу не підключена';
+    Exit;
+  end;
+  FOnOpenSession;
+  FStatus.Caption:='Команду відкриття сеансу D3 передано IDE';
+end;
+
+procedure TSensMapWindow.SessionClick(Sender:TObject);
+begin
+  OpenSession;
+end;
+
+procedure TSensMapWindow.SetOnOpenSession(const Handler:TSensSessionOpen);
+begin
+  FOnOpenSession:=Handler;
+  FSessionButton.Enabled:=Assigned(FOnOpenSession);
+end;
+
+{ Відкриває вже наявний WideIR-компілятор як вікно тієї самої IDE.
+  Сам компілятор повторно використовує спільний BuildVerifiedWideELF;
+  мапа не створює backend і не підміняє фізичний .sens проєкцією. }
+function TSensMapWindow.OpenCompiler:Boolean;
+begin
+  Result:=False;
+  if not Assigned(FOnOpenCompiler) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда відкриття компілятора не підключена';
+    Exit;
+  end;
+  FOnOpenCompiler;
+  FStatus.Caption:='Команду відкриття компілятора передано IDE';
+  Result:=True;
+end;
+
+procedure TSensMapWindow.CompilerClick(Sender:TObject);
+begin
+  OpenCompiler;
+end;
+
+procedure TSensMapWindow.SetOnOpenCompiler(const Handler:TSensCompilerOpen);
+begin
+  FOnOpenCompiler:=Handler;
+  FCompilerButton.Enabled:=Assigned(FOnOpenCompiler);
+end;
+
+{ Повторно використовує спільну фізичну LCL-форму інспектора.
+  Мапа не копіює T5M reader/binder і не створює друге вікно-процес. }
+function TSensMapWindow.OpenInspector:Boolean;
+begin
+  Result:=False;
+  if not Assigned(FOnOpenInspector) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда фізичного інспектора не підключена';
+    Exit;
+  end;
+  FOnOpenInspector;
+  FStatus.Caption:='Команду фізичного інспектора передано IDE';
+  Result:=True;
+end;
+
+procedure TSensMapWindow.InspectorClick(Sender:TObject);
+begin
+  OpenInspector;
+end;
+
+procedure TSensMapWindow.SetOnOpenInspector(const Handler:TSensInspectorOpen);
+begin
+  FOnOpenInspector:=Handler;
+  FInspectorButton.Enabled:=Assigned(FOnOpenInspector);
+end;
+
+{ Оглядач працює з тим самим pinned catalog усередині процесу IDE. }
+function TSensMapWindow.OpenProjections:Boolean;
+begin
+  Result:=False;
+  if not Assigned(FOnOpenProjections) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда оглядача проєкцій не підключена';
+    Exit;
+  end;
+  FOnOpenProjections;
+  FStatus.Caption:='Команду оглядача шести проєкцій передано IDE';
+  Result:=True;
+end;
+
+procedure TSensMapWindow.ProjectionsClick(Sender:TObject);
+begin
+  OpenProjections;
+end;
+
+procedure TSensMapWindow.SetOnOpenProjections(const Handler:TSensProjectionsOpen);
+begin
+  FOnOpenProjections:=Handler;
+  FProjectionsButton.Enabled:=Assigned(FOnOpenProjections);
 end;
 end.
