@@ -56,7 +56,11 @@ fi
 grep -q 'слово=2' build/m0.2/binaryexec-invalid.err || {
   cat build/m0.2/binaryexec-invalid.err >&2; exit 1;
 }
-grep -q 'unsupported computed native head' build/m0.2/binaryexec-invalid.err || {
+# wsm.nativeeval emits this canonical Ukrainian host diagnostic.  The
+# previous English phrase survived a projection rename and made valid
+# diagnostics look like a lost UTF-8 message.
+grep -Fq 'обчислена голова не є перевіреним замиканням' \
+  build/m0.2/binaryexec-invalid.err || {
   echo 'ДВІЙКОВИЙ-ПРЯМИЙ-ПОМИЛКА: UTF-8 діагностика втрачена' >&2
   cat build/m0.2/binaryexec-invalid.err >&2
   exit 1
