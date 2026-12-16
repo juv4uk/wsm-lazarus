@@ -105,7 +105,7 @@ begin
 
     if FSessionWindow<>nil then begin
       { При зміні кореня не можна мовчки показувати стару сесію. }
-      if not SameText(FSessionWindow.PinnedRoot,PinnedRoot) then
+      if CompareStr(FSessionWindow.PinnedRoot,PinnedRoot)<>0 then
         raise Exception.Create(
           'наявний D3-сеанс прив’язаний до іншого pinned SENS; перезапустіть IDE для зміни кореня');
     end else begin
