@@ -1,6 +1,15 @@
 # G6.151 — реальні FPC-збірки O1/O2, незалежний pinned SENS oracle.
 name: SENS — відтворюваність 22 машинних ELF64 за FPC O1 та O2
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/wideelf-vidtvoriuvanist.yml'
+      - 'scripts/test-wideelf-ci-policy.sh'
+      - 'scripts/test-wideelf-vidtvoriuvanist.sh'
+      - 'scripts/**'
+      - 'src/**'
+      - 'external/sens'
+      - 'refs/fpc-toolchain.properties'
   schedule:
     - cron: '30 2 * * *'
   workflow_dispatch:
@@ -14,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {submodules: false, persist-credentials: false}
       - name: Перевірити матрицю ощадливого CI без сторонніх компіляторів
-        run: python3 scripts/test-wideelf-ci-policy.py
+        run: timeout 15s bash scripts/test-wideelf-ci-policy.sh
       - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
         uses: actions/cache@v4
         with:
