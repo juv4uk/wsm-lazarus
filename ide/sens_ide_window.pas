@@ -15,17 +15,19 @@ type
   TSensSessionOpen = procedure of object;
   TSensCompilerOpen = procedure of object;
   TSensInspectorOpen = procedure of object;
+  TSensProjectionsOpen = procedure of object;
   TSensMapWindow = class(TForm)
   private
     FRoot:String;
     FPaths:TStringList;
     FList:TListView;
     FStatus:TLabel;
-    FChoose,FOpen,FSessionButton,FCompilerButton,FInspectorButton:TButton;
+    FChoose,FOpen,FSessionButton,FCompilerButton,FInspectorButton,FProjectionsButton:TButton;
     FOnOpenPath:TSensPathOpen;
     FOnOpenSession:TSensSessionOpen;
     FOnOpenCompiler:TSensCompilerOpen;
     FOnOpenInspector:TSensInspectorOpen;
+    FOnOpenProjections:TSensProjectionsOpen;
     procedure Rebuild;
     procedure AddEntry(const Title,RelativePath,Description:String);
     procedure ChooseClick(Sender:TObject);
@@ -34,9 +36,11 @@ type
     procedure SessionClick(Sender:TObject);
     procedure CompilerClick(Sender:TObject);
     procedure InspectorClick(Sender:TObject);
+    procedure ProjectionsClick(Sender:TObject);
     procedure SetOnOpenSession(const Handler:TSensSessionOpen);
     procedure SetOnOpenCompiler(const Handler:TSensCompilerOpen);
     procedure SetOnOpenInspector(const Handler:TSensInspectorOpen);
+    procedure SetOnOpenProjections(const Handler:TSensProjectionsOpen);
   public
     constructor Create(AOwner:TComponent);override;
     destructor Destroy;override;
@@ -47,11 +51,13 @@ type
     procedure OpenSession;
     function OpenCompiler:Boolean;
     function OpenInspector:Boolean;
+    function OpenProjections:Boolean;
     property RepositoryRoot:String read FRoot;
     property OnOpenPath:TSensPathOpen read FOnOpenPath write FOnOpenPath;
     property OnOpenSession:TSensSessionOpen read FOnOpenSession write SetOnOpenSession;
     property OnOpenCompiler:TSensCompilerOpen read FOnOpenCompiler write SetOnOpenCompiler;
     property OnOpenInspector:TSensInspectorOpen read FOnOpenInspector write SetOnOpenInspector;
+    property OnOpenProjections:TSensProjectionsOpen read FOnOpenProjections write SetOnOpenProjections;
   end;
 implementation
 
@@ -90,6 +96,12 @@ begin
   FInspectorButton.Caption:='Відкрити фізичний інспектор';
   FInspectorButton.Enabled:=False;
   FInspectorButton.OnClick:=@InspectorClick;
+  FProjectionsButton:=TButton.Create(Self);FProjectionsButton.Parent:=TopPanel;
+  FProjectionsButton.Name:='SENSOpenProjectionExplorer';
+  FProjectionsButton.SetBounds(260,56,260,34);
+  FProjectionsButton.Caption:='Оглядач шести проєкцій';
+  FProjectionsButton.Enabled:=False;
+  FProjectionsButton.OnClick:=@ProjectionsClick;
   FList:=TListView.Create(Self);FList.Parent:=Self;
   FList.Align:=alClient;FList.ViewStyle:=vsReport;
   FList.RowSelect:=True;FList.ReadOnly:=True;FList.HideSelection:=False;
@@ -150,6 +162,8 @@ begin
       'спільний LCL unit; форма відкривається без окремого проєкту');
     AddEntry('Тест нативного потоку','scripts/test-irwidefront-potik.sh',
       'механічні ELF64 і незалежний SENS oracle');
+    AddEntry('Оглядач шести проєкцій','gui/sens_projection_explorer.pas',
+      'D1–D10, шість pinned поверхонь, точний пошук і фізичний D7');
   finally
     FList.Items.EndUpdate;
   end;
@@ -299,5 +313,29 @@ procedure TSensMapWindow.SetOnOpenInspector(const Handler:TSensInspectorOpen);
 begin
   FOnOpenInspector:=Handler;
   FInspectorButton.Enabled:=Assigned(FOnOpenInspector);
+end;
+
+{ Оглядач працює з тим самим pinned catalog усередині процесу IDE. }
+function TSensMapWindow.OpenProjections:Boolean;
+begin
+  Result:=False;
+  if not Assigned(FOnOpenProjections) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда оглядача проєкцій не підключена';
+    Exit;
+  end;
+  FOnOpenProjections;
+  FStatus.Caption:='Команду оглядача шести проєкцій передано IDE';
+  Result:=True;
+end;
+
+procedure TSensMapWindow.ProjectionsClick(Sender:TObject);
+begin
+  OpenProjections;
+end;
+
+procedure TSensMapWindow.SetOnOpenProjections(const Handler:TSensProjectionsOpen);
+begin
+  FOnOpenProjections:=Handler;
+  FProjectionsButton.Enabled:=Assigned(FOnOpenProjections);
 end;
 end.
