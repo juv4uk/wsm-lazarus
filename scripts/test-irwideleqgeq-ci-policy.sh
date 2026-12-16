@@ -71,7 +71,7 @@ verify() {
   need_contains "$oracle" 'SENS_ORACLE_BIN: ./sens-oracle/target/debug/sens' "oracle executable не передано в runner" || return 1
   need_contains "$oracle" 'timeout 900s bash scripts/test-irwideleqgeq.sh' "oracle не виконує повний D4/D5 runner" || return 1
 
-  if grep -Fq 'python' "$machine" || grep -Eq '(^|[[:space:]])awk([[:space:]]|$)' "$machine"; then
+  if grep -Fq 'python' "$machine" || grep -Eq '(^|[[:space:]])awk([[:space:];]|$)' "$machine"; then
     fail "native runner має бути без Python та AWK"
     return 1
   fi
