@@ -73,8 +73,7 @@ begin
        'статичний pinned D5 профіль не є ELF64 PIE');
   case Machine of
     cpAdd:Result:=BuildVerifiedDynamicD12AddELF(Anchor,Authority);
-    cpSub:Result:=WrapExactSixByteFrame(
-              BuildVerifiedD12SubStreamELF(Anchor,Authority));
+    cpSub:Result:=BuildVerifiedD12SubStreamELF(Anchor,Authority);
   end;
   VerifySENSELF64(Result,G);
   Need((G.Kind=3) and (G.Entry=120) and
