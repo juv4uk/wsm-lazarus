@@ -12,19 +12,22 @@ interface
 uses Classes, SysUtils, Forms, Controls, StdCtrls, ComCtrls, Dialogs, ExtCtrls;
 type
   TSensPathOpen = procedure(const Path:String) of object;
+  TSensSessionOpen = procedure of object;
   TSensMapWindow = class(TForm)
   private
     FRoot:String;
     FPaths:TStringList;
     FList:TListView;
     FStatus:TLabel;
-    FChoose,FOpen:TButton;
+    FChoose,FOpen,FSessionButton:TButton;
     FOnOpenPath:TSensPathOpen;
+    FOnOpenSession:TSensSessionOpen;
     procedure Rebuild;
     procedure AddEntry(const Title,RelativePath,Description:String);
     procedure ChooseClick(Sender:TObject);
     procedure OpenClick(Sender:TObject);
     procedure ItemDoubleClick(Sender:TObject);
+    procedure SessionClick(Sender:TObject);
   public
     constructor Create(AOwner:TComponent);override;
     destructor Destroy;override;
@@ -32,7 +35,9 @@ type
     function OpenEntry(Index:Integer):Boolean;
     function EntryCount:Integer;
     function EntryPath(Index:Integer):String;
+    procedure OpenSession;
     property OnOpenPath:TSensPathOpen read FOnOpenPath write FOnOpenPath;
+    property OnOpenSession:TSensSessionOpen read FOnOpenSession write FOnOpenSession;
   end;
 implementation
 
@@ -53,6 +58,11 @@ begin
   FOpen.SetBounds(266,12,240,36);
   FOpen.Caption:='Відкрити вибране в Lazarus';
   FOpen.OnClick:=@OpenClick;
+  FSessionButton:=TButton.Create(Self);FSessionButton.Parent:=TopPanel;
+  FSessionButton.SetBounds(520,12,230,36);
+  FSessionButton.Caption:='Відкрити сеанс D3';
+  FSessionButton.Enabled:=False;
+  FSessionButton.OnClick:=@SessionClick;
   FList:=TListView.Create(Self);FList.Parent:=Self;
   FList.Align:=alClient;FList.ViewStyle:=vsReport;
   FList.RowSelect:=True;FList.ReadOnly:=True;FList.HideSelection:=False;
@@ -188,5 +198,22 @@ function TSensMapWindow.EntryPath(Index:Integer):String;
 begin
   Result:='';
   if (Index>=0) and (Index<FPaths.Count) then Result:=FPaths[Index];
+end;
+
+{ Мапа передає дію до того самого IDE bridge, що й пункт Tools.
+  Віджет не створює сеанс, evaluator чи окремий процес. }
+procedure TSensMapWindow.OpenSession;
+begin
+  if not Assigned(FOnOpenSession) then begin
+    FStatus.Caption:='ВІДМОВА: IDE-команда відкриття сеансу не підключена';
+    Exit;
+  end;
+  FOnOpenSession;
+  FStatus.Caption:='Команду відкриття сеансу D3 передано IDE';
+end;
+
+procedure TSensMapWindow.SessionClick(Sender:TObject);
+begin
+  OpenSession;
 end;
 end.
