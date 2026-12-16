@@ -12,65 +12,72 @@ trap 'rm -rf "$TMP"' EXIT
 fail() { printf 'G6.169-ПОЛІТИКА-ВІДМОВА: %s\n' "$*" >&2; return 1; }
 contains() { grep -Fq -- "$2" "$1"; }
 line_is() { grep -Fqx -- "$2" "$1"; }
+need_contains() { contains "$1" "$2" || { fail "$3"; return 1; }; }
+need_line() { line_is "$1" "$2" || { fail "$3"; return 1; }; }
 
 verify() {
   local workflow="$1" machine="$2"
   local events="$TMP/events.$$" native="$TMP/native.$$" oracle="$TMP/oracle.$$"
-  [[ -r "$workflow" && -r "$machine" ]] || fail "немає читабельного workflow або native-тесту"
+  [[ -r "$workflow" && -r "$machine" ]] || { fail "немає читабельного workflow або native-тесту"; return 1; }
   sed -n '/^on:$/,/^permissions:$/p' "$workflow" >"$events"
   sed -n '/^  native:$/,/^  oracle:$/p' "$workflow" >"$native"
   sed -n '/^  oracle:$/,$p' "$workflow" >"$oracle"
 
-  line_is "$events" '  pull_request:' || fail "втрачено PR-тригер"
-  line_is "$events" '  schedule:' || fail "втрачено нічний тригер"
-  line_is "$events" '  workflow_dispatch:' || fail "втрачено ручний тригер"
-  if grep -Eq '^  push:' "$events"; then fail "важкий workflow не повинен запускатися на кожний push"; fi
-  line_is "$events" "    - cron: '20 3 * * *'" || fail "змінено нічний графік"
+  need_line "$events" '  pull_request:' "втрачено PR-тригер" || return 1
+  need_line "$events" '  schedule:' "втрачено нічний тригер" || return 1
+  need_line "$events" '  workflow_dispatch:' "втрачено ручний тригер" || return 1
+  if grep -Eq '^  push:' "$events"; then fail "важкий workflow не повинен запускатися на кожний push"; return 1; fi
+  need_line "$events" "    - cron: '20 3 * * *'" "змінено нічний графік" || return 1
   for path in \
     '.github/workflows/irwide-numberp.yml' \
     'scripts/test-irwide-numberp-ci-policy.sh' \
     'scripts/**' 'src/**' 'external/sens' 'refs/fpc-toolchain.properties'; do
-    line_is "$events" "      - '$path'" || fail "PR не охоплює $path"
+    need_line "$events" "      - '$path'" "PR не охоплює $path" || return 1
   done
   if grep -Fq 'python3' "$workflow" || grep -Fq '.py' "$workflow"; then
     fail "workflow досі викликає Python або старий Python guard"
+    return 1
   fi
 
-  contains "$native" 'runs-on: ubuntu-24.04' || fail "native job змінив runner"
-  contains "$native" 'bash ./scripts/fpc-restore.sh' || fail "native job втратив pinned FPC"
-  contains "$native" 'apt-get install -y --no-install-recommends binutils git' || fail "native job втратив binutils/git"
-  contains "$native" 'timeout 12s bash scripts/test-irwide-numberp-ci-policy.sh' || fail "не запускається Bash policy guard"
-  contains "$native" 'timeout 480s bash ./scripts/test-irwidenumberp.sh' || fail "втрачено реальні FPC/ELF свідки"
+  need_contains "$native" 'runs-on: ubuntu-24.04' "native job змінив runner" || return 1
+  need_contains "$native" 'bash ./scripts/fpc-restore.sh' "native job втратив pinned FPC" || return 1
+  need_contains "$native" 'apt-get install -y --no-install-recommends binutils git' "native job втратив binutils/git" || return 1
+  need_contains "$native" 'timeout 12s bash scripts/test-irwide-numberp-ci-policy.sh' "не запускається Bash policy guard" || return 1
+  need_contains "$native" 'timeout 480s bash ./scripts/test-irwidenumberp.sh' "втрачено реальні FPC/ELF свідки" || return 1
   for heavy in 'cargo build' 'rust-toolchain' 'install-zig' 'sens-oracle'; do
-    if contains "$native" "$heavy"; then fail "дорогий незалежний oracle потрапив у швидкий native job: $heavy"; fi
+    if contains "$native" "$heavy"; then fail "дорогий незалежний oracle потрапив у швидкий native job: $heavy"; return 1; fi
   done
 
-  contains "$oracle" "if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'" || fail "дорогий oracle дозволено не на PR/manual"
-  contains "$oracle" 'needs: native' || fail "oracle не залежить від успішного native"
-  contains "$oracle" 'repository: juv4uk/sens' || fail "втрачено незалежний SENS checkout"
-  contains "$oracle" 'ref: 2c498b35af53c085450eac6f51b87facf7f9aa47' || fail "змінено pinned SENS authority"
-  contains "$oracle" 'dtolnay/rust-toolchain@1.99.0' || fail "втрачено pinned Rust toolchain"
-  contains "$oracle" './sens-oracle/.github/actions/install-zig' || fail "втрачено pinned Zig installer"
-  contains "$oracle" 'cargo build --locked -p sens-cli --bin sens' || fail "втрачено незалежну збірку SENS"
-  contains "$oracle" "REQUIRE_SENS_ORACLE: '1'" || fail "oracle може непомітно пропускатися"
-  contains "$oracle" 'timeout 480s bash ./scripts/test-irwidenumberp.sh' || fail "oracle не звіряє повний фізичний корпус"
+  need_contains "$oracle" "if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'" "дорогий oracle дозволено не на PR/manual" || return 1
+  need_contains "$oracle" 'needs: native' "oracle не залежить від успішного native" || return 1
+  need_contains "$oracle" 'repository: juv4uk/sens' "втрачено незалежний SENS checkout" || return 1
+  need_contains "$oracle" 'ref: 2c498b35af53c085450eac6f51b87facf7f9aa47' "змінено pinned SENS authority" || return 1
+  need_contains "$oracle" 'dtolnay/rust-toolchain@1.99.0' "втрачено pinned Rust toolchain" || return 1
+  need_contains "$oracle" './sens-oracle/.github/actions/install-zig' "втрачено pinned Zig installer" || return 1
+  need_contains "$oracle" 'cargo build --locked -p sens-cli --bin sens' "втрачено незалежну збірку SENS" || return 1
+  need_contains "$oracle" "REQUIRE_SENS_ORACLE: '1'" "oracle може непомітно пропускатися" || return 1
+  need_contains "$oracle" 'timeout 480s bash ./scripts/test-irwidenumberp.sh' "oracle не звіряє повний фізичний корпус" || return 1
 
-  contains "$machine" 'energy=NOT-MEASURED' || fail "неправдиво заявляється енергетичне вимірювання"
-  contains "$machine" 'test "$PASS" -eq 17' || fail "ослаблено кількість позитивних ELF"
-  contains "$machine" 'test "$NEG" -eq 22' || fail "ослаблено кількість негативних ELF"
-  contains "$machine" 'cmp "$TMP/$tag.expected.oracle" "$TMP/$tag.oracle"' || fail "втрачено byte-exact oracle parity"
+  need_contains "$machine" 'energy=NOT-MEASURED' "неправдиво заявляється енергетичне вимірювання" || return 1
+  need_contains "$machine" 'test "$PASS" -eq 17' "ослаблено кількість позитивних ELF" || return 1
+  need_contains "$machine" 'test "$NEG" -eq 22' "ослаблено кількість негативних ELF" || return 1
+  need_contains "$machine" 'cmp "$TMP/$tag.expected.oracle" "$TMP/$tag.oracle"' "втрачено byte-exact oracle parity" || return 1
 }
 mutate() {
   local source="$1" target="$2" before="$3" after="$4" content changed
   content="$(cat "$source")"
-  [[ "$content" == *"$before"* ]] || fail "не знайдено основу негативної мутації: $before"
+  [[ "$content" == *"$before"* ]] || { fail "не знайдено основу негативної мутації: $before"; return 1; }
   changed="${content/"$before"/"$after"}"
-  [[ "$changed" != "$content" ]] || fail "мутація не змінила вхід: $before"
+  [[ "$changed" != "$content" ]] || { fail "мутація не змінила вхід: $before"; return 1; }
   printf '%s\n' "$changed" >"$target"
 }
 reject_mutation() {
   local label="$1" workflow="$2" machine="$3"
-  if verify "$workflow" "$machine" >"$TMP/mutation.out" 2>&1; then fail "пропущено негативну мутацію: $label"; fi
+  if verify "$workflow" "$machine" >"$TMP/mutation.out" 2>&1; then
+    fail "пропущено негативну мутацію: $label"
+    return 1
+  fi
+  return 0
 }
 
 verify "$WORKFLOW" "$MACHINE"
