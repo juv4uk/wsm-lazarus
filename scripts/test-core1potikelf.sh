@@ -82,8 +82,8 @@ for op in a s; do
     grep -Eiq 'sub[[:space:]]+eax,r9d' "$TMP/$op.asm"
   fi
 done
-# ADD Core1 machine має той самий результат, що pinned WideIR dynamic ADD,
-# але source admission пройшов оригінальний бібліотечний DEFINE.
+# ADD Core1 machine має той самий результат, що pinned WideIR dynamic ADD;
+# source admission перевіряє exact D5 primitive через pinned D5 table + WideIR.
 timeout 50s "$TMP/bin/senswideaddpotik" \
   --зібрати-D5-додавання-потік "$TMP/data/a00.sens" "$TMP/donor.elf" \
   >"$TMP/donor.out" 2>"$TMP/donor.err"
