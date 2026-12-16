@@ -28,6 +28,8 @@ bash -n "$ROOT/scripts/test-irwide-numberp-ci-policy.sh"
 timeout 12s bash "$ROOT/scripts/test-irwide-numberp-ci-policy.sh"
 bash -n "$ROOT/scripts/test-elf-d12-add-ci-policy.sh"
 timeout 12s bash "$ROOT/scripts/test-elf-d12-add-ci-policy.sh"
+bash -n "$ROOT/scripts/test-irwideleqgeq-ci-policy.sh"
+timeout 30s bash "$ROOT/scripts/test-irwideleqgeq-ci-policy.sh"
 bash -n "$ROOT/scripts/test-sens-ide-ir-trigger.sh"
 bash "$ROOT/scripts/test-sens-ide-ir-trigger.sh"
 # Runner-и є частиною FPC gate: їхні оракули не повинні повертати Python/AWK.
