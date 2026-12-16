@@ -62,6 +62,7 @@ YML
 
 cat > "$TMP/.github/workflows/night-cached.yml" <<'YML'
 name: nightly cached
+# fp-compiler is restored via the shared cache helper.
 on:
   schedule:
     - cron: "15 3 * * *"
