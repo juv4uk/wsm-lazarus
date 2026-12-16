@@ -2,8 +2,9 @@
   Немає виконання .sens або прихованого текстового SENS dispatch. }
 program test_sens_ide_map;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses Interfaces,Forms,SysUtils,Classes,sens_ide_window;
+uses Interfaces,Forms,SysUtils,Classes,StdCtrls,sens_ide_window;
 type
+  TButtonClickAccess=class(TButton);
   TOpenProbe=class
     Count:Integer;
     LastPath:String;
@@ -30,6 +31,7 @@ begin
   if not Ok then raise Exception.Create('КАРТА-IDE-ПРОВАЛ: '+Reason);
 end;
 var Window:TSensMapWindow;Probe:TOpenProbe;Root,WrongRoot:String;
+    SessionButton,CompilerButton:TButton;
 begin
   if ParamCount<>2 then Halt(64);
   Root:=ParamStr(1);WrongRoot:=ParamStr(2);
@@ -45,16 +47,24 @@ begin
     Need(Probe.SessionCount=0,'сеанс запустився без IDE callback');
     Need(not Window.OpenCompiler,'компілятор відкрився без IDE callback');
     Need(Probe.CompilerCount=0,'компілятор запустився без IDE callback');
+    SessionButton:=TButton(Window.FindComponent('SENSOpenD3Session'));
+    CompilerButton:=TButton(Window.FindComponent('SENSOpenCompiler'));
+    Need(SessionButton<>nil,'кнопку D3-сеансу не створено як компонент LCL');
+    Need(CompilerButton<>nil,'кнопку компілятора не створено як компонент LCL');
+    Need(not SessionButton.Enabled,'D3-кнопка активна без IDE callback');
+    Need(not CompilerButton.Enabled,'кнопка компілятора активна без IDE callback');
     Window.OnOpenPath:=@Probe.OpenPath;
     Window.OnOpenSession:=@Probe.OpenSession;
     Window.OnOpenCompiler:=@Probe.OpenCompiler;
-    Window.OpenSession;
-    Need(Probe.SessionCount=1,'мапа не передала дію відкриття D3-сеансу');
-    Need(Window.OpenCompiler,'мапа не передала дію відкриття компілятора');
-    Need(Probe.CompilerCount=1,'мапа не передала дію компілятора рівно один раз');
+    Need(SessionButton.Enabled,'D3-кнопка не активувалася після підключення IDE');
+    Need(CompilerButton.Enabled,'кнопка компілятора не активувалася після підключення IDE');
     Window.Show;
     Application.ProcessMessages;
     Need(Window.Visible,'справжнє графічне LCL-вікно не показано');
+    TButtonClickAccess(SessionButton).Click;
+    Need(Probe.SessionCount=1,'реальна подія D3-кнопки не викликала IDE callback рівно один раз');
+    TButtonClickAccess(CompilerButton).Click;
+    Need(Probe.CompilerCount=1,'реальна подія кнопки компілятора не викликала IDE callback рівно один раз');
     Need(Window.OpenEntry(6),'не відкрився дійсний LCL інспектор');
     Need(Probe.Count=1,'рівно один IDE callback');
     Need(ExtractFileName(Probe.LastPath)='sens-inspector.lpi',
@@ -70,7 +80,7 @@ begin
     Need(Probe.Count=2,'callback після відмови');
     Need(Window.SetRepositoryRoot(Root),'відновлення кореня');
     Need(Window.EntryCount=8,'відновлення повної карти');
-    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3=1 компілятор=1 негативи=6 відновлення=так');
+    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 негативи=8 відновлення=так');
   finally
     Window.Free;
     Probe.Free;
