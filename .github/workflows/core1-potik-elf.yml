@@ -1,4 +1,4 @@
-# G6.161: pinned Core1 DEFINE/LAMBDA → справжній ELF із runtime D12.
+# G6.161: pinned Core1 source + D5 arithmetic primitive → ELF із runtime D12.
 name: Компілятор — фізичний Core1 з двома runtime D12 у ELF
 on:
   schedule:
@@ -64,5 +64,5 @@ jobs:
 
       - name: Чесні межі перевіреного native Core1
         run: |
-          echo 'G6.161: два оригінальні pinned Core1 DEFINE → два реальні ELF із двома runtime D12; 33 машинні signed D12 результати, 7 D24 fail-closed, 14 пошкоджених stdin, 40 незалежних SENS REPL oracle.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'G6.161: два точні pinned D5 primitives (ADD/SUB) → два реальні ELF із двома runtime D12; 33 машинні signed D12 результати, 7 D24 fail-closed, 14 пошкоджених stdin, 40 незалежних SENS REPL oracle.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Це лише вузькі source-backed add/sub механізми: не довільний Core1, не D24 runtime promotion і не вимірювання енергії.' >> "$GITHUB_STEP_SUMMARY"
