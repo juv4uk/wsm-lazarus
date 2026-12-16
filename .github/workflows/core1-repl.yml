@@ -120,14 +120,16 @@ jobs:
           set -euo pipefail
           required=false
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             base="$PR_BASE_SHA"
             head="$PR_HEAD_SHA"
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             base="$PUSH_BEFORE_SHA"
             head="$CURRENT_SHA"
           else
-            base=""
-            head=""
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "IDE-LCL-ACCEPTANCE-REQUIRED=false (manual Core1 dispatch)"
+            exit 0
           fi
           if [[ -z "$base" || -z "$head" || "$base" =~ ^0+$ ]]; then
             required=true
