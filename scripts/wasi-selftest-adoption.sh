@@ -48,6 +48,7 @@ bad() { printf 'FAIL %s\n' "$1" >&2; fail=$((fail + 1)); }
 cp "$checker" "$adopt/wasi-check-imports.lpr"
 cp "$checker_unit" "$adopt/wasiimports.pas"
 cp "$snapshot" "$adopt/wasi-profile.snapshot.json"
+profile="$adopt/wasi-profile.snapshot.json"
 cp "$entry" "$adopt/wasi-conformance.sh"
 
 # --- 2. модулі: лише зафіксовані WASM-фікстури -----------------------------
@@ -162,7 +163,6 @@ fi
 # --- 7. профіль беруть із каталогу всиновлення, а не з репозиторію -----------
 # Якщо перевірка десь підхопила профіль цього репозиторію, підміна місцевого
 # знімка нічого не змінить — і цей випадок це покаже.
-profile="$adopt/wasi-profile.snapshot.json"
 cp "$profile" "$tmp/profile.orig"
 
 sed -i 's/"fd_read",/"__removed_fd_read",/' "$profile"
