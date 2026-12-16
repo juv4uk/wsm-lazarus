@@ -40,11 +40,12 @@ var
   Problems: TStringVector;
   ImportCount: QWord;
   I: Integer;
-  UnknownTier: Boolean;
+  UnknownTier, ProfileExplicit: Boolean;
 begin
   ModulePath := '';
   ProfilePath := 'wasi/wasi-profile.snapshot.json';
   Tier := 'witness';
+  ProfileExplicit := False;
   I := 1;
   while I <= ParamCount do
   begin
@@ -55,7 +56,10 @@ begin
       Halt(0);
     end
     else if TakeValue(Arg, '--profile', I, Value) then
-      ProfilePath := Value
+    begin
+      ProfilePath := Value;
+      ProfileExplicit := True;
+    end
     else if TakeValue(Arg, '--tier', I, Value) then
       Tier := Value
     else if (Arg <> '') and (Arg[1] = '-') then
@@ -85,17 +89,17 @@ begin
     WriteLn(StdErr, 'немає такого модуля: ', ModulePath);
     Halt(2);
   end;
-  if not FileExists(ProfilePath) then
+  if not FileExists(ProfilePath) and not ProfileExplicit then
   begin
     Value := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) +
       'wasi-profile.snapshot.json';
     if FileExists(Value) then
-      ProfilePath := Value
-    else
-    begin
-      WriteLn(StdErr, 'немає такого профілю: ', ProfilePath);
-      Halt(2);
-    end;
+      ProfilePath := Value;
+  end;
+  if not FileExists(ProfilePath) then
+  begin
+    WriteLn(StdErr, 'немає такого профілю: ', ProfilePath);
+    Halt(2);
   end;
 
   if not LoadWasiProfile(ProfilePath, Tier, Profile, ErrorText, UnknownTier) then
