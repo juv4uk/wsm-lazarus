@@ -1,5 +1,5 @@
-{ G6.135 / G6.141 — реальні фізичні свідки двох pinned Core1 DEFINE/LAMBDA
-  -> двоаргументна спеціалізація -> compiled WideIR -> native ELF64.
+{ G6.135 / G6.141 — фізичні свідки двох pinned D5-примітивів
+  -> точна WideIR admission -> native ELF64.
   Тестова таблиця десяткових значень — ЛИШЕ контрольні свідки;
   незалежний SENS REPL перевіряє їх ще раз у CI.
   1) Чому pinned Core1 має фізично містити саме тіло?
@@ -28,12 +28,12 @@ begin
   Right:=EncodeNumericDecimal(R,12);
   Expected:=EncodeNumericDecimal(Wanted,Width);
   if IsSub then begin
-    Oracle:=PinnedCore1SubCall(Repo,Left,Right);
+    Oracle:=PinnedD5SubCall(Repo,Left,Right);
     Image:=BuildPinnedCore1SubELF(Repo,Left,Right);
     Need(Image=BuildPinnedCore1SubELF(Repo,Left,Right),
       'віднімання компілюється невідтворювано '+String(Tag));
   end else begin
-    Oracle:=PinnedCore1AddCall(Repo,Left,Right);
+    Oracle:=PinnedD5AddCall(Repo,Left,Right);
     Image:=BuildPinnedCore1AddELF(Repo,Left,Right);
     Need(Image=BuildPinnedCore1AddELF(Repo,Left,Right),
       'додавання компілюється невідтворювано '+String(Tag));
@@ -87,8 +87,8 @@ begin
     Positive('10','-2047','-1','-2048',12,False);
     Positive('11','1023','1024','2047',12,False);
     Positive('12','-1024','1023','-1',12,False);
-    { Ті самі pinned Core1 D4 DEFINE/LAMBDA та дві точні D7 позиції,
-      але фізичне тіло D5:01011, без локального визначення SUB. }
+    { Той самий pinned D5-примітив віднімання; без локального
+      перевизначення закону SUB і без пошуку Core1 closure. }
     Positive('13','0','0','0',12,True);
     Positive('14','31','42','-11',12,True);
     Positive('15','-12','7','-19',12,True);
