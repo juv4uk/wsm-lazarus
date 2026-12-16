@@ -4,7 +4,10 @@ program test_sens_ide_map;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses Interfaces,Forms,SysUtils,Classes,StdCtrls,sens_ide_window;
 type
-  TButtonClickAccess=class(TButton);
+  TButtonClickAccess=class(TButton)
+  public
+    procedure TriggerClick;
+  end;
   TOpenProbe=class
     Count:Integer;
     LastPath:String;
@@ -14,6 +17,10 @@ type
     procedure OpenSession;
     procedure OpenCompiler;
   end;
+procedure TButtonClickAccess.TriggerClick;
+begin
+  Click;
+end;
 procedure TOpenProbe.OpenPath(const Path:String);
 begin
   Inc(Count);LastPath:=Path;
@@ -64,9 +71,9 @@ begin
     Window.Show;
     Application.ProcessMessages;
     Need(Window.Visible,'справжнє графічне LCL-вікно не показано');
-    TButtonClickAccess(SessionButton).Click;
+    TButtonClickAccess(SessionButton).TriggerClick;
     Need(Probe.SessionCount=1,'реальна подія D3-кнопки не викликала IDE callback рівно один раз');
-    TButtonClickAccess(CompilerButton).Click;
+    TButtonClickAccess(CompilerButton).TriggerClick;
     Need(Probe.CompilerCount=1,'реальна подія кнопки компілятора не викликала IDE callback рівно один раз');
     Need(Window.OpenEntry(6),'не відкрився дійсний LCL інспектор');
     Need(Probe.Count=1,'рівно один IDE callback');
