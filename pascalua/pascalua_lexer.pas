@@ -529,7 +529,10 @@ var
   end;
 
 begin
-  IsDirective := At('{' + AnsiChar(36)) or At('(*' + AnsiChar(36));
+  IsDirective := ((Current = '{') and (FPosition < Length(FSource)) and
+    (FSource[FPosition + 1] = AnsiChar(36))) or
+    (At('(*') and (FPosition + 2 <= Length(FSource)) and
+    (FSource[FPosition + 2] = AnsiChar(36)));
   if IsDirective then Kind := puDirective
   else Kind := puComment;
 

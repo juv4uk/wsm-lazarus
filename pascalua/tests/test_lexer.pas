@@ -172,6 +172,7 @@ var
   Source, Output: RawByteString;
   Map: TPascalUASourceMap;
   Stream: TFileStream;
+  DummyOffset: SizeInt;
 begin
   if Path = '' then Exit;
   Source :=
@@ -187,7 +188,9 @@ begin
     Stream.Free;
   end;
   Check(MapPascalUASourceOffsetToOutput(Map, Length(Source) + 1,
-    Stream.Position), 'compiler smoke EOF mapping');
+    DummyOffset), 'compiler smoke EOF mapping');
+  Check(DummyOffset = Length(Output) + 1,
+    'compiler smoke EOF output offset');
 end;
 
 procedure TestEmptyInput;
