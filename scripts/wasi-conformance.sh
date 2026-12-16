@@ -349,6 +349,10 @@ elif [ "$imports_code" -eq 1 ]; then
   first="${first:0:160}"
   summary refused "${common_fields[@]}" "run=skipped" "problems=1" "first=${first:-unknown}" "exit=1"
   exit 1
+elif [ "$imports_code" -eq 4 ]; then
+  printf '%s\n' "$(<"$tmp/imports.err")" >&2
+  summary profile-missing "reason=unparseable" "tier=$tier" "profile=$profile_path" "exit=4"
+  exit 4
 elif [ "$imports_code" -eq 2 ]; then
   reason="$(grep -oE 'WASI-IMPORTS\|[a-z-]+' "$tmp/imports.err" | head -n1)"
   reason="${reason#WASI-IMPORTS|}"
