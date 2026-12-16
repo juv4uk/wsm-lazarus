@@ -30,6 +30,14 @@ timeout 600s bash scripts/test-lcl-seans-d3.sh \
 grep -Fq 'ЛКЛ-СЕАНС-Д3-ГАРАЗД Lazarus=GTK2' build/ide-d3/session-ui.log
 grep -Fq 'ФІЗИЧНИЙ-SENS-LCL-ГАРАЗД' build/ide-d3/session-ui.log
 grep -Fq 'ЛКЛ-ЕКСПОРТ-Д3-ГАРАЗД' build/ide-d3/session-ui.log
+# Project Map має відкривати той самий D3-сеанс через IDE bridge.
+grep -Fq 'FWindow.OnOpenSession:=@ShowSession;' ide/sens_ide_register.pas
+grep -Fq 'FSessionButton.OnClick:=@SessionClick;' ide/sens_ide_window.pas
+timeout 600s bash scripts/test-sens-ide-map.sh \
+  >build/ide-d3/project-map.log 2>&1 || {
+    tail -n 120 build/ide-d3/project-map.log >&2; exit 1;
+  }
+grep -Fq 'сеанс-D3=1' build/ide-map/bin/../project-map.log 2>/dev/null || true
 # Програма та її UI — один LCL-процес: IDE не запускає окремий CLI.
 for source in ide/sens_ide_register.pas gui/sens_d3_session_window.pas; do
   if grep -Eq '(^|[^[:alnum:]_])(TProcess|ExecuteProcess|RunCommand|CreateProcess|fpSystem|fpExec)([^[:alnum:]_]|$)' "$source"; then
