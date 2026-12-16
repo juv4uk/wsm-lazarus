@@ -6,7 +6,8 @@ interface
 procedure Register;
 implementation
 uses SysUtils, Classes, Forms, Controls, Dialogs, MenuIntf, LazIDEIntf,
-     sens_ide_window,sens_ide_compiler,sens_d3_session_window;
+     sens_ide_window,sens_ide_compiler,sens_d3_session_window,
+     sens_binary_inspector;
 
 type
   TSensIDEBridge=class
@@ -14,13 +15,16 @@ type
     FWindow:TSensMapWindow;
     FCompiler:TSensIDECompiler;
     FSessionWindow:TSensD3SessionWindow;
+    FInspectorWindow:TInspectorForm;
     procedure HideWindow(Sender:TObject;var CloseAction:TCloseAction);
   public
     procedure ShowMap(Sender:TObject);
     procedure ShowCompiler(Sender:TObject);
     procedure ShowSession(Sender:TObject);
+    procedure ShowInspector(Sender:TObject);
     procedure OpenSessionFromMap;
     procedure OpenCompilerFromMap;
+    procedure OpenInspectorFromMap;
     procedure OpenPath(const Path:String);
     destructor Destroy;override;
   end;
@@ -37,6 +41,7 @@ begin
     FWindow.OnOpenPath:=@OpenPath;
     FWindow.OnOpenSession:=@OpenSessionFromMap;
     FWindow.OnOpenCompiler:=@OpenCompilerFromMap;
+    FWindow.OnOpenInspector:=@OpenInspectorFromMap;
   end;
   FWindow.Show;
   FWindow.BringToFront;
@@ -73,6 +78,52 @@ end;
 procedure TSensIDEBridge.OpenCompilerFromMap;
 begin
   ShowCompiler(nil);
+end;
+
+procedure TSensIDEBridge.OpenInspectorFromMap;
+begin
+  ShowInspector(nil);
+end;
+
+{ Той самий physical-inspector TForm тепер живе безпосередньо в IDE.
+  Reader, binder, binary tree та D7 проєкції повторно використовуються
+  з sens_binary_inspector; ніякого другого CLI-процесу або копії логіки. }
+procedure TSensIDEBridge.ShowInspector(Sender:TObject);
+var Root,PinnedRoot:String; Picker:TSelectDirectoryDialog;
+begin
+  try
+    Root:='';
+    if FWindow<>nil then Root:=FWindow.RepositoryRoot;
+    if Root='' then Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
+    if Root='' then begin
+      Picker:=TSelectDirectoryDialog.Create(nil);
+      try
+        Picker.Title:='Оберіть корінь wsm-lazarus із pinned SENS';
+        if not Picker.Execute then Exit;
+        Root:=Picker.FileName;
+      finally
+        Picker.Free;
+      end;
+    end;
+    Root:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
+    PinnedRoot:=IncludeTrailingPathDelimiter(
+      ExpandFileName(Root+'external/sens'));
+    if not FileExists(Root+'AGENTS.md') then
+      raise Exception.Create('не знайдено корінь wsm-lazarus');
+    if FInspectorWindow=nil then begin
+      FInspectorWindow:=TInspectorForm.Create(nil);
+      FInspectorWindow.OnClose:=@HideWindow;
+    end;
+    if (FInspectorWindow.AuthorityRoot<>PinnedRoot) and
+       (not FInspectorWindow.SetAuthorityRoot(PinnedRoot)) then
+      raise Exception.Create(FInspectorWindow.StatusText);
+    FInspectorWindow.Show;
+    FInspectorWindow.BringToFront;
+  except
+    on E:Exception do
+      MessageDlg('Не вдалося відкрити фізичний інспектор SENS: '+E.Message,
+        mtError,[mbOK],0);
+  end;
 end;
 
 procedure TSensIDEBridge.ShowSession(Sender:TObject);
@@ -141,6 +192,7 @@ begin
   FWindow.Free;
   FCompiler.Free;
   FSessionWindow.Free;
+  FInspectorWindow.Free;
   inherited Destroy;
 end;
 
@@ -153,6 +205,8 @@ begin
     'SENS: скомпілювати .sens',@Bridge.ShowCompiler,nil,nil);
   RegisterIDEMenuCommand(itmSecondaryTools,'SENSD3Session',
     'SENS: обмежений сеанс D3',@Bridge.ShowSession,nil,nil);
+  RegisterIDEMenuCommand(itmSecondaryTools,'SENSBinaryInspector',
+    'SENS: фізичний інспектор',@Bridge.ShowInspector,nil,nil);
 end;
 
 finalization
