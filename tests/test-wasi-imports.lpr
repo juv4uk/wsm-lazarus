@@ -238,7 +238,7 @@ begin
 end;
 
 var
-  Witness, Collector: TWasiProfile;
+  Witness, Collector, InvalidProfile: TWasiProfile;
   LoadError, ErrorText: string;
   UnknownTier: Boolean;
   Imports: TTestImports;
@@ -340,7 +340,7 @@ begin
     Inc(Passed);
 
     Require(not LoadWasiProfile('wasi/wasi-profile.snapshot.json',
-      'unknown-tier', Witness, LoadError, UnknownTier),
+      'unknown-tier', InvalidProfile, LoadError, UnknownTier),
       'unknown tier was accepted');
     Require(UnknownTier, 'unknown tier was not classified');
     Inc(Passed);
