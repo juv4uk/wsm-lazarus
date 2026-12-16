@@ -82,8 +82,12 @@ begin
     'lookup стабільного ID змінив індекс');
   Need(ActionRegistryContextCount(Registry, acWindow) = SensWorkbenchActionCount,
     'дії не належать контексту вікна');
-  Need(ActionRegistryContextCount(Registry, acDesk) = 0,
-    'віконна дія помилково з''явилась на столі');
+  Need(ActionRegistryContextCount(Registry, acDesk) = SensWorkbenchActionCount,
+    'глобальні дії не доступні з меню системи');
+  Need(ActionRegistryContextCount(Registry, acIcon) = 0,
+    'глобальна дія помилково додана до контексту значка');
+  Need(ActionRegistryContextCount(Registry, acSelection) = 0,
+    'глобальна дія помилково додана до контексту виділення');
 
   Need(SameUTF8Caption(Registry.Items[MapIndex].Caption, UTF8String('Мапа проєкту SENS')),
     'змінився підпис мапи');
@@ -98,8 +102,10 @@ begin
 
   Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
     'доступний компілятор не можна викликати у вікні');
-  Need(not ActionCanRunInContext(Registry.Items[CompilerIndex], acDesk),
-    'віконна дія доступна в контексті столу');
+  Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acDesk),
+    'глобальний компілятор недоступний із системного меню');
+  Need(not ActionCanRunInContext(Registry.Items[CompilerIndex], acIcon),
+    'глобальна дія доступна в контексті значка');
 
   BeforeCount := Registry.Count;
   Duplicate := Registry.Items[MapIndex];
