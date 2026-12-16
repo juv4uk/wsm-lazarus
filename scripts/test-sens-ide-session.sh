@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# G8.4: Project Map, фізичний інспектор і D3 використовують спільні LCL-форми.
+# G8.5: Project Map, інспектор, оглядач проєкцій і D3 використовують спільні LCL-форми.
 set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -17,6 +17,8 @@ grep -Fq "sens_projection_explorer.pas" ide/sens_ide_map.lpk
 grep -Fq 'FWindow.OnOpenProjections:=@OpenProjectionsFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FWindow.OnOpenInspector:=@OpenInspectorFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FInspectorButton.OnClick:=@InspectorClick;' ide/sens_ide_window.pas
+grep -Fq 'FProjectionsButton.OnClick:=@ProjectionsClick;' ide/sens_ide_window.pas
+grep -Fq 'FWindow.OnOpenProjections:=@OpenProjectionsFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FInspectorWindow.SetAuthorityRoot(PinnedRoot)' ide/sens_ide_register.pas
 grep -Fq "FSessionWindow.ConnectPinned" ide/sens_ide_register.pas
 mkdir -p build/ide-d3
