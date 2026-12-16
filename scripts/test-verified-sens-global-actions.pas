@@ -11,6 +11,17 @@ uses
   vy_actions,
   wsm.sensactions;
 
+type
+  TActionProbe = class
+    Executed: LongInt;
+    procedure Run;
+  end;
+
+procedure TActionProbe.Run;
+begin
+  Inc(Executed);
+end;
+
 var
   Registry: TActionRegistry;
   ErrorText: TActionError;
@@ -19,6 +30,7 @@ var
   BeforeCount: LongInt;
   Duplicate: TActionSpec;
   Accepted: Boolean;
+  Probe: TActionProbe;
 
 procedure Need(Condition: Boolean; const LabelText: String);
 begin
@@ -98,11 +110,37 @@ begin
   Need(Registry.Items[CompilerIndex].DisabledReason <>
     '', 'вимкнена дія не зберегла пояснення');
 
-  Need(SensWorkbenchSetActionState(
-      Registry, SensActionCompilerOpen, aaEnabled, '', False, ErrorText),
-    'не вдалося відновити дію компілятора');
-  Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
-    'відновлена дія лишилася недоступною');
+  Probe := TActionProbe.Create;
+  try
+    Probe.Executed := 0;
+    Need(not SensWorkbenchRunAction(Registry, SensActionCompilerOpen,
+      acWindow, @Probe.Run, ErrorText),
+      'вимкнений compiler callback був викликаний');
+    Need(Probe.Executed = 0, 'вимкнена дія виконала callback');
+
+    Need(not SensWorkbenchRunAction(Registry, SensActionMapOpen,
+      acDesk, @Probe.Run, ErrorText),
+      'дію вікна викликали з контексту столу');
+    Need(Probe.Executed = 0, 'неправильний контекст виконав callback');
+
+    Need(not SensWorkbenchRunAction(Registry, 'sens.unknown',
+      acWindow, @Probe.Run, ErrorText),
+      'невідомий action ID був викликаний');
+    Need(Probe.Executed = 0, 'невідомий ID виконав callback');
+
+    Need(SensWorkbenchSetActionState(
+        Registry, SensActionCompilerOpen, aaEnabled, '', False, ErrorText),
+      'не вдалося відновити дію компілятора');
+    Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
+      'відновлена дія лишилася недоступною');
+
+    Need(SensWorkbenchRunAction(Registry, SensActionMapOpen,
+      acWindow, @Probe.Run, ErrorText),
+      'віконна дія не передала керування callback');
+    Need(Probe.Executed = 1, 'callback не був виконаний рівно один раз');
+  finally
+    Probe.Free;
+  end;
 
   WriteLn('SENS-GLOBAL-ACTIONS-PASS checks=', Checks,
     ' actions=', Registry.Count,
