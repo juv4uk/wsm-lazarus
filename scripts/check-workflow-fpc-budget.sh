@@ -102,8 +102,7 @@ print_inventory_section() {
   printf '%s:\n' "$title"
   if [ -n "$files" ]; then
     for f in $files; do
-      printf '  - `%s`
-' "$f"
+      printf '  - `%s`\n' "$f"
     done
   else
     printf '  - немає\n'
