@@ -529,7 +529,7 @@ var
   end;
 
 begin
-  IsDirective := At('{' + '
+  IsDirective := At('{' + AnsiChar(36)) or At('(*' + AnsiChar(36));
   if IsDirective then Kind := puDirective
   else Kind := puComment;
 
