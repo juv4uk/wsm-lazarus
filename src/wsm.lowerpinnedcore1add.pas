@@ -15,7 +15,7 @@
   4) Чому Core1 runtime не замінює незалежний SENS REPL oracle?
   5) Чому це ще не загальний компілятор усіх 129 визначень? }
 unit wsm.lowerpinnedcore1add;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage utf8}
 interface
 uses SysUtils;
 type ELowerPinnedCore1AddError=class(Exception);
