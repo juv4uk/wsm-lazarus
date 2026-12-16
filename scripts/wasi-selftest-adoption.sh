@@ -175,7 +175,7 @@ expect_not_stdout "пропозицію не видано за контракт"
 cp "$tmp/profile.orig" "$profile"
 
 # --- 9. у каталозі всиновлення немає нічого зайвого -------------------------
-extra="$(cd "$adopt" && ls -1A | grep -vE '^(fixtures|wasi-check-imports\.py|wasi-conformance\.sh|wasi-profile\.snapshot\.json|notes\.txt)$' || true)"
+extra="$(cd "$adopt" && ls -1A | grep -vE '^(fixtures|wasi-check-imports\.lpr|wasiimports\.pas|wasi-conformance\.sh|wasi-profile\.snapshot\.json|notes\.txt)$' || true)"
 if [ -z "$extra" ]; then
   ok "каталог всиновлення містить лише скопійовані файли, модулі й жодного файлу репозиторію"
 else
