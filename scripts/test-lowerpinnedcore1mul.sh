@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# G6.142 — pinned Core1 D4 DEFINE/LAMBDA з ДВОМА exact D7 параметрами
-# -> справжня AOT спеціалізація D5 та 12 ELF64 PIE із T5M stdout.
+# G6.142 — pinned D5:10110 + два exact D12 операнди
+# -> перевірений WideIR lowering, IMUL та native ELF64.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -13,7 +13,6 @@ timeout 180s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
 PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
-test -s external/sens/lib/core1.sens
 grep -Fq '(10110 (ук помножити)' external/sens/lib/domains/d5.lisp
 TMP="$(mktemp -d)"
 trap 'rc=$?; if ((rc != 0)); then
