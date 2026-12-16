@@ -1,5 +1,5 @@
 { G6.150 — три ОКРЕМІ справжні AOT ELF64 із ТРЬОХ оригінальних
-  фізичних Core1 DEFINE, без підміни тіл Pascal.
+  резидентних D5-примітивів, без підміни мовних законів Pascal.
   Вхід: два позичені шляхи до точних D12 packed .sens.
   Owned: повний вміст двох атомів та три ELF bytes, живуть до виходу Run.
   Output: тільки новий приватний каталог 0700 із трьома verified ELF.
@@ -74,9 +74,9 @@ begin
   A:=ReadPhysical(Left);
   B:=ReadPhysical(Right);
 
-  { КОЖЕН donor сам перечитує pinned Core1.sens, перевіряє T5M/D2,
-    точні D7 DEFINE/LAMBDA/параметри та admission у TCore1Selektor.
-    Тут не відтворюються ні бібліотечні тіла, ні числовий закон. }
+  { КОЖЕН donor сам читає pinned D1–D10, перебудовує повний WideIR
+    та допускає точну D5 голову й два D12 операнди. Немає пошуку
+    Core1 DEFINE/LAMBDA або D7 spelling dispatch для резидентних ops. }
   Images[0]:=BuildPinnedCore1AddELF('.',A,B);
   Images[1]:=BuildPinnedCore1SubELF('.',A,B);
   Images[2]:=BuildPinnedCore1MulELF('.',A,B);
