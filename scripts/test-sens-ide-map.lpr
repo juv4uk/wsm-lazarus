@@ -11,6 +11,7 @@ type
     CompilerCount:Integer;
     procedure OpenPath(const Path:String);
     procedure OpenSession;
+    procedure OpenCompiler;
   end;
 procedure TOpenProbe.OpenPath(const Path:String);
 begin
