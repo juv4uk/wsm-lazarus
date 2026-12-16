@@ -517,7 +517,7 @@ function CheckWasiModule(const Data: TWasmBytes;
   out Problems: TStringVector; out FormatError: string): Boolean;
 var
   Sections: TWasmSections;
-  Exports: TStringVector;
+  ExportNamesFound: TStringVector;
   I: SizeInt;
 begin
   ImportCount := 0;
@@ -534,10 +534,10 @@ begin
     Problems := AddString(Problems,
       'модуль має секцію старту; профіль вимагає, щоб _start викликав господар');
 
-  if not ParseExports(Data, Sections[SectionExport], Exports, FormatError) then
+  if not ParseExports(Data, Sections[SectionExport], ExportNamesFound, FormatError) then
     Exit;
   for I := 0 to High(Profile.RequiredExports) do
-    if not ContainsString(Exports, Profile.RequiredExports[I]) then
+    if not ContainsString(ExportNamesFound, Profile.RequiredExports[I]) then
       Problems := AddString(Problems,
         Format('немає обов''язкового експорту ''%s''',
           [Profile.RequiredExports[I]]));
