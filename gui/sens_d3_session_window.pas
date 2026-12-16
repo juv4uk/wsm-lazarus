@@ -366,6 +366,8 @@ var Path,Physical,SavedPath: String; Data,SavedBytes: RawByteString;
     PhysicalWords: TExactWords;
     BeforeCount: QWord;
 begin
+  Check((FPinnedRoot<>'') and DirectoryExists(FPinnedRoot),
+    'сеанс не зберіг корінь фізичного pinned SENS');
   Check((FSession <> nil) and RunButton.Enabled and LoadButton.Enabled,
     'вікно не підключене до справжнього D3-сеансу');
   InputMemo.Text := 'так ні (сполучити так ())';
