@@ -12,6 +12,10 @@ done
 test -s ide/sens_ide_register.pas
 grep -Fq "SENS: обмежений сеанс D3" ide/sens_ide_register.pas
 grep -Fq "sens_d3_session_window.pas" ide/sens_ide_map.lpk
+grep -Fq "sens_binary_inspector.pas" ide/sens_ide_map.lpk
+grep -Fq 'FWindow.OnOpenInspector:=@OpenInspectorFromMap;' ide/sens_ide_register.pas
+grep -Fq 'FInspectorButton.OnClick:=@InspectorClick;' ide/sens_ide_window.pas
+grep -Fq 'FInspectorWindow.SetAuthorityRoot(PinnedRoot)' ide/sens_ide_register.pas
 grep -Fq "FSessionWindow.ConnectPinned" ide/sens_ide_register.pas
 mkdir -p build/ide-d3
 timeout 300s lazbuild --ws=gtk2 -B ide/sens_ide_map.lpk \
@@ -41,7 +45,7 @@ timeout 600s bash scripts/test-sens-ide-map.sh \
   }
 grep -Fq 'SENS-IDE-ГАРАЗД' build/ide-d3/project-map.log
 # Програма та її UI — один LCL-процес: IDE не запускає окремий CLI.
-for source in ide/sens_ide_register.pas gui/sens_d3_session_window.pas; do
+for source in ide/sens_ide_register.pas gui/sens_d3_session_window.pas gui/sens_binary_inspector.pas; do
   if grep -Eq '(^|[^[:alnum:]_])(TProcess|ExecuteProcess|RunCommand|CreateProcess|fpSystem|fpExec)([^[:alnum:]_]|$)' "$source"; then
     echo "SENS-IDE-D3-БЛОКЕР: UI не повинен запускати дочірній процес: $source" >&2
     exit 1
