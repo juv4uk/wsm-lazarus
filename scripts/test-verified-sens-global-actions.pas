@@ -1,0 +1,111 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Перевіряє, що SENS workbench використовує upstream WSM action model.
+  Це host/UI action registry witness, НЕ мовна семантика SENS.
+}
+program test_verified_sens_global_actions;
+{$mode objfpc}{$H+}{$codepage utf8}
+
+uses
+  SysUtils,
+  vy_actions,
+  wsm.sensactions;
+
+var
+  Registry: TActionRegistry;
+  ErrorText: TActionError;
+  Checks: LongInt;
+  MapIndex, CompilerIndex, D3Index, InspectorIndex, ProjectionIndex: LongInt;
+  BeforeCount: LongInt;
+  Duplicate: TActionSpec;
+  Accepted: Boolean;
+
+procedure Need(Condition: Boolean; const LabelText: String);
+begin
+  Inc(Checks);
+  if not Condition then
+  begin
+    WriteLn(StdErr, 'SENS-ACTIONS-FAIL ', LabelText);
+    Halt(1);
+  end;
+end;
+
+begin
+  Checks := 0;
+
+  Need(SensWorkbenchActionsInit(Registry, ErrorText),
+    'каталог дій не ініціалізувався');
+  Need(ErrorText = '', 'помилка лишилася після успішної ініціалізації');
+  Need(Registry.Count = SensWorkbenchActionCount,
+    'кількість дій не збігається');
+
+  MapIndex := SensWorkbenchActionIndex(Registry, SensActionMapOpen);
+  CompilerIndex := SensWorkbenchActionIndex(Registry, SensActionCompilerOpen);
+  D3Index := SensWorkbenchActionIndex(Registry, SensActionD3SessionOpen);
+  InspectorIndex := SensWorkbenchActionIndex(Registry, SensActionInspectorOpen);
+  ProjectionIndex := SensWorkbenchActionIndex(Registry, SensActionProjectionsOpen);
+
+  Need(MapIndex >= 0, 'немає стабільної дії мапи');
+  Need(CompilerIndex >= 0, 'немає стабільної дії компілятора');
+  Need(D3Index >= 0, 'немає стабільної дії D3');
+  Need(InspectorIndex >= 0, 'немає стабільної дії інспектора');
+  Need(ProjectionIndex >= 0, 'немає стабільної дії проєкцій');
+
+  Need(ActionRegistryFindId(Registry, SensActionMapOpen) = MapIndex,
+    'lookup стабільного ID змінив індекс');
+  Need(ActionRegistryContextCount(Registry, acWindow) = SensWorkbenchActionCount,
+    'дії не належать контексту вікна');
+  Need(ActionRegistryContextCount(Registry, acDesk) = 0,
+    'віконна дія помилково з'явилась на столі');
+
+  Need(Registry.Items[MapIndex].Caption = 'Мапа проєкту SENS',
+    'змінився підпис мапи');
+  Need(Registry.Items[CompilerIndex].Caption = 'Компілятор WideIR',
+    'змінився підпис компілятора');
+  Need(Registry.Items[D3Index].Caption = 'Обмежений сеанс D3',
+    'змінився підпис D3');
+  Need(Registry.Items[InspectorIndex].Caption = 'Фізичний інспектор T5M',
+    'змінився підпис інспектора');
+  Need(Registry.Items[ProjectionIndex].Caption = 'Огляд проєкцій доменів',
+    'змінився підпис проєкцій');
+
+  Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
+    'доступний компілятор не можна викликати у вікні');
+  Need(not ActionCanRunInContext(Registry.Items[CompilerIndex], acDesk),
+    'віконна дія доступна в контексті столу');
+
+  BeforeCount := Registry.Count;
+  Duplicate := Registry.Items[MapIndex];
+  Accepted := ActionRegistryRegister(Registry, Duplicate, ErrorText);
+  Need(not Accepted, 'дубль стабільного ID прийнято');
+  Need(Registry.Count = BeforeCount, 'невдала реєстрація змінила реєстр');
+  Need(ErrorText <> '', 'дубль не повернув причину відмови');
+
+  Need(not SensWorkbenchSetActionState(
+      Registry, SensActionCompilerOpen, aaDisabled, '', False, ErrorText),
+    'вимкненій дії дозволено порожню причину');
+  Need(Registry.Items[CompilerIndex].Availability = aaEnabled,
+    'негативний перехід стану змінив дію');
+  Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
+    'невдала зміна стану заблокувала компілятор');
+
+  Need(SensWorkbenchSetActionState(
+      Registry, SensActionCompilerOpen, aaDisabled,
+      'Lazarus IDE-компілятор ще не підключений', False, ErrorText),
+    'не вдалося явно вимкнути непідключений інструмент');
+  Need(not ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
+    'вимкнена дія лишилася викличною');
+  Need(Registry.Items[CompilerIndex].DisabledReason <>
+    '', 'вимкнена дія не зберегла пояснення');
+
+  Need(SensWorkbenchSetActionState(
+      Registry, SensActionCompilerOpen, aaEnabled, '', False, ErrorText),
+    'не вдалося відновити дію компілятора');
+  Need(ActionCanRunInContext(Registry.Items[CompilerIndex], acWindow),
+    'відновлена дія лишилася недоступною');
+
+  WriteLn('SENS-GLOBAL-ACTIONS-PASS checks=', Checks,
+    ' actions=', Registry.Count,
+    ' source=external/wsm-desktop/ui/src/vy_actions.pas',
+    ' duplicate=reject disabled-reason=required contexts=shared');
+end.
