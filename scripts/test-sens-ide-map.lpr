@@ -41,6 +41,9 @@ begin
   try
     Need(Window.SetRepositoryRoot(Root),'дійсний корінь відхилено');
     Need(Window.EntryCount=8,'мапа має рівно 8 наявних координат шляхів');
+    Need(ExpandFileName(Window.RepositoryRoot)=
+      IncludeTrailingPathDelimiter(ExpandFileName(Root)),
+      'мапа не зберегла обраний корінь');
     Need(not Window.OpenEntry(-1),'негативний індекс');
     Need(not Window.OpenEntry(8),'індекс поза межами');
     Need(not Window.OpenEntry(6),'без IDE callback відкриття заборонено');
@@ -76,10 +79,14 @@ begin
     Need(not Window.SetRepositoryRoot(WrongRoot),
       'неправильний корінь допущено');
     Need(Window.EntryCount=0,'старий snapshot лишився після відмови');
+    Need(Window.RepositoryRoot='','після відмови лишився попередній корінь');
     Need(not Window.OpenEntry(6),'відкриття після відмови');
     Need(Probe.Count=2,'callback після відмови');
     Need(Window.SetRepositoryRoot(Root),'відновлення кореня');
     Need(Window.EntryCount=8,'відновлення повної карти');
+    Need(ExpandFileName(Window.RepositoryRoot)=
+      IncludeTrailingPathDelimiter(ExpandFileName(Root)),
+      'не відновлено вибраний корінь');
     WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 негативи=8 відновлення=так');
   finally
     Window.Free;
