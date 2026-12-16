@@ -3,7 +3,7 @@ program test_wasi_imports;
 {$mode objfpc}{$H+}{$codepage utf8}
 
 uses
-  Classes, SysUtils, wasiimports;
+  cwstring, Classes, SysUtils, wasiimports;
 
 type
   TTestImport = record
