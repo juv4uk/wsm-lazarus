@@ -1,0 +1,58 @@
+name: SENS — D3-сеанс усередині Lazarus IDE
+on:
+  pull_request:
+    paths:
+      - "gui/sens_d3_session_window.pas"
+      - "gui/sens-seans-d3.lpr"
+      - "gui/sens-seans-d3.lpi"
+      - "ide/sens_ide_register.pas"
+      - "ide/sens_ide_map.lpk"
+      - "ide/README.uk.md"
+      - "scripts/test-sens-ide-session.sh"
+      - ".github/workflows/lazarus-sens-ide-session.yml"
+      - "external/sens"
+      - "src/wsm.session*"
+      - "src/wsm.nativeeval.pas"
+  push:
+    branches: [main]
+    paths:
+      - "gui/sens_d3_session_window.pas"
+      - "gui/sens-seans-d3.lpr"
+      - "gui/sens-seans-d3.lpi"
+      - "ide/sens_ide_register.pas"
+      - "ide/sens_ide_map.lpk"
+      - "ide/README.uk.md"
+      - "scripts/test-sens-ide-session.sh"
+      - ".github/workflows/lazarus-sens-ide-session.yml"
+      - "external/sens"
+      - "src/wsm.session*"
+      - "src/wsm.nativeeval.pas"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ide-d3-session:
+    name: FPC 3.2.2 + Lazarus IDEIntf + GTK2/Xvfb — той самий D3-сеанс
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Отримати вихідний код
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Встановити FPC та Lazarus
+        run: |
+          set -euo pipefail
+          timeout 360s sudo apt-get update
+          timeout 360s sudo apt-get install -y fp-compiler fpc-source lcl-gtk2-3.0 lcl-utils-3.0 lazarus-src-3.0 lazarus-ide-3.0 xvfb xauth
+          fpc -iV
+          lazbuild --version
+      - name: Матеріалізувати точний pinned SENS Contract 12.0
+        run: timeout 240s bash scripts/sync-authority.sh
+      - name: Перевірити IDE-команду та той самий LCL-сеанс
+        run: timeout 900s bash scripts/test-sens-ide-session.sh
+      - name: Межі доказу
+        run: |
+          echo 'Перевірено design-time IDEIntf build та повторно використаний GTK2/Xvfb LCL-сеанс.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Це обмежений D3, не повний REPL/Core4 і не доказ інсталяції у повну IDE.' >> "$GITHUB_STEP_SUMMARY"
