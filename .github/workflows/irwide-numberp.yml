@@ -9,8 +9,9 @@ on:
     paths:
       - '.github/workflows/irwide-numberp.yml'
       - 'scripts/test-irwide-numberp-ci-policy.sh'
-      - 'scripts/test-irwidenumberp.sh'
-      - 'scripts/sync-authority.sh'
+      - 'scripts/**'
+      - 'src/**'
+      - 'external/sens'
       - 'refs/fpc-toolchain.properties'
   schedule:
     - cron: '20 3 * * *'
