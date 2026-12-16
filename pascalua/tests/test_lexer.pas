@@ -94,6 +94,8 @@ begin
     '{$mode objfpc}' + LineEnding +
     '{ початок кінець }' + LineEnding +
     '(* зовнішній { внутрішній } коментар *)' + LineEnding +
+    '(*$IFDEF FPC*)' + LineEnding +
+    '&початок := 1;' + LineEnding +
     'початок' + LineEnding +
     '  текст := ''початок it''''s кінець'';' + LineEnding +
     '  // кінець' + LineEnding +
@@ -106,6 +108,8 @@ begin
     '{$mode objfpc}' + LineEnding +
     '{ початок кінець }' + LineEnding +
     '(* зовнішній { внутрішній } коментар *)' + LineEnding +
+    '(*$IFDEF FPC*)' + LineEnding +
+    '&початок := 1;' + LineEnding +
     'begin' + LineEnding +
     '  текст := ''початок it''''s кінець'';' + LineEnding +
     '  // кінець' + LineEnding +
@@ -121,6 +125,21 @@ begin
   Check(CodeBeginOffset > 0, 'test source code keyword not found');
   CodeBeginOutput := FindBytes(Output, 'begin' + LineEnding);
   Check(CodeBeginOutput > 0, 'translated code keyword not found');
+  begin
+    var DummyOffset: SizeInt;
+    Check(MapPascalUASourceOffsetToOutput(Map, CodeBeginOffset, DummyOffset),
+      'source-to-output mapping did not find keyword');
+    Check(DummyOffset = CodeBeginOutput,
+      'source-to-output mapping returned wrong offset');
+    Check(MapPascalUAOutputOffsetToSource(Map, CodeBeginOutput, DummyOffset),
+      'output-to-source mapping did not find keyword');
+    Check(DummyOffset = CodeBeginOffset,
+      'output-to-source mapping returned wrong offset');
+    Check(MapPascalUASourceOffsetToOutput(Map, Length(Source) + 1, DummyOffset),
+      'source EOF mapping missing');
+    Check(DummyOffset = Length(Output) + 1,
+      'source EOF mapping has wrong output offset');
+  end;
 
   FoundCodeBegin := False;
   for I := 0 to High(Map) do
