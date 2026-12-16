@@ -2,8 +2,14 @@
 # Зберігає G6.162 machine/parity скрипт; не запускає Rust+Zig на кожен PR push.
 name: SENS — адаптивне фізичне D12 D24 додавання в ELF64
 on:
-  schedule:
-    - cron: '52 5 * * *'
+  pull_request:
+    paths:
+      - '.github/workflows/elf-d12-add-adaptive.yml'
+      - 'scripts/test-elf-d12-add-ci-policy.sh'
+      - 'scripts/**'
+      - 'src/**'
+      - 'external/sens'
+      - 'refs/fpc-toolchain.properties'
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,15 +33,14 @@ jobs:
           set -euo pipefail
           bash ./scripts/fpc-restore.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils git python3
+          sudo apt-get install -y --no-install-recommends binutils git
           fpc -iV
-      - name: Перевірити відсутність дорогого Rust Zig на PR та негативні мутації
-        run: python3 scripts/test-elf-d12-add-ci-policy.py
+      - name: Перевірити політику подій та ELF без Python
+        run: timeout 12s bash scripts/test-elf-d12-add-ci-policy.sh
       - name: Перевірити фізичні D12 і D24 в нативній машині
         run: timeout 950s bash scripts/test-elfd12addpotikadaptive.sh
   oracle:
-    # Незалежний pinned oracle зберігаємо, але тільки за явним запитом:
-    # на PR кожний новий SHA запускає дешевший native FPC/ELF/T5M.
+    # Незалежний pinned oracle тільки за явним ручним запитом; native PR лишається FPC/ELF.
     if: github.event_name == 'workflow_dispatch'
     needs: native
     runs-on: ubuntu-24.04
@@ -63,7 +68,7 @@ jobs:
           set -euo pipefail
           bash ./scripts/fpc-restore.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils git python3
+          sudo apt-get install -y --no-install-recommends binutils git
           fpc -iV
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./sens-oracle/.github/actions/install-zig
