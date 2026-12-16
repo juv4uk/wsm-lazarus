@@ -37,6 +37,7 @@ on:
       - 'external/sens'
       - '.github/workflows/**'
       - 'scripts/check-workflow-fpc-budget.sh'
+      - 'scripts/test-verified-fpc-trigger-shape.sh'
       - 'scripts/test-fpc-budget-annotations.sh'
       - 'scripts/gh-annotate.sh'
       - 'scripts/test-gh-annotate.sh'
@@ -64,6 +65,7 @@ on:
       - 'external/sens'
       - '.github/workflows/**'
       - 'scripts/check-workflow-fpc-budget.sh'
+      - 'scripts/test-verified-fpc-trigger-shape.sh'
       - 'scripts/test-fpc-budget-annotations.sh'
       - 'scripts/gh-annotate.sh'
       - 'scripts/test-gh-annotate.sh'
@@ -95,6 +97,10 @@ jobs:
           submodules: false
       - name: Бюджет FPC-workflow на push і pull_request
         run: bash ./scripts/check-workflow-fpc-budget.sh
+
+      - name: Форма FPC-тригерів — лише Bash
+        shell: bash
+        run: bash ./scripts/test-verified-fpc-trigger-shape.sh
 
       - name: Гейт бюджету називає причину (анотація для UI)
         shell: bash
