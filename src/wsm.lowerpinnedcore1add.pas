@@ -92,7 +92,7 @@ procedure AdmitPinnedD5Program(const RepoRoot:String;
   const LeftPhysical,RightPhysical,ExpectedHead:RawByteString;
   out ProgramPhysical:RawByteString);
 var L,R:RawByteString;W:TExactWords;Authority:RawByteString;
-    Tables:TDomainSet;IR:TWideIR;Stats:TWideIRWideIRGuardStats;
+    Tables:TDomainSet;IR:TWideIR;Stats:TWideIRGuardStats;
 begin
   ProgramPhysical:='';
   Need((ExpectedHead='01010') or (ExpectedHead='01011'),
@@ -166,7 +166,7 @@ function PinnedCore1BinaryCall(const RepoRoot:String;
 var ProgramPhysical:RawByteString;Runtime:TCore1Selektor;
 begin
   AdmitPinnedD5Program(RepoRoot,LeftPhysical,RightPhysical,ExpectedHead,
-    L,R,ProgramPhysical);
+    ProgramPhysical);
   Runtime:=TCore1Selektor.Create(RepoRoot);
   try
     Result:=Runtime.EvaluateExpression(ProgramPhysical);
@@ -174,12 +174,12 @@ begin
 end;
 
 { Позичені параметри — canonical паковані D12 T5M; повернені bytes ELF
-  або T5M є owned managed RawByteString. Відбувається тільки фізична
-  спеціалізація вже ратифікованих DEFINE, без Pascal-копії функцій.
-  1) Як знайти точне тіло DEFINE без його текстової назви?
-  2) Чому не можна звузити D24 до D12?
-  3) Хто перевіряє фактичний x86-64 ELF?
-  4) Чому результат Core1 runtime не замінює pinned SENS REPL? }
+  або T5M є owned managed RawByteString. Спеціалізується точна D5
+  ідентичність, допущена pinned domain table та WideIR, без Pascal-копії
+  числового закону.
+  1) Чому не можна звузити D24 до D12?
+  2) Хто перевіряє фактичний x86-64 ELF?
+  3) Чому Core1 consistency witness не замінює pinned SENS REPL? }
 function BuildPinnedCore1AddELF(const RepoRoot:String;
   const LeftPhysical,RightPhysical:RawByteString):RawByteString;
 begin
