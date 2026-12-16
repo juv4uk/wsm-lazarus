@@ -33,6 +33,7 @@ begin
     FWindow:=TSensMapWindow.Create(nil);
     FWindow.OnClose:=@HideWindow;
     FWindow.OnOpenPath:=@OpenPath;
+    FWindow.OnOpenSession:=@ShowSession;
   end;
   FWindow.Show;
   FWindow.BringToFront;
