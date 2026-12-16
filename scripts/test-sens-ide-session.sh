@@ -31,7 +31,9 @@ grep -Fq 'ЛКЛ-СЕАНС-Д3-ГАРАЗД Lazarus=GTK2' build/ide-d3/session-
 grep -Fq 'ФІЗИЧНИЙ-SENS-LCL-ГАРАЗД' build/ide-d3/session-ui.log
 grep -Fq 'ЛКЛ-ЕКСПОРТ-Д3-ГАРАЗД' build/ide-d3/session-ui.log
 # Project Map має відкривати той самий D3-сеанс через IDE bridge.
-grep -Fq 'FWindow.OnOpenSession:=@ShowSession;' ide/sens_ide_register.pas
+grep -Fq 'FWindow.OnOpenSession:=@OpenSessionFromMap;' ide/sens_ide_register.pas
+# Project Map відкриває наявний компілятор у тому самому IDE-процесі.
+grep -Fq 'FWindow.OnOpenCompiler:=@OpenCompilerFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FSessionButton.OnClick:=@SessionClick;' ide/sens_ide_window.pas
 timeout 600s bash scripts/test-sens-ide-map.sh \
   >build/ide-d3/project-map.log 2>&1 || {
