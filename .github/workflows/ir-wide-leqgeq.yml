@@ -1,7 +1,15 @@
 # G6.166 — швидкий нічний FPC/ELF; незалежний дорогий SENS — тільки PR/вручну.
-# Жоден push не запускає Rust/Zig. PR gate лишається повним й доказовим.
+# Жоден push не запускає Rust/Zig. PR gate повний: native + pinned oracle.
 name: Компілятор — D4/D5 машинний доказ і окремий pinned оракул
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/ir-wide-leqgeq.yml'
+      - 'scripts/test-irwideleqgeq-ci-policy.sh'
+      - 'scripts/**'
+      - 'src/**'
+      - 'external/sens'
+      - 'refs/fpc-toolchain.properties'
   schedule:
     - cron: '15 2 * * *'
   workflow_dispatch:
@@ -24,7 +32,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/fpc-root
-          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+          key: fpc-trunk-${{ runner.os }-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }
       - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
@@ -37,7 +45,7 @@ jobs:
       - name: Перевірити політику витрат CI
         run: |
           set -euo pipefail
-          timeout 30s python3 scripts/test-irwideleqgeq-ci-policy.py
+          timeout 30s bash scripts/test-irwideleqgeq-ci-policy.sh
           bash -n scripts/test-irwideleqgeq.sh
       - name: Виконати справжні FPC, ELF64 і негативи без Rust/Zig
         env:
@@ -53,7 +61,7 @@ jobs:
   oracle-parity:
     name: Незалежний pinned SENS — обов’язково для PR і вручну
     needs: native-boundaries
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -73,7 +81,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/fpc-root
-          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+          key: fpc-trunk-${{ runner.os }-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }
       - name: Встановити Free Pascal trunk (pinned, зі спільного кешу)
         run: |
           set -euo pipefail
