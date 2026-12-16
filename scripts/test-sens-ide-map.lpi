@@ -15,7 +15,7 @@
     <Version Value="11"/>
     <Target><Filename Value="../build/ide-map/bin/test-sens-ide-map"/></Target>
     <SearchPaths>
-      <OtherUnitFiles Value="../ide"/>
+      <OtherUnitFiles Value="../ide;../gui;../src"/>
       <UnitOutputDirectory Value="../build/ide-map/units/$(TargetCPU)-$(TargetOS)/$(LCLWidgetType)"/>
     </SearchPaths>
   </CompilerOptions>
