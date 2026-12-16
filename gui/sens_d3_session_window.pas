@@ -10,6 +10,7 @@ uses SysUtils, Classes, Controls, Forms, StdCtrls, ExtCtrls, Dialogs,
 type
   TSensD3SessionWindow = class(TForm)
   private
+    FPinnedRoot: String;
     FSession: TNativeSession;
     FPhysicalExecutor: TBinaryExecutor;
     FLastPhysicalReply: RawByteString; { власні канонічні T5M байти, не укр }
@@ -34,6 +35,7 @@ type
     destructor Destroy; override;
     procedure ConnectPinned(const Root: RawByteString);
     procedure SelfTest(const TempDir: String);
+    property PinnedRoot: String read FPinnedRoot;
   end;
 
 
@@ -141,6 +143,7 @@ procedure TSensD3SessionWindow.ConnectPinned(const Root: RawByteString);
 begin
   if FSession <> nil then
     raise ESessionError.Create('повторна ініціалізація сеансу заборонена');
+  FPinnedRoot := ExcludeTrailingPathDelimiter(ExpandFileName(String(Root)));
   FSession := TNativeSession.Create(NewNativeD3Executor(Root));
   FPhysicalExecutor := TBinaryExecutor.Create(Root);
   RunButton.Enabled := True;
