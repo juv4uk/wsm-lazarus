@@ -46,6 +46,17 @@ function SensWorkbenchSetActionState(
   out Error: TActionError
 ): Boolean;
 
+type
+  TSensActionProc = procedure of object;
+
+function SensWorkbenchRunAction(
+  const Registry: TActionRegistry;
+  const Identifier: string;
+  Context: TActionContext;
+  Handler: TSensActionProc;
+  out Error: TActionError
+): Boolean;
+
 implementation
 
 procedure AddAction(
@@ -120,6 +131,45 @@ function SensWorkbenchSetActionState(
 begin
   Result := ActionRegistrySetState(
     Registry, Identifier, Availability, DisabledReason, Checked, Error);
+end;
+
+function SensWorkbenchRunAction(
+  const Registry: TActionRegistry;
+  const Identifier: string;
+  Context: TActionContext;
+  Handler: TSensActionProc;
+  out Error: TActionError
+): Boolean;
+var
+  Index: LongInt;
+begin
+  Result := False;
+  Error := '';
+  Index := ActionRegistryFindId(Registry, Identifier);
+  if Index < 0 then
+  begin
+    Error := 'невідома дія SENS: ' + Identifier;
+    Exit;
+  end;
+  if not ActionHasContext(Registry.Items[Index], Context) then
+  begin
+    Error := 'дія SENS недоступна в цьому контексті: ' + Identifier;
+    Exit;
+  end;
+  if Registry.Items[Index].Availability <> aaEnabled then
+  begin
+    Error := Registry.Items[Index].DisabledReason;
+    if Error = '' then
+      Error := 'дію SENS вимкнено: ' + Identifier;
+    Exit;
+  end;
+  if not Assigned(Handler) then
+  begin
+    Error := 'для дії SENS не підключено обробник: ' + Identifier;
+    Exit;
+  end;
+  Handler;
+  Result := True;
 end;
 
 end.
