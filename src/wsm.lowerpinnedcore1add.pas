@@ -9,7 +9,7 @@
   1) Чому точний D5 key не можна замінити D7 spelling?
   2) Як повний WideIR перевіряється перед емісією?
   3) Хто допустить D5 та numeric overflow після спеціалізації?
-  4) Чим runtime Core1 відрізняється від незалежного SENS REPL oracle?
+  4) Чому D5 numeric witness не замінює незалежний SENS REPL oracle?
   5) Чому це не загальний компілятор всіх 129 визначень? }
 unit wsm.lowerpinnedcore1add;
 {$mode objfpc}{$H+}
