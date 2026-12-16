@@ -37,7 +37,7 @@ grep -Fq 'сеанс-D3-клік=1' "$TMP/ui.log"
 grep -Fq 'компілятор-клік=1' "$TMP/ui.log"
 grep -Fq 'інспектор-клік=1' "$TMP/ui.log"
 grep -Fq 'FInspectorWindow.SetAuthorityRoot(PinnedRoot)' ide/sens_ide_register.pas
-grep -Fq 'FInspectorWindow.LoadFile' gui/sens_binary_inspector.pas
+grep -Fq 'function TInspectorForm.LoadFile' gui/sens_binary_inspector.pas
 grep -Fq 'sens_binary_inspector.pas' ide/sens_ide_map.lpk
 grep -Fq 'FWindow.OnOpenCompiler:=@OpenCompilerFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot)' ide/sens_ide_register.pas
