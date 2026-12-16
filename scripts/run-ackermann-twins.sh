@@ -12,7 +12,7 @@ set -euo pipefail
 ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 MEASURE=0
 REPEATS="${ACK_REPEATS:-5}"
-PAIRS="${ACK_PAIRS:-0,3 1,2 2,2 3,3 2,3}"
+PAIRS="${ACK_PAIRS:-0,3 1,2 2,2 3,3 2,3 3,8}"
 
 shift || true
 for arg in "$@"; do
@@ -28,30 +28,18 @@ say() { printf 'ACK-TWINS %s\n' "$*"; }
 bad() { printf 'ACK-TWINS-ЗБІЙ %s\n' "$*"; FAIL=1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# Незалежний оракул: та сама математика, але іншою мовою (awk), щоб
-# помилка в одній реалізації не «зійшлася» сама з собою.
-# Оракул — Python із піднятою межею рекурсії. AWK тут не годиться: його
-# стек (1024) падає вже на ack(3,8), і тоді «звірено» стає неправдою.
-oracle() {
-  python3 - "$1" "$2" <<'PYORACLE'
-import sys
-sys.setrecursionlimit(200000)
-m, n = int(sys.argv[1]), int(sys.argv[2])
-def ack(m, n):
-    if m == 0:
-        return n + 1
-    if n == 0:
-        return ack(m - 1, 1)
-    return ack(m - 1, ack(m, n - 1))
-print(ack(m, n) % 256)
-PYORACLE
-}
+# Незалежний Pascal-оракул використовує ітеративний явний стек.
+# Перевірюваний близнюк лишається рекурсивним; алгоритми не копіюють один одного.
+oracle() { "$WORK/b/ack-oracle" "$1" "$2"; }
 
 have fpc || { echo "ACK-TWINS-БЛОК: немає fpc" >&2; exit 127; }
 fpc -B -O2 -FU"$WORK/u" -FE"$WORK/b" -oack-pas \
   "$ROOT/benchmarks/cross-language/ackermann/ackermann.pas" > "$WORK/build-pas.log" 2>&1 \
   || { bad "збірка FPC-близнюка"; cat "$WORK/build-pas.log"; exit 1; }
-say "FPC: зібрано"
+fpc -B -O2 -FU"$WORK/u" -FE"$WORK/b" -oack-oracle \
+  "$ROOT/benchmarks/cross-language/ackermann/oracle.pas" > "$WORK/build-oracle.log" 2>&1 \
+  || { bad "збірка Pascal-оракула"; cat "$WORK/build-oracle.log"; exit 1; }
+say "FPC: зібрано близнюк і незалежний ітеративний оракул"
 if have gcc; then say "C: gcc є"; else say "C: gcc відсутній — лише CI"; fi
 if have rustc; then say "Rust: rustc є"; else say "Rust: rustc відсутній — лише CI"; fi
 

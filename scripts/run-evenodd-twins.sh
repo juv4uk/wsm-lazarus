@@ -31,9 +31,13 @@ say() { printf 'EO-TWINS %s\n' "$*"; }
 bad() { printf 'EO-TWINS-ЗБІЙ %s\n' "$*"; FAIL=1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# Оракул — арифметика, не рекурсія: парність визначається остачею.
-# Це не «те саме тіло іншою мовою», а незалежна властивість числа.
-oracle() { python3 -c "import sys; print(1 if int(sys.argv[1]) % 2 == 0 else 0)" "$1"; }
+# Оракул — незалежна арифметична властивість, без зовнішнього інтерпретатора.
+oracle() {
+  [[ "$1" =~ ^[0-9]+$ ]] || { echo "EO-TWINS-БЛОК: неціле n=$1" >&2; return 64; }
+  local n="$1"
+  n=$((10#$n))
+  printf '%d\n' "$((1 - (n % 2)))"
+}
 
 have fpc || { echo "EO-TWINS-БЛОК: немає fpc" >&2; exit 127; }
 fpc -B -O2 -FU"$WORK/u" -FE"$WORK/b" -oeo-pas \
