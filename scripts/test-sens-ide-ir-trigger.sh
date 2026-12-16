@@ -32,7 +32,7 @@ check_policy() {
   local install='timeout 240s sudo apt-get update'
 
   [[ "$(occurrences "$source" $'\non:\n')" -eq 1 ]] ||
-    fail 'очікується один top-level on:'
+    { fail 'очікується один top-level on:'; return 1; }
 
   while IFS= read -r line || [[ -n "$line" ]]; do
     if [[ "$line" == 'on:' ]]; then
@@ -48,40 +48,47 @@ check_policy() {
     fi
   done <<< "$source"
 
-  [[ "$on_count" -eq 1 ]] || fail 'неоднозначний on: блок'
+  [[ "$on_count" -eq 1 ]] ||
+    { fail 'неоднозначний on: блок'; return 1; }
   [[ "$events" == ' schedule workflow_dispatch' ]] ||
-    fail "очікуються лише schedule та workflow_dispatch; отримано:${events:- порожньо}"
+    { fail "очікуються лише schedule та workflow_dispatch; отримано:${events:- порожньо}"; return 1; }
 
   has "$source" "    - cron: '37 2 * * *'" ||
-    fail 'змінено задокументований добовий розклад'
+    { fail 'змінено задокументований добовий розклад'; return 1; }
   has "$source" 'runs-on: ubuntu-24.04' ||
-    fail 'runner має залишатися ubuntu-24.04'
+    { fail 'runner має залишатися ubuntu-24.04'; return 1; }
   has "$source" 'timeout-minutes: 35' ||
-    fail 'зник 35-хвилинний ліміт IDE job'
+    { fail 'зник 35-хвилинний ліміт IDE job'; return 1; }
 
   has "$source" "$preflight" ||
-    fail 'відсутній дешевий Bash policy guard'
+    { fail 'відсутній дешевий Bash policy guard'; return 1; }
   has "$source" "$install" ||
-    fail 'відсутня bounded apt preflight'
+    { fail 'відсутня bounded apt preflight'; return 1; }
   [[ "$source" == *"$preflight"*"$install"* ]] ||
-    fail 'policy guard мусить виконуватися до apt install'
+    { fail 'policy guard мусить виконуватися до apt install'; return 1; }
 
   has "$source" 'sudo apt-get install -y fp-compiler fp-units-fcl lcl-gtk2-3.0 lcl-utils-3.0 lazarus-src-3.0 xvfb xauth binutils git' ||
-    fail 'втрачено FPC/Lazarus/GTK2/Xvfb prerequisites'
-  has "$source" 'fpc -iV' || fail 'втрачено перевірку версії FPC'
-  has "$source" 'lazbuild --version' || fail 'втрачено перевірку Lazarus'
+    { fail 'втрачено FPC/Lazarus/GTK2/Xvfb prerequisites'; return 1; }
+  has "$source" 'fpc -iV' ||
+    { fail 'втрачено перевірку версії FPC'; return 1; }
+  has "$source" 'lazbuild --version' ||
+    { fail 'втрачено перевірку Lazarus'; return 1; }
   has "$source" 'timeout 240s bash scripts/sync-authority.sh' ||
-    fail 'втрачено синхронізацію pinned SENS Contract 12.0'
+    { fail 'втрачено синхронізацію pinned SENS Contract 12.0'; return 1; }
   has "$source" 'bash -n scripts/test-sens-ide-compile.sh' ||
-    fail 'втрачено перевірку синтаксису native IDE test'
+    { fail 'втрачено перевірку синтаксису native IDE test'; return 1; }
   has "$source" 'timeout 1600s bash scripts/test-sens-ide-compile.sh' ||
-    fail 'втрачено реальний IDEIntf/LCL та ELF тест'
+    { fail 'втрачено реальний IDEIntf/LCL та ELF тест'; return 1; }
   has "$source" '      - name: Отримати pinned SENS Contract 12.0' ||
-    fail 'втрачено окремий крок provenance pinned SENS'
-  has "$source" 'xvfb' || fail 'втрачено headless display'
-  has "$source" 'lcl-gtk2-3.0' || fail 'втрачено GTK2 LCL'
-  ! has "$source" 'python3' || fail 'Python повернувся у workflow'
-  ! has "$source" 'awk' || fail 'AWK повернувся у workflow'
+    { fail 'втрачено окремий крок provenance pinned SENS'; return 1; }
+  has "$source" 'xvfb' ||
+    { fail 'втрачено headless display'; return 1; }
+  has "$source" 'lcl-gtk2-3.0' ||
+    { fail 'втрачено GTK2 LCL'; return 1; }
+  ! has "$source" 'python3' ||
+    { fail 'Python повернувся у workflow'; return 1; }
+  ! has "$source" 'awk' ||
+    { fail 'AWK повернувся у workflow'; return 1; }
   return 0
 }
 
@@ -89,9 +96,10 @@ expect_rejected() {
   local label="$1" before="$2" after="$3" candidate
   candidate="${ORIGINAL/"$before"/"$after"}"
   [[ "$candidate" != "$ORIGINAL" ]] ||
-    fail "негативна мутація не застосувалася: $label"
+    { fail "негативна мутація не застосувалася: $label"; return 1; }
   if check_policy "$candidate" >/dev/null 2>&1; then
     fail "негативна мутація пройшла: $label"
+    return 1
   fi
   CHECKS=$((CHECKS + 1))
   printf 'ІДЕ-CI-МУТАЦІЯ-ВІДХИЛЕНА %s\n' "$label"
