@@ -105,13 +105,13 @@ echo "FPC-BUDGET workflows=$total push=$push_count/$PUSH_BUDGET pull_request=$pr
 print_inventory_section() {
   local title="$1"
   local files="$2"
-  printf '%s:\\n' "$title"
+  printf '%s:\n' "$title"
   if [ -n "$files" ]; then
     for f in $files; do
-      printf '  - `%s`\\n' "$f"
+      printf '  - `%s`\n' "$f"
     done
   else
-    printf '  - немає\\n'
+    printf '  - немає\n'
   fi
 }
 
