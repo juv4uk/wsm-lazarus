@@ -133,7 +133,10 @@ begin
   Result := False;
   ErrorText := '';
   UnknownTier := False;
-  FillChar(Profile, SizeOf(Profile), 0);
+  Profile.ImportModule := '';
+  Profile.Tier := '';
+  Profile.AllowedImports := nil;
+  Profile.RequiredExports := nil;
 
   if not FileExists(FileName) then
   begin
@@ -141,6 +144,7 @@ begin
     Exit;
   end;
 
+  Json := nil;
   Stream := TStringList.Create;
   try
     try
@@ -430,6 +434,8 @@ begin
     ErrorText := 'кількість імпортів виходить за межі секції';
     Exit;
   end;
+  if Count = 0 then
+    Exit(True);
 
   for I := 0 to Count - 1 do
   begin
@@ -486,6 +492,8 @@ begin
     ErrorText := 'кількість експортів виходить за межі секції';
     Exit;
   end;
+  if Count = 0 then
+    Exit(True);
   for I := 0 to Count - 1 do
   begin
     if not ReadName(Data, Offset, Section.Limit, Name, ErrorText) then
