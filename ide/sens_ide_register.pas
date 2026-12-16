@@ -6,17 +6,19 @@ interface
 procedure Register;
 implementation
 uses SysUtils, Classes, Forms, Controls, MenuIntf, LazIDEIntf,
-     sens_ide_window,sens_ide_compiler;
+     sens_ide_window,sens_ide_compiler,sens_d3_session_window;
 
 type
   TSensIDEBridge=class
   private
     FWindow:TSensMapWindow;
     FCompiler:TSensIDECompiler;
+    FSessionWindow:TSensD3SessionWindow;
     procedure HideWindow(Sender:TObject;var CloseAction:TCloseAction);
   public
     procedure ShowMap(Sender:TObject);
     procedure ShowCompiler(Sender:TObject);
+    procedure ShowSession(Sender:TObject);
     procedure OpenPath(const Path:String);
     destructor Destroy;override;
   end;
@@ -55,6 +57,43 @@ begin
   FCompiler.BringToFront;
 end;
 
+procedure TSensIDEBridge.ShowSession(Sender:TObject);
+var
+  Root, PinnedRoot:String;
+  Picker:TSelectDirectoryDialog;
+begin
+  if FSessionWindow=nil then begin
+    Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
+    if Root='' then begin
+      Picker:=TSelectDirectoryDialog.Create(nil);
+      try
+        Picker.Title:='Оберіть корінь wsm-lazarus із pinned SENS';
+        if not Picker.Execute then Exit;
+        Root:=Picker.FileName;
+      finally
+        Picker.Free;
+      end;
+    end;
+    Root:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
+    PinnedRoot:=Root+'external/sens';
+    if (not FileExists(Root+'AGENTS.md')) or
+       (not FileExists(PinnedRoot+'/contracts/language-contract-12.lisp')) or
+       (not FileExists(PinnedRoot+'/lib/core1.sens')) then
+      raise Exception.Create('немає перевіреного кореня та pinned SENS Contract 12.0');
+
+    FSessionWindow:=TSensD3SessionWindow.Create(nil);
+    try
+      FSessionWindow.ConnectPinned(RawByteString(PinnedRoot));
+      FSessionWindow.OnClose:=@HideWindow;
+    except
+      FreeAndNil(FSessionWindow);
+      raise;
+    end;
+  end;
+  FSessionWindow.Show;
+  FSessionWindow.BringToFront;
+end;
+
 procedure TSensIDEBridge.OpenPath(const Path:String);
 begin
   if SameText(ExtractFileExt(Path),'.lpi') then
@@ -68,6 +107,7 @@ destructor TSensIDEBridge.Destroy;
 begin
   FWindow.Free;
   FCompiler.Free;
+  FSessionWindow.Free;
   inherited Destroy;
 end;
 
@@ -78,6 +118,8 @@ begin
     'SENS: мапа проєкту',@Bridge.ShowMap,nil,nil);
   RegisterIDEMenuCommand(itmSecondaryTools,'SENSVerifiedCompiler',
     'SENS: скомпілювати .sens',@Bridge.ShowCompiler,nil,nil);
+  RegisterIDEMenuCommand(itmSecondaryTools,'SENSD3Session',
+    'SENS: обмежений сеанс D3',@Bridge.ShowSession,nil,nil);
 end;
 
 finalization
