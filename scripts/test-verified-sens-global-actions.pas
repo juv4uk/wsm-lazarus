@@ -158,8 +158,8 @@ begin
     Need(Probe.Executed = 0, 'вимкнена дія виконала callback');
 
     Need(not SensWorkbenchRunAction(Registry, SensActionMapOpen,
-      acDesk, @Probe.Run, ErrorText),
-      'дію вікна викликали з контексту столу');
+      acIcon, @Probe.Run, ErrorText),
+      'глобальну дію викликали з контексту значка');
     Need(Probe.Executed = 0, 'неправильний контекст виконав callback');
 
     Need(not SensWorkbenchRunAction(Registry, 'sens.unknown',
@@ -176,7 +176,11 @@ begin
     Need(SensWorkbenchRunAction(Registry, SensActionMapOpen,
       acWindow, @Probe.Run, ErrorText),
       'віконна дія не передала керування callback');
-    Need(Probe.Executed = 1, 'callback не був виконаний рівно один раз');
+    Need(Probe.Executed = 1, 'window callback не був виконаний рівно один раз');
+    Need(SensWorkbenchRunAction(Registry, SensActionMapOpen,
+      acDesk, @Probe.Run, ErrorText),
+      'глобальна дія не передала керування callback');
+    Need(Probe.Executed = 2, 'desk callback не був виконаний рівно один раз');
   finally
     Probe.Free;
   end;
