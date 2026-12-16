@@ -54,6 +54,15 @@ begin
     Move(Stream.Memory^, Result[0], Stream.Size);
 end;
 
+function BytesOf(const Values: array of Byte): TWasmBytes;
+var
+  I: SizeInt;
+begin
+  SetLength(Result, Length(Values));
+  for I := 0 to High(Values) do
+    Result[I] := Values[I];
+end;
+
 function BuildModule(const Imports: TTestImports;
   const ExportNames: TStringVector; StartSection: Boolean;
   Version: LongWord = 1): TWasmBytes;
@@ -306,7 +315,7 @@ begin
       TwoExports('memory', '_start'), False), Witness, 2);
     Inc(Passed);
 
-    RequireMalformed('not wasm', TWasmBytes([$4E, $4F, $54, $57, $41, $53, $4D]));
+    RequireMalformed('not wasm', BytesOf([$4E, $4F, $54, $57, $41, $53, $4D]));
     Inc(Passed);
     RequireMalformed('component model', BuildModule(nil,
       TwoExports('memory', '_start'), False, $0D));
@@ -315,13 +324,13 @@ begin
       TwoExports('memory', '_start'), False, 2));
     Inc(Passed);
 
-    Data := TWasmBytes([$00, $61, $73, $6D, $01, $00, $00, $00, $02, $80]);
+    Data := BytesOf([$00, $61, $73, $6D, $01, $00, $00, $00, $02, $80]);
     RequireMalformed('truncated section length', Data);
     Inc(Passed);
-    Data := TWasmBytes([$00, $61, $73, $6D, $01, $00, $00, $00, $02, $0A]);
+    Data := BytesOf([$00, $61, $73, $6D, $01, $00, $00, $00, $02, $0A]);
     RequireMalformed('section exceeds file', Data);
     Inc(Passed);
-    Data := TWasmBytes([$00, $61, $73, $6D, $01, $00, $00, $00,
+    Data := BytesOf([$00, $61, $73, $6D, $01, $00, $00, $00,
       $07, $01, $00, $07, $01, $00]);
     RequireMalformed('duplicate section', Data);
     Inc(Passed);
