@@ -93,10 +93,10 @@ begin
     'неповний фізичний ExactIR селектора: '+Title);
   Image:=BuildVerifiedSelectorIR(Physical,RawByteString(Root),IR);
   Baseline:=BuildSelectorT5MELF(Physical,RawByteString(Root));
-  Check((Image=Baseline) and (Length(Image)=193),
+  Check((Image=Baseline) and (Length(Image)=204),
     'машинний ELF не збігається із чинним генератором: '+Title);
   VerifySENSELF64(Image,Geometry);
-  Check((Geometry.Kind=3) and (Geometry.MachineBytes=73),
+  Check((Geometry.Kind=3) and (Geometry.MachineBytes=84),
     'очікується реальний ELF64 ET_DYN із машинним CONS');
   Expected:=ReadBytes(InDir+'/'+Title+'.expected.sens');
   Engine:=TBinaryExecutor.Create(RawByteString(Root));
