@@ -8,6 +8,7 @@ type
     Count:Integer;
     LastPath:String;
     SessionCount:Integer;
+    CompilerCount:Integer;
     procedure OpenPath(const Path:String);
     procedure OpenSession;
   end;
@@ -18,6 +19,10 @@ end;
 procedure TOpenProbe.OpenSession;
 begin
   Inc(SessionCount);
+end;
+procedure TOpenProbe.OpenCompiler;
+begin
+  Inc(CompilerCount);
 end;
 procedure Need(Ok:Boolean;const Reason:String);
 begin
@@ -37,10 +42,15 @@ begin
     Need(not Window.OpenEntry(8),'індекс поза межами');
     Need(not Window.OpenEntry(6),'без IDE callback відкриття заборонено');
     Need(Probe.SessionCount=0,'сеанс запустився без IDE callback');
+    Need(not Window.OpenCompiler,'компілятор відкрився без IDE callback');
+    Need(Probe.CompilerCount=0,'компілятор запустився без IDE callback');
     Window.OnOpenPath:=@Probe.OpenPath;
     Window.OnOpenSession:=@Probe.OpenSession;
+    Window.OnOpenCompiler:=@Probe.OpenCompiler;
     Window.OpenSession;
     Need(Probe.SessionCount=1,'мапа не передала дію відкриття D3-сеансу');
+    Need(Window.OpenCompiler,'мапа не передала дію відкриття компілятора');
+    Need(Probe.CompilerCount=1,'мапа не передала дію компілятора рівно один раз');
     Window.Show;
     Application.ProcessMessages;
     Need(Window.Visible,'справжнє графічне LCL-вікно не показано');
@@ -59,7 +69,7 @@ begin
     Need(Probe.Count=2,'callback після відмови');
     Need(Window.SetRepositoryRoot(Root),'відновлення кореня');
     Need(Window.EntryCount=8,'відновлення повної карти');
-    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3=1 негативи=4 відновлення=так');
+    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3=1 компілятор=1 негативи=6 відновлення=так');
   finally
     Window.Free;
     Probe.Free;
