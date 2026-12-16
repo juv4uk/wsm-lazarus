@@ -3,7 +3,7 @@ program test_pascalua_lexer;
 {$mode objfpc}{$H+}{$codepage utf8}
 
 uses
-  SysUtils, pascalua_lexer;
+  Classes, SysUtils, pascalua_lexer;
 
 var
   Keywords: TPascalUAKeywords;
@@ -167,6 +167,29 @@ begin
   Check(FoundDirective, 'paren-style compiler directive was not classified');
 end;
 
+procedure WriteCompilerSmoke(const Path: String);
+var
+  Source, Output: RawByteString;
+  Map: TPascalUASourceMap;
+  Stream: TFileStream;
+begin
+  if Path = '' then Exit;
+  Source :=
+    'програма PascalUASmoke;' + LineEnding +
+    'початок' + LineEnding +
+    '  WriteLn(''PASCAL-UA-COMPILE-OK'');' + LineEnding +
+    'кінець.' + LineEnding;
+  Output := TranslatePascalUA(Source, Keywords, Map);
+  Stream := TFileStream.Create(Path, fmCreate);
+  try
+    if Length(Output) > 0 then Stream.WriteBuffer(Output[1], Length(Output));
+  finally
+    Stream.Free;
+  end;
+  Check(MapPascalUASourceOffsetToOutput(Map, Length(Source) + 1,
+    Stream.Position), 'compiler smoke EOF mapping');
+end;
+
 procedure TestEmptyInput;
 var
   Map: TPascalUASourceMap;
@@ -225,5 +248,6 @@ begin
   TestTranslation;
   TestMalformedInput;
   TestDuplicateKeywordRejected;
-  WriteLn('PASCAL-UA-LEXER-OK tokens=preserved keywords=3 map=contiguous nested-comments=checked');
+  WriteCompilerSmoke(ParamStr(1));
+  WriteLn('PASCAL-UA-LEXER-OK tokens=preserved keywords=3 map=bidirectional escaped-identifiers=checked');
 end.
