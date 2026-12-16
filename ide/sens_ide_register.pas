@@ -56,10 +56,10 @@ begin
   if FCompiler=nil then begin
     FCompiler:=TSensIDECompiler.Create(nil);
     FCompiler.OnClose:=@HideWindow;
-    { Корінь, уже обраний у Project Map, має пріоритет над повторним діалогом. }
-    if (FWindow<>nil) and (FWindow.RepositoryRoot<>'') then
-      FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot);
   end;
+  { Корінь мапи синхронізується при кожному відкритті, не лише при створенні. }
+  if (FWindow<>nil) and (FWindow.RepositoryRoot<>'') then
+    FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot);
   FCompiler.Show;
   FCompiler.BringToFront;
 end;
@@ -81,27 +81,34 @@ var
   Picker:TSelectDirectoryDialog;
 begin
   try
-    if FSessionWindow=nil then begin
-      Root:='';
-      if FWindow<>nil then Root:=FWindow.RepositoryRoot;
-      if Root='' then Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
-      if Root='' then begin
-        Picker:=TSelectDirectoryDialog.Create(nil);
-        try
-          Picker.Title:='Оберіть корінь wsm-lazarus із pinned SENS';
-          if not Picker.Execute then Exit;
-          Root:=Picker.FileName;
-        finally
-          Picker.Free;
-        end;
+    Root:='';
+    if FWindow<>nil then Root:=FWindow.RepositoryRoot;
+    if Root='' then Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
+    if Root='' then begin
+      Picker:=TSelectDirectoryDialog.Create(nil);
+      try
+        Picker.Title:='Оберіть корінь wsm-lazarus із pinned SENS';
+        if not Picker.Execute then Exit;
+        Root:=Picker.FileName;
+      finally
+        Picker.Free;
       end;
-      Root:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
-      PinnedRoot:=Root+'external/sens';
-      if (not FileExists(Root+'AGENTS.md')) or
-         (not FileExists(PinnedRoot+'/contracts/language-contract-12.lisp')) or
-         (not FileExists(PinnedRoot+'/lib/core1.sens')) then
-        raise Exception.Create('немає перевіреного кореня та pinned SENS Contract 12.0');
+    end;
 
+    Root:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
+    PinnedRoot:=ExcludeTrailingPathDelimiter(
+      ExpandFileName(Root+'external/sens'));
+    if (not FileExists(Root+'AGENTS.md')) or
+       (not FileExists(PinnedRoot+'/contracts/language-contract-12.lisp')) or
+       (not FileExists(PinnedRoot+'/lib/core1.sens')) then
+      raise Exception.Create('немає перевіреного кореня та pinned SENS Contract 12.0');
+
+    if FSessionWindow<>nil then begin
+      { При зміні кореня не можна мовчки показувати стару сесію. }
+      if not SameText(FSessionWindow.PinnedRoot,PinnedRoot) then
+        raise Exception.Create(
+          'наявний D3-сеанс прив’язаний до іншого pinned SENS; перезапустіть IDE для зміни кореня');
+    end else begin
       FSessionWindow:=TSensD3SessionWindow.Create(nil);
       try
         FSessionWindow.ConnectPinned(RawByteString(PinnedRoot));
