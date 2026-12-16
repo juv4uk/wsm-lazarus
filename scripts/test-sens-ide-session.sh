@@ -37,7 +37,7 @@ timeout 600s bash scripts/test-sens-ide-map.sh \
   >build/ide-d3/project-map.log 2>&1 || {
     tail -n 120 build/ide-d3/project-map.log >&2; exit 1;
   }
-grep -Fq 'сеанс-D3=1' build/ide-map/bin/../project-map.log 2>/dev/null || true
+grep -Fq 'SENS-IDE-ГАРАЗД' build/ide-d3/project-map.log
 # Програма та її UI — один LCL-процес: IDE не запускає окремий CLI.
 for source in ide/sens_ide_register.pas gui/sens_d3_session_window.pas; do
   if grep -Eq '(^|[^[:alnum:]_])(TProcess|ExecuteProcess|RunCommand|CreateProcess|fpSystem|fpExec)([^[:alnum:]_]|$)' "$source"; then
