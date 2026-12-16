@@ -34,11 +34,24 @@ mkdir -p build/core1pok/bin build/core1pok/units
 "$FPC_BIN" -B -Mobjfpc -Cr -Co -Ci -gl -Fu"$ROOT/src" -FU"$ROOT/build/core1pok/units" \
   -FE"$ROOT/build/core1pok/bin" -osensbinary "$ROOT/src/sensbinary.lpr"
 
+mkdir -p build/core1pok
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 # ПРАВИЛЬНИЙ РІВЕНЬ: дерево, а не плоский список слів. Плоский список дає
 # ук= як Д7-символ; дерево зберігає структуру визначень.
-"$ROOT/build/core1pok/bin/sensbinary" --дерево-д10 "$SENS" > "$TMP/tree.txt" 2>/dev/null || true
-"$ROOT/build/core1pok/bin/sensbinary" --аналіз-д10 "$SENS" > "$TMP/fiz.txt" 2>/dev/null
+# Зберігаємо stdout/stderr та коди обох команд ДО будь-яких перевірок:
+# якщо наступний gate червоний, artifact мусить містити сирий доказ.
+TREE_RC=0
+"$ROOT/build/core1pok/bin/sensbinary" --дерево-д10 "$SENS" \
+  > "$TMP/tree.txt" 2> "$TMP/tree.err" || TREE_RC=$?
+FIZ_RC=0
+"$ROOT/build/core1pok/bin/sensbinary" --аналіз-д10 "$SENS" \
+  > "$TMP/fiz.txt" 2> "$TMP/fiz.err" || FIZ_RC=$?
+cp "$TMP/tree.txt" build/core1pok/tree.txt
+cp "$TMP/tree.err" build/core1pok/tree.stderr.txt
+cp "$TMP/fiz.txt" build/core1pok/fiz.txt
+cp "$TMP/fiz.err" build/core1pok/fiz.stderr.txt
+printf 'tree_exit=%s\\nfiz_exit=%s\\n' "$TREE_RC" "$FIZ_RC" \
+  > build/core1pok/commands.txt
 
 # Скільки різних ДОВГИХ ук-поверхонь дає саме дерево (якщо воно їх містить).
 grep -o 'ук=[^ ]*' "$TMP/tree.txt" 2>/dev/null | sed 's/^ук=//' | awk 'length($0)>3' | sort -u > "$TMP/tree-uk.txt" || true
@@ -55,7 +68,13 @@ if [ "$TREE_LONG" -gt 0 ]; then
 fi
 
 WORDS=$(grep -c '^ДВІЙКОВЕ-СЛОВО' "$TMP/fiz.txt" || true)
-test "$WORDS" -gt 0 || { echo 'ПОМИЛКА: жодного слова не розібрано' >&2; exit 1; }
+printf 'words=%s\\n' "$WORDS" >> build/core1pok/commands.txt
+if [ "$WORDS" -le 0 ]; then
+  echo "ПОМИЛКА: жодного слова не розібрано; tree_exit=$TREE_RC fiz_exit=$FIZ_RC" >&2
+  echo "ПОКАЗУЮ ОСТАННІ РЯДКИ D10 stdout/stderr, які збережено як CI artifacts:" >&2
+  tail -n 35 "$TMP/tree.txt" "$TMP/tree.err" "$TMP/fiz.txt" "$TMP/fiz.err" >&2
+  exit 1
+fi
 echo "CORE1-СЛІВ=$WORDS"
 
 grep -o 'ук=[^ ]*' "$TMP/fiz.txt" | sed 's/^ук=//' | sort -u > "$TMP/surf.txt"
