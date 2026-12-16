@@ -6,7 +6,7 @@
 
 У екосистемі є всі частини ланцюга доказу WASI, і досі не було записано, у якому
 порядку їх викликає мовна лінія. Профіль імпортів лежить у
-`wasi/wasi-profile.snapshot.json`, перевіряч — у `scripts/wasi-check-imports.py`,
+`wasi/wasi-profile.snapshot.json`, перевіряч — у `scripts/wasi-check-imports.lpr` + `scripts/wasiimports.pas`,
 точка входу для чужого репозиторію — у `scripts/wasi-conformance.sh`, виконання —
 у `scripts/wasi-run.sh`, а генератор, перевірка й зведення записів — у
 `juv4uk/ecosystem`. Кожна лінія (SENS, CML, WSM OS Lisp, FPC) збирала з цього
@@ -637,12 +637,11 @@ WASI-CHAIN|ok|steps=5|tier=witness|runtime=node|record=/tmp/runner/wasi-chain-re
 
 ## Як перевірити сам ланцюг
 
-Тести живуть у наявному модулі `tests/test_wasi_check_imports.py` (клас
-`ChainTests`), а не в новому файлі: ланцюг — це та сама поверхня, що й перевіряч і
+Перевірка профілю живе у FPC suite `tests/test-wasi-imports.lpr`; інтеграційні тести chain лишаються в окремому shell/workflow path, а не в новому файлі: ланцюг — це та сама поверхня, що й перевіряч і
 точка входу, і окремий модуль розділив би їх штучно.
 
 ```bash
-python3 tests/test_wasi_check_imports.py
+bash tests/test-wasi-imports.sh
 ```
 
 Кожен тест стверджує **крок**, на якому ланцюг зупинився, а не лише код виходу:
