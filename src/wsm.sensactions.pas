@@ -74,7 +74,7 @@ begin
   Spec.Availability := aaEnabled;
   Spec.Group := 'sens';
   Spec.Order := Order;
-  Spec.Contexts := [acWindow];
+  Spec.Contexts := [acDesk, acWindow];
   if not ActionRegistryRegister(Registry, Spec, Error) then
     Registry.Count := 0;
 end;
