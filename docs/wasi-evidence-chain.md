@@ -637,8 +637,7 @@ WASI-CHAIN|ok|steps=5|tier=witness|runtime=node|record=/tmp/runner/wasi-chain-re
 
 ## Як перевірити сам ланцюг
 
-Тести живуть у наявному модулі `tests/test_wasi_check_imports.py` (клас
-`ChainTests`), а не в новому файлі: ланцюг — це та сама поверхня, що й перевіряч і
+Перевірка профілю живе у FPC suite `tests/test-wasi-imports.lpr`; інтеграційні тести chain лишаються в окремому shell/workflow path, а не в новому файлі: ланцюг — це та сама поверхня, що й перевіряч і
 точка входу, і окремий модуль розділив би їх штучно.
 
 ```bash
