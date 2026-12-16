@@ -50,7 +50,7 @@ cp "$TMP/tree.txt" build/core1pok/tree.txt
 cp "$TMP/tree.err" build/core1pok/tree.stderr.txt
 cp "$TMP/fiz.txt" build/core1pok/fiz.txt
 cp "$TMP/fiz.err" build/core1pok/fiz.stderr.txt
-printf 'tree_exit=%s\\nfiz_exit=%s\\n' "$TREE_RC" "$FIZ_RC" \
+printf 'tree_exit=%s\nfiz_exit=%s\n' "$TREE_RC" "$FIZ_RC" \
   > build/core1pok/commands.txt
 
 # Скільки різних ДОВГИХ ук-поверхонь дає саме дерево (якщо воно їх містить).
@@ -68,7 +68,7 @@ if [ "$TREE_LONG" -gt 0 ]; then
 fi
 
 WORDS=$(grep -c '^ДВІЙКОВЕ-СЛОВО' "$TMP/fiz.txt" || true)
-printf 'words=%s\\n' "$WORDS" >> build/core1pok/commands.txt
+printf 'words=%s\n' "$WORDS" >> build/core1pok/commands.txt
 if [ "$WORDS" -le 0 ]; then
   echo "ПОМИЛКА: жодного слова не розібрано; tree_exit=$TREE_RC fiz_exit=$FIZ_RC" >&2
   echo "ПОКАЗУЮ ОСТАННІ РЯДКИ D10 stdout/stderr, які збережено як CI artifacts:" >&2
