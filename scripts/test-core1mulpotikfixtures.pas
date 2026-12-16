@@ -67,10 +67,10 @@ begin
   try
     Image:=BuildPinnedCore1MulStreamELF(FakeRepoRoot,Left,Right);
   except
-    on E:Exception do Rejected:=True;
+    on E:EDomainError do Rejected:=True;
   end;
   Need(Rejected and (Image=''),
-    'змінена фізична D5 таблиця не була fail-closed відхилена');
+    'pinned D5 loader не відхилив дубльовану фізичну координату');
   ReportUTF8('CORE1-МНОЖЕННЯ-ЗМІНЕНА-D5-ТАБЛИЦЯ-ВІДХИЛЕНА');
 end;
 
