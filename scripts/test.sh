@@ -24,6 +24,8 @@ BIN_DIR="$BUILD_DIR/bin"
 "$ROOT/scripts/check-no-stale-pin-hardcode.sh"
 "$ROOT/scripts/check-no-lcl.sh"
 bash "$ROOT/scripts/test-verified-fpc-trigger-shape.sh"
+bash -n "$ROOT/scripts/test-sens-ide-ir-trigger.sh"
+bash "$ROOT/scripts/test-sens-ide-ir-trigger.sh"
 # Runner-и є частиною FPC gate: їхні оракули не повинні повертати Python/AWK.
 timeout 120s bash "$ROOT/scripts/run-ackermann-twins.sh"
 EO_NS="0 1 2 5 8 999" timeout 120s bash "$ROOT/scripts/run-evenodd-twins.sh"

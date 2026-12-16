@@ -16,8 +16,8 @@ jobs:
         with:
           submodules: false
           persist-credentials: false
-      - name: Перевірити ощадливий PR/manual CI до інсталяції Lazarus
-        run: python3 scripts/test-sens-ide-ir-trigger.py
+      - name: Перевірити політику запуску до інсталяції Lazarus
+        run: bash scripts/test-sens-ide-ir-trigger.sh
       - name: Установити FPC, Lazarus IDEIntf/GTK2 та Xvfb
         run: |
           set -euo pipefail
