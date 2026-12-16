@@ -2,7 +2,7 @@
   Немає виконання .sens або прихованого текстового SENS dispatch. }
 program test_sens_ide_map;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses Interfaces,Forms,SysUtils,Classes,StdCtrls,sens_ide_window,sens_binary_inspector;
+uses Interfaces,Forms,SysUtils,Classes,StdCtrls,sens_ide_window,sens_binary_inspector,sens_projection_explorer;
 type
   TButtonClickAccess=class(TButton)
   public
@@ -14,12 +14,15 @@ type
     SessionCount:Integer;
     CompilerCount:Integer;
     InspectorCount:Integer;
+    ProjectionsCount:Integer;
     Inspector:TInspectorForm;
+    Projections:TProektsiiForm;
     AuthorityRoot,WrongAuthorityRoot,FixturePath:String;
     procedure OpenPath(const Path:String);
     procedure OpenSession;
     procedure OpenCompiler;
     procedure OpenInspector;
+    procedure OpenProjections;
   end;
 procedure TButtonClickAccess.TriggerClick;
 begin
@@ -38,6 +41,18 @@ begin
   Inc(CompilerCount);
 end;
 
+procedure TOpenProbe.OpenProjections;
+begin
+  if Projections=nil then Projections:=TProektsiiForm.Create(nil);
+  Projections.LoadAuthority(AuthorityRoot);
+  if Projections.LoadedDomainCount<>10 then
+    raise Exception.Create('оглядач не завантажив усі десять pinned доменів');
+  if (Projections.CurrentDomain<>3) or (Projections.CurrentRowCount<>8) then
+    raise Exception.Create('оглядач не відкрив точну таблицю D3');
+  Projections.Show;
+  Application.ProcessMessages;
+  Inc(ProjectionsCount);
+end;
 procedure TOpenProbe.OpenInspector;
 begin
   if Inspector=nil then Inspector:=TInspectorForm.Create(nil);
@@ -79,7 +94,7 @@ begin
   Window:=TSensMapWindow.Create(nil);
   try
     Need(Window.SetRepositoryRoot(Root),'дійсний корінь відхилено');
-    Need(Window.EntryCount=8,'мапа має рівно 8 наявних координат шляхів');
+    Need(Window.EntryCount=9,'мапа має рівно 9 наявних координат шляхів');
     Need(ExpandFileName(Window.RepositoryRoot)=
       IncludeTrailingPathDelimiter(ExpandFileName(Root)),
       'мапа не зберегла обраний корінь');
@@ -89,23 +104,29 @@ begin
     Need(Probe.SessionCount=0,'сеанс запустився без IDE callback');
     Need(not Window.OpenCompiler,'компілятор відкрився без IDE callback');
     Need(not Window.OpenInspector,'інспектор відкрився без IDE callback');
+    Need(not Window.OpenProjections,'оглядач відкрився без IDE callback');
     Need(Probe.CompilerCount=0,'компілятор запустився без IDE callback');
     SessionButton:=TButton(Window.FindComponent('SENSOpenD3Session'));
     CompilerButton:=TButton(Window.FindComponent('SENSOpenCompiler'));
     InspectorButton:=TButton(Window.FindComponent('SENSOpenBinaryInspector'));
+    ProjectionsButton:=TButton(Window.FindComponent('SENSOpenProjectionExplorer'));
     Need(SessionButton<>nil,'кнопку D3-сеансу не створено як компонент LCL');
     Need(CompilerButton<>nil,'кнопку компілятора не створено як компонент LCL');
     Need(InspectorButton<>nil,'кнопку фізичного інспектора не створено як компонент LCL');
+    Need(ProjectionsButton<>nil,'кнопку оглядача проєкцій не створено як компонент LCL');
     Need(not SessionButton.Enabled,'D3-кнопка активна без IDE callback');
     Need(not CompilerButton.Enabled,'кнопка компілятора активна без IDE callback');
     Need(not InspectorButton.Enabled,'інспекторна кнопка активна без IDE callback');
+    Need(not ProjectionsButton.Enabled,'кнопка проєкцій активна без IDE callback');
     Window.OnOpenPath:=@Probe.OpenPath;
     Window.OnOpenSession:=@Probe.OpenSession;
     Window.OnOpenCompiler:=@Probe.OpenCompiler;
     Window.OnOpenInspector:=@Probe.OpenInspector;
+    Window.OnOpenProjections:=@Probe.OpenProjections;
     Need(SessionButton.Enabled,'D3-кнопка не активувалася після підключення IDE');
     Need(CompilerButton.Enabled,'кнопка компілятора не активувалася після підключення IDE');
     Need(InspectorButton.Enabled,'інспекторна кнопка не активувалася після підключення IDE');
+    Need(ProjectionsButton.Enabled,'кнопка проєкцій не активувалася після підключення IDE');
     Window.Show;
     Application.ProcessMessages;
     Need(Window.Visible,'справжнє графічне LCL-вікно не показано');
@@ -114,7 +135,14 @@ begin
     TButtonClickAccess(CompilerButton).TriggerClick;
     Need(Probe.CompilerCount=1,'реальна подія кнопки компілятора не викликала IDE callback рівно один раз');
     TButtonClickAccess(InspectorButton).TriggerClick;
+    TButtonClickAccess(ProjectionsButton).TriggerClick;
     Need(Probe.InspectorCount=1,'реальний клік не відкрив фізичний інспектор');
+    Need(Probe.ProjectionsCount=1,'реальний клік не відкрив оглядач шести проєкцій');
+    Need((Probe.Projections<>nil) and Probe.Projections.Visible and
+      (Probe.Projections.LoadedDomainCount=10) and
+      (Probe.Projections.CurrentDomain=3) and
+      (Probe.Projections.CurrentRowCount=8),
+      'форма проєкцій не завантажила реальні pinned D1-D10');
     Need((Probe.Inspector<>nil) and Probe.Inspector.Visible,
       'LCL-форми фізичного інспектора не видно');
     Need((Probe.Inspector.AuthorityRoot=IncludeTrailingPathDelimiter(ExpandFileName(Probe.AuthorityRoot))) and
@@ -135,14 +163,15 @@ begin
     Need(not Window.OpenEntry(6),'відкриття після відмови');
     Need(Probe.Count=2,'callback після відмови');
     Need(Window.SetRepositoryRoot(Root),'відновлення кореня');
-    Need(Window.EntryCount=8,'відновлення повної карти');
+    Need(Window.EntryCount=9,'відновлення повної карти');
     Need(ExpandFileName(Window.RepositoryRoot)=
       IncludeTrailingPathDelimiter(ExpandFileName(Root)),
       'не відновлено вибраний корінь');
-    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 інспектор-клік=1 фізичні-слова=3 pin-відмова=очищено pin-відновлення=так негативи=12 відновлення=так');
+    WriteLn('SENS-LAZARUS-IDE-МАПА-ГАРАЗД: LCL=так файлів=8 відкриттів=2 сеанс-D3-клік=1 компілятор-клік=1 інспектор-клік=1 проєкції-клік=1 D1-D10=10 фізичні-слова=3 pin-відмова=очищено pin-відновлення=так негативи=12 відновлення=так');
   finally
     Window.Free;
     if Probe.Inspector<>nil then Probe.Inspector.Free;
+    if Probe.Projections<>nil then Probe.Projections.Free;
     Probe.Free;
   end;
 end.
