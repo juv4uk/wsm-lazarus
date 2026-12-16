@@ -25,6 +25,9 @@ grep -Fq 'SENS-LAZARUS-IDE-МАПА-ГАРАЗД:' "$TMP/ui.log"
 grep -Fq 'сеанс-D3-клік=1' "$TMP/ui.log"
 grep -Fq 'компілятор-клік=1' "$TMP/ui.log"
 grep -Fq 'FWindow.OnOpenCompiler:=@OpenCompilerFromMap;' ide/sens_ide_register.pas
+grep -Fq 'FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot)' ide/sens_ide_register.pas
+grep -Fq 'if FWindow<>nil then Root:=FWindow.RepositoryRoot;' ide/sens_ide_register.pas
+grep -Fq 'property RepositoryRoot:String read FRoot;' ide/sens_ide_window.pas
 grep -Fq 'FCompilerButton.OnClick:=@CompilerClick;' ide/sens_ide_window.pas
 grep -Fq "FSessionButton.Name:='SENSOpenD3Session';" ide/sens_ide_window.pas
 grep -Fq "FCompilerButton.Name:='SENSOpenCompiler';" ide/sens_ide_window.pas
