@@ -11,7 +11,7 @@
       </SearchPaths>
     </CompilerOptions>
     <Description Value="SENS: українська мапа наявних фізичних інструментів у Lazarus IDE"/>
-    <Files Count="3">
+    <Files Count="4">
       <Item1>
         <Filename Value="sens_ide_register.pas"/>
         <HasRegisterProc Value="True"/>
@@ -25,6 +25,10 @@
         <Filename Value="sens_ide_compiler.pas"/>
         <UnitName Value="sens_ide_compiler"/>
       </Item3>
+      <Item4>
+        <Filename Value="../gui/sens_d3_session_window.pas"/>
+        <UnitName Value="sens_d3_session_window"/>
+      </Item4>
     </Files>
     <RequiredPkgs Count="2">
       <Item1><PackageName Value="IDEIntf"/></Item1>
