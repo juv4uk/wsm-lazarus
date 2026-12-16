@@ -18,6 +18,9 @@ interface
 uses
   vy_actions;
 
+type
+  TSensActionProc = procedure of object;
+
 const
   SensActionMapOpen        = 'sens.map.open';
   SensActionCompilerOpen   = 'sens.compiler.open';
@@ -45,9 +48,6 @@ function SensWorkbenchSetActionState(
   Checked: Boolean;
   out Error: TActionError
 ): Boolean;
-
-type
-  TSensActionProc = procedure of object;
 
 function SensWorkbenchRunAction(
   const Registry: TActionRegistry;
