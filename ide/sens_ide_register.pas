@@ -7,7 +7,7 @@ procedure Register;
 implementation
 uses SysUtils, Classes, Forms, Controls, Dialogs, MenuIntf, LazIDEIntf,
      sens_ide_window,sens_ide_compiler,sens_d3_session_window,
-     sens_binary_inspector;
+     sens_binary_inspector,sens_projection_explorer;
 
 type
   TSensIDEBridge=class
@@ -16,15 +16,18 @@ type
     FCompiler:TSensIDECompiler;
     FSessionWindow:TSensD3SessionWindow;
     FInspectorWindow:TInspectorForm;
+    FProjectionsWindow:TProektsiiForm;
     procedure HideWindow(Sender:TObject;var CloseAction:TCloseAction);
   public
     procedure ShowMap(Sender:TObject);
     procedure ShowCompiler(Sender:TObject);
     procedure ShowSession(Sender:TObject);
     procedure ShowInspector(Sender:TObject);
+    procedure ShowProjections(Sender:TObject);
     procedure OpenSessionFromMap;
     procedure OpenCompilerFromMap;
     procedure OpenInspectorFromMap;
+    procedure OpenProjectionsFromMap;
     procedure OpenPath(const Path:String);
     destructor Destroy;override;
   end;
@@ -42,6 +45,7 @@ begin
     FWindow.OnOpenSession:=@OpenSessionFromMap;
     FWindow.OnOpenCompiler:=@OpenCompilerFromMap;
     FWindow.OnOpenInspector:=@OpenInspectorFromMap;
+    FWindow.OnOpenProjections:=@OpenProjectionsFromMap;
   end;
   FWindow.Show;
   FWindow.BringToFront;
@@ -83,6 +87,49 @@ end;
 procedure TSensIDEBridge.OpenInspectorFromMap;
 begin
   ShowInspector(nil);
+end;
+
+procedure TSensIDEBridge.OpenProjectionsFromMap;
+begin
+  ShowProjections(nil);
+end;
+
+{ Один LCL-оглядач pinned D1–D10 та шести проєкцій у тому самому процесі IDE.
+  Це перегляд даних і пошук збігів; не створює evaluator або dispatch. }
+procedure TSensIDEBridge.ShowProjections(Sender:TObject);
+var Root,PinnedRoot:String; Picker:TSelectDirectoryDialog;
+begin
+  try
+    Root:='';
+    if FWindow<>nil then Root:=FWindow.RepositoryRoot;
+    if Root='' then Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
+    if Root='' then begin
+      Picker:=TSelectDirectoryDialog.Create(nil);
+      try
+        Picker.Title:='Оберіть корінь wsm-lazarus із pinned SENS';
+        if not Picker.Execute then Exit;
+        Root:=Picker.FileName;
+      finally
+        Picker.Free;
+      end;
+    end;
+    Root:=IncludeTrailingPathDelimiter(ExpandFileName(Root));
+    PinnedRoot:=IncludeTrailingPathDelimiter(ExpandFileName(Root+'external/sens'));
+    if not FileExists(Root+'AGENTS.md') then
+      raise Exception.Create('не знайдено корінь wsm-lazarus');
+    if FProjectionsWindow=nil then begin
+      FProjectionsWindow:=TProektsiiForm.Create(nil);
+      FProjectionsWindow.OnClose:=@HideWindow;
+    end;
+    if FProjectionsWindow.AuthorityRoot<>PinnedRoot then
+      FProjectionsWindow.LoadAuthority(PinnedRoot);
+    FProjectionsWindow.Show;
+    FProjectionsWindow.BringToFront;
+  except
+    on E:Exception do
+      MessageDlg('Не вдалося відкрити оглядач проєкцій SENS: '+E.Message,
+        mtError,[mbOK],0);
+  end;
 end;
 
 { Той самий physical-inspector TForm тепер живе безпосередньо в IDE.
@@ -193,6 +240,7 @@ begin
   FCompiler.Free;
   FSessionWindow.Free;
   FInspectorWindow.Free;
+  FProjectionsWindow.Free;
   inherited Destroy;
 end;
 
@@ -207,6 +255,8 @@ begin
     'SENS: обмежений сеанс D3',@Bridge.ShowSession,nil,nil);
   RegisterIDEMenuCommand(itmSecondaryTools,'SENSBinaryInspector',
     'SENS: фізичний інспектор',@Bridge.ShowInspector,nil,nil);
+  RegisterIDEMenuCommand(itmSecondaryTools,'SENSProjectionExplorer',
+    'SENS: шість проєкцій і точний пошук',@Bridge.ShowProjections,nil,nil);
 end;
 
 finalization
