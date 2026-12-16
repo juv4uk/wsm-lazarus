@@ -56,6 +56,9 @@ begin
   if FCompiler=nil then begin
     FCompiler:=TSensIDECompiler.Create(nil);
     FCompiler.OnClose:=@HideWindow;
+    { Корінь, уже обраний у Project Map, має пріоритет над повторним діалогом. }
+    if (FWindow<>nil) and (FWindow.RepositoryRoot<>'') then
+      FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot);
   end;
   FCompiler.Show;
   FCompiler.BringToFront;
@@ -79,7 +82,9 @@ var
 begin
   try
     if FSessionWindow=nil then begin
-      Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
+      Root:='';
+      if FWindow<>nil then Root:=FWindow.RepositoryRoot;
+      if Root='' then Root:=GetEnvironmentVariable('SENS_REPO_ROOT');
       if Root='' then begin
         Picker:=TSelectDirectoryDialog.Create(nil);
         try
