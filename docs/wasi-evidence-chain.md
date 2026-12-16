@@ -642,7 +642,7 @@ WASI-CHAIN|ok|steps=5|tier=witness|runtime=node|record=/tmp/runner/wasi-chain-re
 точка входу, і окремий модуль розділив би їх штучно.
 
 ```bash
-python3 tests/test_wasi_check_imports.py
+bash tests/test-wasi-imports.sh
 ```
 
 Кожен тест стверджує **крок**, на якому ланцюг зупинився, а не лише код виходу:
