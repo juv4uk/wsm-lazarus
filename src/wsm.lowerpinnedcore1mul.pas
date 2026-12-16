@@ -1,15 +1,13 @@
 { G6.142 — AOT множення резидентного pinned D5-примітива.
   Закон і точна координата беруться з pinned D5; жодної
-  вигаданої Core1 обгортки не шукаємо.
-  Тільки перевірена підстановка двох exact W12 даних у вихідну D5
-  форму, далі — спільний BuildVerifiedWideELF, без власного emitter.
+  вигаданої Core1 обгортки не шукаємо. WideIR є єдиним шляхом codegen.
 
   RepoRoot/LeftPhysical/RightPhysical позичені; Result — окремі owned
-  ELF64 або T5M байти. Тимчасові FPC-буфери звільняються автоматично.
+  ELF64 або T5M байти. Тимчасові FPC-буфери живуть у межах виклику.
   Жодного текстового dispatch за проєкцією.
   1) Чому допускаємо точний D5 key, а не D7 spelling?
   2) Як перевіряється повний WideIR перед емісією?
-  3) Хто допустить D5 та numeric overflow після спеціалізації?
+  3) Хто визначає numeric overflow і D12→D24 promotion?
   4) Чим D5 host witness відрізняється від незалежного SENS REPL oracle?
   5) Чому це не загальний компілятор усіх доменів? }
 unit wsm.lowerpinnedcore1mul;
@@ -17,6 +15,34 @@ unit wsm.lowerpinnedcore1mul;
 interface
 uses SysUtils;
 type ELowerPinnedCore1MulError=class(Exception);
+function BuildPinnedCore1MulELF(const RepoRoot:String;
+  const LeftPhysical,RightPhysical:RawByteString):RawByteString;
+function BuildPinnedCore1MulStreamELF(const RepoRoot:String;
+  const LeftPhysical,RightPhysical:RawByteString):RawByteString;
+function PinnedD5MulCall(const RepoRoot:String;
+  const LeftPhysical,RightPhysical:RawByteString):RawByteString;
+implementation
+uses wsm.t5m,wsm.numericplane,wsm.irwidefront,wsm.elfgeometry,
+     wsm.domain,wsm.bind,wsm.wideir,wsm.wideirguard,
+     wsm.numericmul,wsm.elfd12mulpotikadaptive;
+
+procedure Need(OK:Boolean;const Why:String);
+begin
+  if not OK then raise ELowerPinnedCore1MulError.Create(Why);
+end;
+
+function NumericBits(const Physical:RawByteString):RawByteString;
+var Words:TExactWords;Numeric:TExplicitNumeric;
+begin
+  Need(Length(Physical)>0,'порожній D12 аргумент');
+  DecodeT5M(Physical,Words);
+  Need((Length(Words)=1) and (Length(Words[0])=12) and
+       (EncodeT5M(Words)=Physical),'потрібен один canonical D12 атом');
+  Numeric:=ReadNumericPhysical(Physical,12);
+  Need((Numeric.DomainWidth=12) and
+       (Numeric.ExactBits=Words[0]),'порушено точну D12 ідентичність');
+  Result:=Words[0];
+end;
 
 { Admission pinned D5:10110 та двох точних D12 операндів. }
 procedure AdmitPinnedD5Mul(const RepoRoot:String;
@@ -62,7 +88,6 @@ begin
        'не отримано перевірений виконуваний ELF64 PIE');
 end;
 
-
 function BuildPinnedCore1MulStreamELF(const RepoRoot:String;
   const LeftPhysical,RightPhysical:RawByteString):RawByteString;
 var L,R,ProgramPhysical,Authority,StaticProof,WideIRWitness:RawByteString;
@@ -95,5 +120,4 @@ begin
   Need((Length(Words)=1) and (EncodeT5M(Words)=Result),
     'D5 multiply witness не повернув canonical T5M атом');
 end;
-
 end.
