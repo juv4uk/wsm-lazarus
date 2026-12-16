@@ -1,14 +1,13 @@
-{ G6.135 / G6.141 — AOT спеціалізація ДВОХ справжніх двоаргументних визначень
-  pinned lib/core1.sens. Pascal НЕ містить його бібліотечного тіла:
-  фізичний D4 DEFINE/LAMBDA/D5 body читається з upstream T5M.
-  Тільки перевірена підстановка двох exact W12 даних у вихідну D5
-  форму, далі — спільний BuildVerifiedWideELF, без власного emitter.
+{ G6.135 / G6.141 — AOT резидентних pinned D5-примітивів додавання
+  та віднімання. Закон допускається точною D5 координатою з pinned
+  доменної таблиці; немає вигаданих Core1 DEFINE/LAMBDA обгорток.
+  Два W12 операнди й повний вираз перевіряє WideIR до codegen.
 
   RepoRoot/LeftPhysical/RightPhysical позичені; Result — окремі owned
-  ELF64 або T5M байти. Всі TFileStream, TD2Document та Core1 runtime
-  звільняються в finally. Жодного текстового dispatch за проєкцією.
-  1) Чому тільки pinned фізичне DEFINE/LAMBDA, а не .lisp текст?
-  2) Як доведено відповідність порядку двох D7 параметрів?
+  ELF64 або T5M байти. Тимчасові FPC-буфери належать виклику.
+  Жодного текстового dispatch за проєкцією.
+  1) Чому точний D5 key не можна замінити D7 spelling?
+  2) Як повний WideIR перевіряється перед емісією?
   3) Хто допустить D5 та numeric overflow після спеціалізації?
   4) Чим runtime Core1 відрізняється від незалежного SENS REPL oracle?
   5) Чому це не загальний компілятор всіх 129 визначень? }
@@ -29,27 +28,10 @@ implementation
 uses wsm.t5m,wsm.numericplane,wsm.numericadd,wsm.numericsub,
      wsm.irwidefront,wsm.elfd12promote,wsm.elfgeometry,
      wsm.domain,wsm.bind,wsm.wideir,wsm.wideirguard;
-const MaxCore1Bytes=4*1024*1024;
 procedure Need(OK:Boolean;const Why:String);
 begin
   if not OK then raise ELowerPinnedCore1AddError.Create(Why);
 end;
-
-{ Обидва операнди — лише канонічні одноатомні D12; wider результати
-  вирішує вже злитий WideIR numeric backend за pinned законом. }
-function NumericBits(const Physical:RawByteString):RawByteString;
-var Words:TExactWords;Numeric:TExplicitNumeric;
-begin
-  Need(Length(Physical)>0,'порожній D12 аргумент');
-  DecodeT5M(Physical,Words);
-  Need((Length(Words)=1) and (Length(Words[0])=12) and
-       (EncodeT5M(Words)=Physical),'потрібен один canonical D12 атом');
-  Numeric:=ReadNumericPhysical(Physical,12);
-  Need((Numeric.DomainWidth=12) and
-       (Numeric.ExactBits=Words[0]),'порушено точну D12 ідентичність');
-  Result:=Words[0];
-end;
-
 
 { Обидва операнди — лише канонічні одноатомні D12; wider результати
   вирішує чинний numeric backend за pinned D5 законом. }
