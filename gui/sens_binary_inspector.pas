@@ -57,6 +57,7 @@ begin
   Width := 990;
   Height := 560;
   Position := poScreenCenter;
+  FAuthorityRoot:=IncludeTrailingPathDelimiter(ExpandFileName('external/sens'));
   TopBar := TPanel.Create(Self);
   TopBar.Parent := Self;
   TopBar.Align := alTop;
