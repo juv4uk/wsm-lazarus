@@ -36,6 +36,8 @@ grep -Fq 'SENS-LAZARUS-IDE-МАПА-ГАРАЗД:' "$TMP/ui.log"
 grep -Fq 'сеанс-D3-клік=1' "$TMP/ui.log"
 grep -Fq 'компілятор-клік=1' "$TMP/ui.log"
 grep -Fq 'інспектор-клік=1' "$TMP/ui.log"
+grep -Fq 'pin-відмова=очищено' "$TMP/ui.log"
+grep -Fq 'pin-відновлення=так' "$TMP/ui.log"
 grep -Fq 'FInspectorWindow.SetAuthorityRoot(PinnedRoot)' ide/sens_ide_register.pas
 grep -Fq 'function TInspectorForm.LoadFile' gui/sens_binary_inspector.pas
 grep -Fq 'FAuthorityRoot:=IncludeTrailingPathDelimiter(ExpandFileName(' gui/sens_binary_inspector.pas
