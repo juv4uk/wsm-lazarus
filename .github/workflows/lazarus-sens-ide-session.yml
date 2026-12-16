@@ -1,35 +1,13 @@
 name: SENS — D3-сеанс усередині Lazarus IDE
 on:
-  pull_request:
-    paths:
-      - "gui/sens_d3_session_window.pas"
-      - "gui/sens-seans-d3.lpr"
-      - "gui/sens-seans-d3.lpi"
-      - "ide/sens_ide_register.pas"
-      - "ide/sens_ide_map.lpk"
-      - "ide/README.uk.md"
-      - "scripts/test-sens-ide-session.sh"
-      - ".github/workflows/lazarus-sens-ide-session.yml"
-      - "external/sens"
-      - "src/wsm.session*"
-      - "src/wsm.nativeeval.pas"
-  push:
-    branches: [main]
-    paths:
-      - "gui/sens_d3_session_window.pas"
-      - "gui/sens-seans-d3.lpr"
-      - "gui/sens-seans-d3.lpi"
-      - "ide/sens_ide_register.pas"
-      - "ide/sens_ide_map.lpk"
-      - "ide/README.uk.md"
-      - "scripts/test-sens-ide-session.sh"
-      - ".github/workflows/lazarus-sens-ide-session.yml"
-      - "external/sens"
-      - "src/wsm.session*"
-      - "src/wsm.nativeeval.pas"
+  # Дорогий FPC/Lazarus стек запускається явно, а не на кожен push/PR.
+  # Це зберігає бюджет runner-ів і дозволяє перевірити конкретний ref вручну.
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: lazarus-sens-ide-session-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   ide-d3-session:
     name: FPC 3.2.2 + Lazarus IDEIntf + GTK2/Xvfb — той самий D3-сеанс
