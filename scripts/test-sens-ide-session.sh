@@ -13,6 +13,8 @@ test -s ide/sens_ide_register.pas
 grep -Fq "SENS: обмежений сеанс D3" ide/sens_ide_register.pas
 grep -Fq "sens_d3_session_window.pas" ide/sens_ide_map.lpk
 grep -Fq "sens_binary_inspector.pas" ide/sens_ide_map.lpk
+grep -Fq "sens_projection_explorer.pas" ide/sens_ide_map.lpk
+grep -Fq 'FWindow.OnOpenProjections:=@OpenProjectionsFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FWindow.OnOpenInspector:=@OpenInspectorFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FInspectorButton.OnClick:=@InspectorClick;' ide/sens_ide_window.pas
 grep -Fq 'FInspectorWindow.SetAuthorityRoot(PinnedRoot)' ide/sens_ide_register.pas
@@ -29,6 +31,11 @@ test -f ide/lib/x86_64-linux/sens_d3_session_window.ppu || {
 }
 test -f ide/lib/x86_64-linux/sens_binary_inspector.ppu || {
   echo "SENS-IDE-БЛОКЕР: Lazarus package не зібрав спільний binary inspector" >&2;
+  find ide/lib -maxdepth 4 -type f -print >&2 || true;
+  exit 1;
+}
+test -f ide/lib/x86_64-linux/sens_projection_explorer.ppu || {
+  echo "SENS-IDE-БЛОКЕР: Lazarus package не зібрав спільний оглядач проєкцій" >&2;
   find ide/lib -maxdepth 4 -type f -print >&2 || true;
   exit 1;
 }
@@ -50,7 +57,7 @@ timeout 600s bash scripts/test-sens-ide-map.sh \
   }
 grep -Fq 'SENS-IDE-ГАРАЗД' build/ide-d3/project-map.log
 # Програма та її UI — один LCL-процес: IDE не запускає окремий CLI.
-for source in ide/sens_ide_register.pas gui/sens_d3_session_window.pas gui/sens_binary_inspector.pas; do
+for source in ide/sens_ide_register.pas gui/sens_d3_session_window.pas gui/sens_binary_inspector.pas gui/sens_projection_explorer.pas; do
   if grep -Eq '(^|[^[:alnum:]_])(TProcess|ExecuteProcess|RunCommand|CreateProcess|fpSystem|fpExec)([^[:alnum:]_]|$)' "$source"; then
     echo "SENS-IDE-D3-БЛОКЕР: UI не повинен запускати дочірній процес: $source" >&2
     exit 1
@@ -67,4 +74,4 @@ grep -Fq 'CompareStr(FSessionWindow.PinnedRoot,PinnedRoot)<>0' ide/sens_ide_regi
 grep -Fq 'FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot)' ide/sens_ide_register.pas
 grep -Fq 'LoadPinnedDomains(FAuthorityRoot, Tables)' gui/sens_binary_inspector.pas
 grep -Fq 'LoadPinnedProjections(FAuthorityRoot, ProjectionCatalog)' gui/sens_binary_inspector.pas
-echo 'SENS-IDE-ГАРАЗД IDEIntf=так Project-Map=так фізичний-інспектор=так D3=обмежений GTK2/Xvfb=так повний-REPL=ні Core4=ні'
+echo 'SENS-IDE-ГАРАЗД IDEIntf=так Project-Map=так фізичний-інспектор=так оглядач-проєкцій=так D3=обмежений GTK2/Xvfb=так повний-REPL=ні Core4=ні'
