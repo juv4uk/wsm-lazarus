@@ -104,7 +104,7 @@ begin
     if UnknownTier then
       Halt(64)
     else
-      Halt(2);
+      Halt(4);
   end;
   if not ReadWasmFile(ModulePath, Data, ErrorText) then
   begin
