@@ -1,4 +1,4 @@
-name: SENS — Project Map, фізичний інспектор і D3 у Lazarus IDE
+name: SENS — Project Map, проєкції, інспектор і D3 у Lazarus IDE
 on:
   # Дорогий FPC/Lazarus стек запускається явно, а не на кожен push/PR.
   # Це зберігає бюджет runner-ів і дозволяє перевірити конкретний ref вручну.
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ide-d3-session:
-    name: FPC 3.2.2 + IDEIntf + GTK2/Xvfb — Project Map, інспектор і D3
+    name: FPC 3.2.2 + IDEIntf + GTK2/Xvfb — Project Map, проєкції, інспектор і D3
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -32,5 +32,5 @@ jobs:
         run: timeout 900s bash scripts/test-sens-ide-session.sh
       - name: Межі доказу
         run: |
-          echo 'Перевірено design-time IDEIntf build, Project Map, фізичний T5M інспектор та D3 LCL-сеанс під GTK2/Xvfb.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Перевірено design-time IDEIntf build, Project Map, оглядач шести pinned проєкцій, фізичний T5M інспектор та D3 LCL-сеанс під GTK2/Xvfb.' >> "$GITHUB_STEP_SUMMARY"
           echo 'D3 лишається обмеженим; інспектор — структурним; це не повний REPL/Core4 і не доказ інсталяції у повну IDE.' >> "$GITHUB_STEP_SUMMARY"
