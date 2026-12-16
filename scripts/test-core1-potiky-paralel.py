@@ -55,10 +55,25 @@ def native(root: Path, compiler: Path, fixtures: Path, tmp: Path) -> None:
         output = tmp / f"{mode}-{i}.elf"
         flag = "--ядро1-додати-потік" if mode == "a" else "--ядро1-відняти-потік"
         reply = proc([str(compiler), flag, str(output)], root)
-        need(reply.returncode == 0 and b"ELF" in reply.stdout
-             and output.is_file() and os.access(output, os.X_OK),
-             "незалежний компілятор відмовив: " + output.name +
-             reply.stderr.decode("utf-8", "replace")[-150:])
+        if not (reply.returncode == 0 and b"ELF" in reply.stdout
+                and output.is_file() and os.access(output, os.X_OK)):
+            # Keep each fact separate. The previous assertion hid whether
+            # compilation failed, the stdout protocol broke, or publication
+            # left no executable. Include both ends of stderr so a Pascal
+            # diagnostic is not hidden by a trailing heaptrc summary.
+            stdout_text = reply.stdout.decode("utf-8", "replace")
+            stderr_text = reply.stderr.decode("utf-8", "replace")
+            raise AssertionError(
+                "ЯДРО1-ПАРАЛЕЛЬ-ВІДМОВА: незалежний компілятор "
+                + output.name
+                + f" exit={reply.returncode}"
+                + f" exists={output.is_file()}"
+                + f" executable={output.is_file() and os.access(output, os.X_OK)}"
+                + f" stdout_head={stdout_text[:1200]!r}"
+                + f" stdout_tail={stdout_text[-1200:]!r}"
+                + f" stderr_head={stderr_text[:1800]!r}"
+                + f" stderr_tail={stderr_text[-1800:]!r}"
+            )
         data = output.read_bytes()
         need(len(data) > 120 and data[:4] == b"\x7fELF",
              "відсутній машинний ELF64")
