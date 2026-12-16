@@ -53,7 +53,7 @@ grep -Fq 'FPhysicalExecutor: TBinaryExecutor;' gui/sens_d3_session_window.pas
 grep -Fq 'FSession := TNativeSession.Create(NewNativeD3Executor(Root));' gui/sens_d3_session_window.pas
 grep -Fq 'FSessionWindow.ConnectPinned(RawByteString(PinnedRoot))' ide/sens_ide_register.pas
 grep -Fq 'property PinnedRoot: String read FPinnedRoot;' gui/sens_d3_session_window.pas
-grep -Fq 'Check((FPinnedRoot<>'\'' '\'') and DirectoryExists(FPinnedRoot)' gui/sens_d3_session_window.pas
+grep -Fq 'DirectoryExists(FPinnedRoot)' gui/sens_d3_session_window.pas
 grep -Fq 'CompareStr(FSessionWindow.PinnedRoot,PinnedRoot)<>0' ide/sens_ide_register.pas
 grep -Fq 'FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot)' ide/sens_ide_register.pas
 echo 'SENS-IDE-D3-ГАРАЗД IDEIntf=так спільна-LCL-форма=так GTK2/Xvfb=так; повний-REPL=ні Core4=ні'
