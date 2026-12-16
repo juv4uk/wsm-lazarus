@@ -14,16 +14,31 @@ trap 'rc=$?; if (( rc != 0 )); then echo "SENS-IDE-ЗБІЙ: rc=$rc" >&2; for x 
 mkdir -p build/ide-map/bin build/ide-map/units "$TMP/fake/gui"
 printf '# Штучний корінь (тільки для негативного тесту)\n' >"$TMP/fake/AGENTS.md"
 printf 'невірний LPI\n' >"$TMP/fake/gui/sens-inspector.lpi"
+
+mkdir -p build/ide-map/bin build/ide-map/units
+timeout 300s fpc -B -Mobjfpc -Fu"$ROOT/src" \
+  -FU"$ROOT/build/ide-map/units" -FE"$ROOT/build/ide-map/bin" \
+  -osenst5m "$ROOT/src/senst5m.lpr" >"$TMP/t5m-build.log" 2>&1 || {
+    tail -n 80 "$TMP/t5m-build.log" >&2; exit 1;
+  }
+printf '10 111 00 1 000 01\n' >"$TMP/inspector.words"
+"$ROOT/build/ide-map/bin/senst5m" --pack-words "$TMP/inspector.words" \
+  >"$TMP/inspector.sens"
+test -s "$TMP/inspector.sens"
 timeout 300s lazbuild --ws=gtk2 -B ide/sens_ide_map.lpk   >"$TMP/package.log" 2>&1 || { cat "$TMP/package.log" >&2; exit 1; }
 grep -Eiq 'compiled|success|Зібран|0 errors|0 error' "$TMP/package.log" || {
   cat "$TMP/package.log" >&2; exit 1;
 }
 timeout 300s lazbuild --ws=gtk2 -B scripts/test-sens-ide-map.lpi   >"$TMP/testbuild.log" 2>&1 || { cat "$TMP/testbuild.log" >&2; exit 1; }
 test -x build/ide-map/bin/test-sens-ide-map
-SENS_REPO_ROOT="$ROOT" timeout 90s xvfb-run -a   build/ide-map/bin/test-sens-ide-map "$ROOT" "$TMP/absent"   >"$TMP/ui.log" 2>"$TMP/ui.err"
+SENS_REPO_ROOT="$ROOT" timeout 90s xvfb-run -a   build/ide-map/bin/test-sens-ide-map "$ROOT" "$TMP/absent" "$TMP/inspector.sens"   >"$TMP/ui.log" 2>"$TMP/ui.err"
 grep -Fq 'SENS-LAZARUS-IDE-МАПА-ГАРАЗД:' "$TMP/ui.log"
 grep -Fq 'сеанс-D3-клік=1' "$TMP/ui.log"
 grep -Fq 'компілятор-клік=1' "$TMP/ui.log"
+grep -Fq 'інспектор-клік=1' "$TMP/ui.log"
+grep -Fq 'FInspectorWindow.SetAuthorityRoot(PinnedRoot)' ide/sens_ide_register.pas
+grep -Fq 'FInspectorWindow.LoadFile' gui/sens_binary_inspector.pas
+grep -Fq 'sens_binary_inspector.pas' ide/sens_ide_map.lpk
 grep -Fq 'FWindow.OnOpenCompiler:=@OpenCompilerFromMap;' ide/sens_ide_register.pas
 grep -Fq 'FCompiler.SetRepositoryRoot(FWindow.RepositoryRoot)' ide/sens_ide_register.pas
 grep -Fq 'if FWindow<>nil then Root:=FWindow.RepositoryRoot;' ide/sens_ide_register.pas
@@ -31,6 +46,8 @@ grep -Fq 'property RepositoryRoot:String read FRoot;' ide/sens_ide_window.pas
 grep -Fq 'FCompilerButton.OnClick:=@CompilerClick;' ide/sens_ide_window.pas
 grep -Fq "FSessionButton.Name:='SENSOpenD3Session';" ide/sens_ide_window.pas
 grep -Fq "FCompilerButton.Name:='SENSOpenCompiler';" ide/sens_ide_window.pas
+grep -Fq "FInspectorButton.Name:='SENSOpenBinaryInspector';" ide/sens_ide_window.pas
+grep -Fq 'TButtonClickAccess(InspectorButton).TriggerClick;' scripts/test-sens-ide-map.lpr
 grep -Fq 'TButtonClickAccess(SessionButton).TriggerClick;' scripts/test-sens-ide-map.lpr
 grep -Fq 'TButtonClickAccess(CompilerButton).TriggerClick;' scripts/test-sens-ide-map.lpr
 if grep -Fq 'unfreed memory blocks' "$TMP/ui.err"; then
