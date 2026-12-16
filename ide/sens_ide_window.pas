@@ -146,8 +146,8 @@ begin
       'спільний перевірений backend підтриманих форм');
     AddEntry('Графічний компілятор','gui/sens-wide-compiler.lpi',
       'існуючий Lazarus/LCL проєкт');
-    AddEntry('Фізичний інспектор','gui/sens-inspector.lpi',
-      'існуючий Lazarus/LCL проєкт');
+    AddEntry('Фізичний інспектор','gui/sens_binary_inspector.pas',
+      'спільний LCL unit; форма відкривається без окремого проєкту');
     AddEntry('Тест нативного потоку','scripts/test-irwidefront-potik.sh',
       'механічні ELF64 і незалежний SENS oracle');
   finally
