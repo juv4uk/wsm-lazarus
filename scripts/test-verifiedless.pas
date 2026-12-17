@@ -7,6 +7,7 @@
 program test_verifiedless;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils, Classes, BaseUnix, Unix, wsm.t5m, wsm.numericplane,
+  wsm.domain, wsm.bind, wsm.wideir, wsm.wideirguard,
   wsm.verifiedwidecontext, wsm.verifiedless, wsm.irwideless, wsm.irwidefront;
 
 var
@@ -104,6 +105,34 @@ begin
   end;
 end;
 
+{ Відтворює попередній frontend-маршрут до інтеграції G6.192:
+  перший pinned T5M/D2/WideIR допуск, потім legacy backend повністю
+  повторює ці проходи. Це лише baseline-виконавець тесту/виміру.
+  1) Чому baseline має дві окремі побудови WideIR?
+  2) Чому exact pinned head перевіряється до legacy backend?
+  3) Хто володіє локальними таблицями та IR після повернення?
+  4) Чому цей helper не є production frontend чи новим законом? }
+function BuildLegacyFrontendLess(const Prog:RawByteString):RawByteString;
+var Tables:TDomainSet;IR:TWideIR;Stats:TWideIRGuardStats;Head:TWideIRNode;
+begin
+  LoadPinnedDomains(Root,Tables);
+  BuildWideIR(Prog,Tables,IR);
+  VerifyWideIRStructure(IR,Stats);
+  if not ((Stats.Roots=1) and (Length(IR.Roots)=1) and
+      (IR.Roots[0]=0) and (Stats.Nodes>=3) and (Length(IR.Nodes)>=3) and
+      (IR.Nodes[0].Kind=wkList) and (IR.Nodes[0].ParentIndex=-1) and
+      (IR.Nodes[0].RootIndex=0) and (IR.Nodes[0].Depth=0)) then
+    raise Exception.Create('legacy frontend baseline: не пройшов D2/WideIR admission');
+  Head:=IR.Nodes[1];
+  if not ((Head.Kind=wkAtom) and Head.OwnWord and Head.HasPinnedKey and
+      (Head.Width=5) and (Head.Bits='11010') and
+      (Head.ParentIndex=0) and (Head.RootIndex=0) and
+      (Head.ChildIndex=0) and (Head.Depth=1) and
+      SameKey(Head.NarrowKey,ExactKey('11010'))) then
+    raise Exception.Create('legacy frontend baseline: немає pinned D5:11010');
+  Result:=BuildIRWideLessELF(Prog,Root);
+end;
+
 function BuildViaContext(const Prog: RawByteString): RawByteString;
 var C: TVerifiedWideContext;
 begin
@@ -117,7 +146,7 @@ end;
 type TCase = record L, R, Truth: RawByteString; end;
 
 var
-  Prog, OldELF, NewELF, OutBytes: RawByteString;
+  Prog, LegacyELF, FrontELF, ContextELF, OutBytes: RawByteString;
   Cases: array[0..4] of TCase;
   I: Integer;
   C: TVerifiedWideContext;
@@ -135,14 +164,18 @@ begin
 
   for I := 0 to High(Cases) do begin
     Prog := LessProgram(Cases[I].L, Cases[I].R);
-    { Старий шлях: спільний фронт -> чинний backend (кожен декодує сам). }
-    OldELF := BuildVerifiedWideELF(Prog, Root);
-    NewELF := BuildViaContext(Prog);
-    Check(NewELF = OldELF,
-      'менше?(' + Cases[I].L + ',' + Cases[I].R + '): ELF побайтово ідентичний');
-    Check(NewELF = BuildIRWideLessELF(Prog, Root),
+    { Усі три шляхи мають повертати ті самі байти: попередній frontend
+      (2 проходи), новий one-pass frontend і незалежний context lowerer. }
+    LegacyELF := BuildLegacyFrontendLess(Prog);
+    FrontELF := BuildVerifiedWideELF(Prog, Root);
+    ContextELF := BuildViaContext(Prog);
+    Check(FrontELF = LegacyELF,
+      'менше?(' + Cases[I].L + ',' + Cases[I].R + '): frontend побайтово ідентичний legacy');
+    Check(ContextELF = LegacyELF,
+      'менше?(' + Cases[I].L + ',' + Cases[I].R + '): context побайтово ідентичний legacy');
+    Check(FrontELF = BuildIRWideLessELF(Prog, Root),
       'менше?(' + Cases[I].L + ',' + Cases[I].R + '): збіг і з прямим backend');
-    if RunELF(NewELF, OutBytes) then
+    if RunELF(FrontELF, OutBytes) then
       Check(OutBytes = PackedForm([Cases[I].Truth]),
         'менше?(' + Cases[I].L + ',' + Cases[I].R + '): ELF64 виконався, D1=' + Cases[I].Truth)
     else
@@ -152,13 +185,28 @@ begin
   { Кожна програма — СВІЙ контекст; жодного перенесення IR між ними. }
   Check(Contexts = Length(Cases), 'контекст створено рівно по одному на програму');
 
-  { Негативні випадки. }
+  { Негативи спільного frontend: неканонічний фізичний кадр та
+    canonical D2 із зайвим аргументом D5:11010. Нижній lowerer мусить
+    fail-closed, навіть якщо pinned голова коректна. }
   Prog := LessProgram('1', '2');
   try
-    NewELF := BuildViaContext(Prog + #0);
-    Check(False, 'неканонічний T5M прийнято');
+    FrontELF := BuildVerifiedWideELF(Prog + #0, Root);
+    Check(False, 'frontend прийняв неканонічний T5M');
   except
-    on E: Exception do Check(True, 'відмова: неканонічний T5M');
+    on E: Exception do Check(True, 'frontend відхилив неканонічний T5M');
+  end;
+  try
+    FrontELF := BuildVerifiedWideELF(
+      PackedForm(['10','11010','0','0','0','01']),Root);
+    Check(False, 'frontend прийняв третій D5:11010 аргумент');
+  except
+    on E: Exception do Check(True, 'frontend нижній рівень відхилив третій аргумент');
+  end;
+  try
+    ContextELF := BuildViaContext(Prog + #0);
+    Check(False, 'контекст прийняв неканонічний T5M');
+  except
+    on E: Exception do Check(True, 'context відхилив неканонічний T5M');
   end;
 
   try
@@ -202,17 +250,30 @@ begin
     WriteLn('VL-ВИМІР повторів=200 програма=менше?(1,2)');
     SetLength(OldNs, 200); SetLength(NewNs, 200);
     for I := 0 to 199 do begin
-      T0 := NowNanos; OldELF := BuildVerifiedWideELF(Prog, Root);
+      T0 := NowNanos; LegacyELF := BuildLegacyFrontendLess(Prog);
       OldNs[I] := NowNanos - T0;
-      T0 := NowNanos; NewELF := BuildViaContext(Prog);
+      T0 := NowNanos; FrontELF := BuildVerifiedWideELF(Prog, Root);
       NewNs[I] := NowNanos - T0;
-      if NewELF <> OldELF then begin
-        WriteLn('VL-ЗБІЙ вимір: ELF розійшлися на повторі ', I);
+      if FrontELF <> LegacyELF then begin
+        WriteLn('VL-ЗБІЙ вимір: legacy/frontend ELF розійшлися на повторі ', I);
         Halt(1);
       end;
     end;
+    { Зберігаємо всі raw samples: медіана без сирих значень недостатня
+      для перевірки розкиду й відтворення виміру. }
+    Write('VL-RAW legacy_ns=');
+    for I:=0 to High(OldNs) do begin
+      if I>0 then Write(',');
+      Write(OldNs[I]);
+    end;
+    Write(' frontend_ns=');
+    for I:=0 to High(NewNs) do begin
+      if I>0 then Write(',');
+      Write(NewNs[I]);
+    end;
+    WriteLn;
     OldMs := MedianMs(OldNs); NewMs := MedianMs(NewNs);
-    WriteLn(Format('VL-ЧАС старий=%.3f мс новий=%.3f мс прискорення=%.3f',
+    WriteLn(Format('VL-ЧАС legacy_2pass=%.3f мс frontend_1pass=%.3f мс ratio=%.3f',
       [OldMs, NewMs, OldMs / NewMs]));
   end;
 
