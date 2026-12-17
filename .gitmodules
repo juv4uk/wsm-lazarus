@@ -4,3 +4,7 @@
 [submodule "external/mccarthy-eval"]
 	path = external/mccarthy-eval
 	url = https://github.com/juv4uk/mccarthy-eval.git
+
+[submodule "external/wsm-desktop"]
+	path = external/wsm-desktop
+	url = https://github.com/juv4uk/wsm-desktop.git
