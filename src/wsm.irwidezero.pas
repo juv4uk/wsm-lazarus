@@ -5,7 +5,7 @@
 unit wsm.irwidezero;
 {$mode objfpc}{$H+}{$codepage utf8}
 interface
-uses SysUtils,wsm.verifiedwidecontext;
+uses SysUtils,wsm.verifiedwidecontext,wsm.wideir,wsm.wideirguard;
 type EIRWideZeroError=class(Exception);
 function BuildIRWideZeroELF(const ProgramPhysical,AuthorityRoot:RawByteString):RawByteString;
 { Callback для вже допущених pinned WideIR/Stats із BuildWideIR +
@@ -20,8 +20,8 @@ function LowerVerifiedZero(const IR:TWideIR;
   const Stats:TWideIRGuardStats):RawByteString;
 function BuildIRWideZeroFromContext(const Context:TVerifiedWideContext):RawByteString;
 implementation
-uses wsm.t5m,wsm.domain,wsm.bind,wsm.wideir,wsm.wideirguard,
-     wsm.numericplane,wsm.elfd12zero,wsm.elfgeometry;
+uses wsm.t5m,wsm.domain,wsm.bind,wsm.numericplane,
+     wsm.elfd12zero,wsm.elfgeometry;
 
 procedure Need(Ok:Boolean;const Why:String);
 begin
