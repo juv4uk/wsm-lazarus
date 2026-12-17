@@ -19,8 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pinned-root-integrity-\${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: \${{ github.event_name == 'pull_request' }}
+  group: pinned-root-integrity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pinned-root-integrity:
@@ -37,7 +37,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/fpc-root
-          key: fpc-trunk-\${{ runner.os }}-24.04-\${{ hashFiles('refs/fpc-toolchain.properties') }}
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
 
       - name: Встановити або відновити pinned FPC
         run: |
