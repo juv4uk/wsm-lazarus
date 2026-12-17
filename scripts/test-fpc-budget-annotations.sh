@@ -70,20 +70,46 @@ jobs:
   a:
     steps:
       - run: ./scripts/fpc-restore.sh
+      - run: sudo apt-get install -y --no-install-recommends binutils
+YML
+
+cat > "$TMP/.github/workflows/night-mixed.yml" <<'YML'
+name: nightly mixed jobs
+on:
+  schedule:
+    - cron: "20 3 * * *"
+jobs:
+  fpc-trunk:
+    steps:
+      - run: ./scripts/fpc-restore.sh
+  lazarus:
+    steps:
+      - run: |
+          sudo apt-get install -y --no-install-recommends \\
+            fp-compiler lcl-gtk2-3.0 lazarus-src-3.0 xvfb
 YML
 
 # 2) PASS: повний інвентар друкується навіть коли жоден ліміт не перевищений.
 SUM_PASS="$TMP/summary-pass.md"
-out=$(cd "$TMP" && FPC_BUDGET_NIGHTLY_APT=1 GITHUB_STEP_SUMMARY="$SUM_PASS" bash scripts/check-workflow-fpc-budget.sh 2>&1)
+out=$(cd "$TMP" && FPC_BUDGET_NIGHTLY_APT=2 GITHUB_STEP_SUMMARY="$SUM_PASS" bash scripts/check-workflow-fpc-budget.sh 2>&1)
 rc=$?
 [ "$rc" -eq 0 ] && ok "чисте дерево: гейт проходить" || bad "чисте дерево впало (rc=$rc): $out"
-has "$out" "FPC-BUDGET workflows=5 push=1/1 pull_request=3/3 schedule=2 schedule_apt=1/1 schedule_cached=1" && ok "точні лічильники квот" || bad "неправильні лічильники: $out"
+has "$out" "FPC-BUDGET workflows=6 push=1/1 pull_request=3/3 schedule=3 schedule_apt=2/2 schedule_cached=1" && ok "точні лічильники квот" || bad "неправильні лічильники: $out"
 has "$out" "FPC-BUDGET-INVENTORY" && ok "інвентар присутній у stdout при PASS" || bad "немає інвентарю при PASS"
 has "$out" "core1-repl.yml" && ok "push-файл названий при PASS" || bad "немає core1-repl.yml"
 has "$out" "fpc-headless.yml" && ok "перший PR-файл названий при PASS" || bad "немає fpc-headless.yml"
 has "$out" "wide-pipe-stdin-memory.yml" && ok "другий PR-файл названий при PASS" || bad "немає wide-pipe-stdin-memory.yml"
 has "$out" "night-apt.yml" && ok "безумовний нічний apt workflow названий" || bad "немає night-apt.yml"
 has "$out" "night-cached.yml" && ok "кешований нічний workflow названий" || bad "немає night-cached.yml"
+apt_inventory=$(printf '%s\n' "$out" | sed -n '/^schedule_apt /,/^schedule_cached /p')
+cached_inventory=$(printf '%s\n' "$out" | sed -n '/^schedule_cached /,/^FPC-BUDGET-PASS$/p')
+has "$apt_inventory" "night-mixed.yml" && ok "змішаний workflow із окремою apt job класифікований як apt" || bad "змішаний workflow прихований у cached"
+has "$cached_inventory" "night-cached.yml" && ok "cached workflow із binutils apt лишився кешованим" || bad "binutils помилково класифіковано як FPC apt"
+if has "$cached_inventory" "night-mixed.yml"; then
+  bad "змішаний workflow помилково потрапив у cached"
+else
+  ok "змішаний workflow відсутній у cached"
+fi
 [ -s "$SUM_PASS" ] && ok "PASS записав GitHub Step Summary" || bad "PASS summary порожній"
 grep -q 'Інвентар FPC-бюджету' "$SUM_PASS" && ok "PASS summary має заголовок" || bad "PASS summary без заголовка"
 grep -q 'night-cached.yml' "$SUM_PASS" && ok "PASS summary містить кешований файл" || bad "PASS summary не називає кешований файл"
