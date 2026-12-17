@@ -205,6 +205,29 @@ begin
   except
     on E: Exception do Check(True, 'frontend нижній рівень відхилив третій аргумент');
   end;
+  { Незалежні негативи для арності та точного домену двох листків. }
+  try
+    FrontELF := BuildVerifiedWideELF(
+      PackedForm(['10','11010','000000000001','01']),Root);
+    Check(False, 'frontend прийняв лише один D5:11010 аргумент');
+  except
+    on E: Exception do Check(True, 'frontend відхилив недостатню арність');
+  end;
+  try
+    FrontELF := BuildVerifiedWideELF(
+      PackedForm(['10','11010','000000000000000000000001',
+                         '000000000000000000000010','01']),Root);
+    Check(False, 'frontend прийняв D24 замість D12 у D5:11010');
+  except
+    on E: Exception do Check(True, 'frontend відхилив D24 листки');
+  end;
+  try
+    FrontELF := BuildVerifiedWideELF(
+      PackedForm(['10','11010','0','1','01']),Root);
+    Check(False, 'frontend прийняв D1 замість D12 у D5:11010');
+  except
+    on E: Exception do Check(True, 'frontend відхилив D1 листки');
+  end;
   try
     ContextELF := BuildViaContext(Prog + #0);
     Check(False, 'контекст прийняв неканонічний T5M');
