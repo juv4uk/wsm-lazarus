@@ -56,8 +56,9 @@ begin
   Anchor:=EncodeT5M(Words);
   Authority:=RawByteString(IncludeTrailingPathDelimiter(
     ExpandFileName(RepoRoot))+'external/sens');
-  Reference:=WrapExactSixByteFrame(
-    BuildVerifiedD12SubStreamELF(Anchor,Authority));
+  { BuildVerifiedD12SubStreamELF already returns the exact six-byte
+    read/EOF wrapper. A second wrapper would reject that known prefix. }
+  Reference:=BuildVerifiedD12SubStreamELF(Anchor,Authority);
   Need(Core1Witness=Reference,
     'pinned Core1 DEFINE не збігся з незалежним фізичним SUB/WideIR');
   Result:=BuildAdaptiveD12SubStreamELF(Anchor,Authority);
