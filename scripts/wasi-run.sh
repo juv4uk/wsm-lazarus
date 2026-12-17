@@ -1,121 +1,167 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-License-Identifier: LicenseRef-VOLNISTI
 #
-# Запустити WASI-модуль і порівняти його stdout з очікуваним рядком.
+# Детермінований запуск WASI-модуля через Wasmtime.
 #
-# Навіщо окремий скрипт: у екосистемі власника кілька репозиторіїв мають
-# перевіряти WASI-модулі (CML генерує, SENS хоче виконувати свідки, wsm-os-lisp
-# планує зовнішній host). Кожен із них інакше писатиме власний вибір runtime і
-# власне порівняння — і «модуль працює» означатиме в кожному різне.
+# Вжиток зберігає старий інтерфейс wasi-chain.sh:
+#   wasi-run.sh <module.wasm> <expected-line|expected-file|-> [stdin-text] [expected-exit]
+#   WASI_EXPECTED_EXIT=1 wasi-run.sh module.wasm 'відмова'
+#   WASI_STDIN_FILE=input.bin wasi-run.sh module.wasm expected.txt
 #
-# Контракт простий і навмисно вузький:
-#   wasi-run.sh <module.wasm> <expected-line> [stdin-text]
+# '-' читає очікуваний stdout з stdin самого runner-а. Для stdin гостя
+# використовуйте третій аргумент або WASI_STDIN_FILE.
 #
-# Коди виходу:
-#   0 — модуль виконано, stdout збігається з очікуваним рядком;
-#   1 — виконано, але stdout інший (розбіжність);
-#   2 — немає середовища виконання WASI;
-#   3 — середовище є, але модуль не запустився.
+# WASI_MODE=acceptance вимагає явні WASI_RUNTIME=wasmtime та WASI_PIN=51.0.0.
+# За замовчуванням режим exploratory: вибір усе одно детермінований
+# (тільки wasmtime), але версія явно не видається за pinned acceptance.
 #
-# Це не замінює перевірку імпортів: модуль може мати заборонені capability і все
-# одно надрукувати правильний рядок. Тут перевіряється лише вивід.
-set -euo pipefail
+# Коди runner-а: 0 збіг; 1 mismatch; 2 runtime/pin недоступний; 3 збій
+# Wasmtime/trap; 64 usage або некоректний ввід. Гостьові exit 0..125 підтримані;
+# 126..255 зарезервовані для діагностики процесу/сигналів і не допускаються.
+# Цей скрипт не перевіряє імпорти, grants чи семантику мови.
+set -Eeuo pipefail
 
-if [ "$#" -lt 2 ]; then
-  echo "usage: $0 <module.wasm> <expected-line> [stdin-text]" >&2
+usage() {
+  cat >&2 <<'USAGE'
+usage: wasi-run.sh <module.wasm> <expected-line|expected-file|-> [stdin-text] [expected-exit]
+
+  acceptance: WASI_MODE=acceptance WASI_RUNTIME=wasmtime WASI_PIN=51.0.0
+  exploratory: WASI_MODE=exploratory (default), only wasmtime, no pinned claim
+  guest stdin: third positional argument or WASI_STDIN_FILE=/path/to/input
+  expected stdout: literal line (one LF is added), file (byte-exact), or - (read stdin)
+USAGE
   exit 64
-fi
+}
 
+runner_fail() {
+  local code="$1" state="$2"
+  shift 2
+  printf 'WASI-RUN|%s' "$state" >&2
+  for field in "$@"; do printf '|%s' "$field" >&2; done
+  printf '\n' >&2
+  exit "$code"
+}
+
+[[ "$#" -ge 2 && "$#" -le 4 ]] || usage
 module="$1"
-expected="$2"
+expected_arg="$2"
 stdin_text="${3-}"
+expected_exit="${4-${WASI_EXPECTED_EXIT:-0}}"
 
-[ -f "$module" ] || { echo "no such module: $module" >&2; exit 64; }
+[[ -f "$module" && -r "$module" ]] || runner_fail 64 bad-args "module-not-readable=$module"
 
-runtime=""
-if command -v wasmtime >/dev/null; then
-  runtime="wasmtime"
-elif command -v wasmer >/dev/null; then
-  runtime="wasmer"
-elif command -v wasm3 >/dev/null; then
-  runtime="wasm3"
-elif command -v node >/dev/null; then
-  runtime="node"
+case "$expected_exit" in
+  ''|*[!0-9]*) runner_fail 64 bad-args expected-exit-must-be-integer ;;
+esac
+# Avoid octal interpretation and integer overflow on unbounded input.
+[[ ${#expected_exit} -le 3 ]] || runner_fail 64 bad-args expected-exit-out-of-range
+expected_exit_num=$((10#$expected_exit))
+(( expected_exit_num <= 125 )) || runner_fail 64 bad-args expected-exit-supported-range=0..125
+
+mode="${WASI_MODE:-exploratory}"
+case "$mode" in
+  acceptance)
+    [[ "${WASI_RUNTIME-}" == wasmtime ]] || runner_fail 2 no-runtime acceptance-requires-WASI_RUNTIME=wasmtime
+    [[ "${WASI_PIN-}" == 51.0.0 ]] || runner_fail 2 pin-mismatch acceptance-requires-WASI_PIN=51.0.0
+    runtime=wasmtime
+    pin=51.0.0
+    ;;
+  exploratory)
+    runtime="${WASI_RUNTIME:-wasmtime}"
+    [[ "$runtime" == wasmtime ]] || runner_fail 2 no-runtime exploratory-runtime-must-be-wasmtime
+    pin="${WASI_PIN-}"
+    ;;
+  *) runner_fail 64 bad-args "unknown-mode=$mode" ;;
+esac
+
+command -v "$runtime" >/dev/null 2>&1 || runner_fail 2 no-runtime "runtime=$runtime-not-found"
+if ! version_line="$("$runtime" --version 2>&1)"; then
+  runner_fail 3 runtime-failure runtime-version-command-failed
+fi
+if [[ "$version_line" =~ ^wasmtime[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+  version="${BASH_REMATCH[1]}"
+else
+  runner_fail 2 pin-mismatch "unrecognized-version=$version_line"
+fi
+if [[ -n "$pin" && "$version" != "$pin" ]]; then
+  runner_fail 2 pin-mismatch "expected=$pin" "actual=$version"
 fi
 
-if [ -z "$runtime" ]; then
-  echo "WASI-RUN|no-runtime|wasmtime, wasmer, wasm3 and node are all absent" >&2
-  exit 2
+# Кожен запуск має власні файли; паралельні guest stderr/stdout не перетинаються.
+tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/wasi-run.XXXXXXXX")"
+cleanup() { rm -rf -- "$tmp_dir"; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+expected_file="$tmp_dir/expected.stdout"
+actual_file="$tmp_dir/actual.stdout"
+stderr_file="$tmp_dir/wasmtime.stderr"
+stdin_file="$tmp_dir/guest.stdin"
+
+if [[ "$expected_arg" == - ]]; then
+  cat > "$expected_file"
+elif [[ -f "$expected_arg" ]]; then
+  [[ -r "$expected_arg" ]] || runner_fail 64 bad-args expected-stdout-file-not-readable
+  cp -- "$expected_arg" "$expected_file"
+else
+  # Literal mode means one logical line. Preserve an existing LF; add one only
+  # when the final byte is not LF. Do not use command substitution on the file.
+  printf '%s' "$expected_arg" > "$expected_file"
+  if [[ -s "$expected_file" ]]; then
+    last_byte="$(tail -c 1 "$expected_file" | od -An -tu1 | tr -d '[:space:]')"
+    [[ "$last_byte" == 10 ]] || printf '\n' >> "$expected_file"
+  fi
 fi
 
-# Node не запускає .wasm як точку входу: `node file.wasm` — це спроба прочитати
-# модуль як JavaScript. Потрібен завантажувач, який створює WASI і викликає start.
-# Він пишеться в тимчасовий файл, а не лежить у репозиторії, щоб споживач не
-# копіював ще один файл.
-node_shim() {
-  printf '%s\n' \
-    'import { WASI } from "node:wasi";' \
-    'import { readFile } from "node:fs/promises";' \
-    'const wasi = new WASI({ version: "preview1", args: [process.argv[2]], env: {} });' \
-    'const bytes = await readFile(process.argv[2]);' \
-    'const { instance } = await WebAssembly.instantiate(bytes, wasi.getImportObject());' \
-    'const code = wasi.start(instance);' \
-    'if (code) { process.exitCode = code; }'
-}
+if [[ -n "${WASI_STDIN_FILE-}" ]]; then
+  [[ -f "$WASI_STDIN_FILE" && -r "$WASI_STDIN_FILE" ]] || runner_fail 64 bad-args guest-stdin-file-not-readable
+  cp -- "$WASI_STDIN_FILE" "$stdin_file"
+else
+  printf '%s' "$stdin_text" > "$stdin_file"
+fi
 
-run() {
-  case "$runtime" in
-    wasmtime)
-      # Wasmtime резервує 4 ГБ адресного простору на пам'ять модуля. У контейнері
-      # або під лімітом це не вдається («mmap failed to reserve 0x104000000
-      # bytes»), і виглядає як відмова модуля, а не як межа середовища.
-      # Тому на саме цю помилку — одна повторна спроба з обмеженим статичним
-      # розміром пам'яті. Повторюємо лише на ній, а не на будь-якому збої.
-      local output
-      if output="$(wasmtime run "$module" 2>&1)"; then
-        printf '%s\n' "$output"
-        return 0
-      fi
-      case "$output" in
-        *"mmap failed to reserve"*)
-          printf '%s\n' "wasi-run: резервування пам'яті не вдалося; повтор із обмеженим статичним розміром" >&2
-          wasmtime run -O static-memory-maximum-size=16777216 "$module"
-          return $?
-          ;;
-        *)
-          printf '%s\n' "$output"
-          return 1
-          ;;
-      esac
-      ;;
-    wasmer)   wasmer run "$module" ;;
-    wasm3)    wasm3 "$module" ;;
-    node)
-      local shim
-      shim="$(mktemp --suffix=.mjs)"
-      node_shim > "$shim"
-      node "$shim" "$module"
-      local code=$?
-      rm -f "$shim"
-      return $code
-      ;;
-  esac
-}
+set +e
+"$runtime" run "$module" < "$stdin_file" > "$actual_file" 2> "$stderr_file"
+guest_exit=$?
+set -e
 
-if ! actual="$(printf '%s' "$stdin_text" | run 2>/tmp/wasi-run.err)"; then
-  echo "WASI-RUN|failed|runtime=$runtime" >&2
-  tail -n 5 /tmp/wasi-run.err >&2 || true
+# Wasmtime 51 maps WASI proc_exit to its process status, but traps abort with a
+# signal-derived status and a diagnostic. Guest codes 126..255 are deliberately
+# outside this runner's supported contract so they cannot be confused with that.
+if (( guest_exit >= 126 )) || grep -Eq '^(Error:|error:)' "$stderr_file"; then
+  printf 'WASI-RUN|failed|mode=%s|runtime=%s|version=%s|guest_status=%s\n' \
+    "$mode" "$runtime" "$version" "$guest_exit" >&2
+  tail -n 20 "$stderr_file" >&2 || true
   exit 3
 fi
 
-if [ "$actual" = "$expected" ]; then
-  echo "WASI-RUN|ok|runtime=$runtime|$actual"
+stdout_ok=0
+cmp -s -- "$expected_file" "$actual_file" && stdout_ok=1
+exit_ok=0
+(( guest_exit == expected_exit_num )) && exit_ok=1
+
+if (( stdout_ok == 1 && exit_ok == 1 )); then
+  pin_label="${pin:-NOT_VERIFIED}"
+  printf 'WASI-RUN|ok|mode=%s|runtime=%s|version=%s|pin=%s|guest_exit=%s\n' \
+    "$mode" "$runtime" "$version" "$pin_label" "$guest_exit"
   exit 0
 fi
 
 {
-  echo "WASI-RUN|mismatch|runtime=$runtime"
-  echo "expected=$expected"
-  echo "actual=$actual"
+  pin_label="${pin:-NOT_VERIFIED}"
+  printf 'WASI-RUN|mismatch|mode=%s|runtime=%s|version=%s|pin=%s\n' \
+    "$mode" "$runtime" "$version" "$pin_label"
+  printf 'expected_exit=%s actual_exit=%s stdout_match=%s\n' \
+    "$expected_exit_num" "$guest_exit" "$stdout_ok"
+  if (( stdout_ok == 0 )); then
+    echo '--- expected stdout (hex, first 256 bytes) ---'
+    head -c 256 "$expected_file" | od -An -tx1
+    echo '--- actual stdout (hex, first 256 bytes) ---'
+    head -c 256 "$actual_file" | od -An -tx1
+  fi
+  if [[ -s "$stderr_file" ]]; then
+    echo '--- guest stderr (tail) ---'
+    tail -n 10 "$stderr_file"
+  fi
 } >&2
 exit 1
