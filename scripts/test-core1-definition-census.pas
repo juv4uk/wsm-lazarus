@@ -12,6 +12,7 @@ uses SysUtils, Classes, wsm.t5m, wsm.d2source, wsm.bind, wsm.domain;
 const
   ExpectedDefinitions = 129;
   ExpectedOpaqueD12 = 11;
+  ExpectedLeaves = 20143;
   MaxReportBytes = 1024 * 1024;
 
 type
@@ -49,6 +50,7 @@ var
   Document: TD2Document;
   Tables: TDomainSet;
   DefineKey: TDomainKey;
+  DefineRow: TDomainRow;
   DefineBits: RawByteString;
   Root, Head, Node: TD2Node;
   Stack: TPendingNodes;
@@ -98,8 +100,12 @@ begin
     LoadPinnedDomains('external/sens', Tables);
     DefineKey := BindUkrainianInDomain(Tables, 'визначити', 4);
     DefineBits := KeyBits(DefineKey);
-    Need((DefineBits = '0011') and (Tables[4][3].Ukrainian = 'визначити'),
-      'pinned D4 definition head is not exact D4:0011');
+    Need(DefineBits = '0011',
+      'pinned D4 definition key is not exact D4:0011');
+    Need(DomainRowByKey(Tables[4], DefineKey, DefineRow),
+      'pinned D4 definition row is absent');
+    Need(DefineRow.Ukrainian = 'визначити',
+      'pinned D4:0011 Ukrainian projection changed');
 
     Definitions := 0;
     for I := 0 to High(Document.Roots) do begin
@@ -125,7 +131,6 @@ begin
 
     Leaves := 0;
     OpaqueWide := 0;
-    OpaqueD12 := 0;
     while StackCount > 0 do begin
       Dec(StackCount);
       Pending := Stack[StackCount];
@@ -155,7 +160,6 @@ begin
               raise Exception.CreateFmt(
                 'unexpected opaque Core1 word width W%d at word %d',
                 [Node.Width, Node.WordIndex]);
-            Inc(OpaqueD12);
             AddLine('CORE1-CENSUS-OPAQUE root=' + IntToStr(Pending.RootIndex) +
               ' word=' + IntToStr(Node.WordIndex) +
               ' width=12 bits=' + Node.Bits +
@@ -171,13 +175,14 @@ begin
       'Core1 definition count differs from the pinned census contract');
     Need(Length(Document.Roots) = ExpectedDefinitions,
       'Core1 top-level root count differs from the pinned census contract');
-    Need((OpaqueWide = ExpectedOpaqueD12) and
-         (OpaqueD12 = ExpectedOpaqueD12),
+    Need(OpaqueWide = ExpectedOpaqueD12,
       'Core1 opaque wide-word count differs from the pinned source');
+    Need(Leaves = ExpectedLeaves,
+      'Core1 exact D2 leaf count differs from the pinned source');
 
     AddLine('CORE1-CENSUS-PASS definitions=' + IntToStr(Definitions) +
       ' roots=' + IntToStr(Length(Document.Roots)) +
-      ' head=D4:0011 opaque-D12=' + IntToStr(OpaqueD12) +
+      ' head=D4:0011 opaque-D12=' + IntToStr(OpaqueWide) +
       ' leaves=' + IntToStr(Leaves) +
       ' D12-binding=NONE D12-semantics=NOT-CLAIMED');
     OutputStream := THandleStream.Create(TextRec(Output).Handle);
