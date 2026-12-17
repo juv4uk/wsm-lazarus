@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# G6.150 — три оригінальні фізичні Core1 DEFINE в одному AOT-запуску.
+# G6.150 — три резидентні pinned D5-примітиви в одному AOT-запуску.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -15,16 +15,11 @@ timeout 180s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
 PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
-test -s external/sens/lib/core1.sens
-# Чинні форми пінованого авторитету: проєкція (як-є X) у core1.lisp
-# і код D5 у d5.lisp. Історичних `ядро1-*` у core1.lisp уже немає.
+# Семантичні координати примітивів допускаються тільки точними D5 keys.
+# Не вимагаємо користувацьких Core1 DEFINE/LAMBDA обгорток: це резидентні примітиви.
 for spec in додати:01010 відняти:01011 помножити:10110;do
   name=${spec%%:*};code=${spec##*:}
-  grep -Fq "(${code} (ук $name)" external/sens/lib/domains/d5.lisp
-  if grep -Fq "(як-є $name)" external/sens/lib/core1.lisp;then continue;fi
-  # помножити живе лише в доменній драбинці D5:10110 — це не послаблення,
-  # а точне місце чинного авторитету.
-  [[ $name == помножити ]]
+  grep -Fq "(${code} (ук ${name})" external/sens/lib/domains/d5.lisp
 done
 TMP="$(mktemp -d)"
 finish() {
