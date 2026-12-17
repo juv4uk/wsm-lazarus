@@ -1,11 +1,11 @@
-{ G6.142 — реальні фізичні свідки pinned Core1 DEFINE/LAMBDA
-  -> двоаргументна спеціалізація -> pinned checked WideIR -> real IMUL -> native ELF64.
+{ G6.142 — реальні фізичні свідки pinned D5:10110
+  -> точна WideIR admission -> real IMUL -> native ELF64.
   Тестова таблиця десяткових значень — ЛИШЕ контрольні свідки;
   незалежний SENS REPL перевіряє їх ще раз у CI.
-  1) Чому pinned Core1 має фізично містити саме тіло?
+  1) Чому D5:10110 перевіряється у pinned domain table?
   2) Чому W12 операнди перевіряються до спеціалізації?
   3) Як зберігаються D24 overflow?
-  4) Чому Core1 runtime — окремий oracle від machine code?
+  4) Чому D5 numeric witness не замінює незалежний SENS REPL oracle?
   5) Чому негатив не повинен віддавати жодних ELF-байтів? }
 program test_lowerpinnedcore1mul;
 {$mode objfpc}{$H+}{$codepage utf8}
@@ -22,14 +22,14 @@ begin
   finally F.Free end;
 end;
 procedure Positive(const Tag,L,R,Wanted:RawByteString;Width:SizeInt);
-var Left,Right,Expected,Oracle,Image:RawByteString;G:TELFGeometry;
+var Left,Right,Expected,ExpectedByD5,Image:RawByteString;G:TELFGeometry;
 begin
   Left:=EncodeNumericDecimal(L,12);
   Right:=EncodeNumericDecimal(R,12);
   Expected:=EncodeNumericDecimal(Wanted,Width);
-  Oracle:=PinnedCore1MulCall(Repo,Left,Right);
-  Need(Oracle=Expected,
-    'фізичний pinned Core1 runtime не збігається з очікуванням '+String(Tag));
+  ExpectedByD5:=PinnedD5MulCall(Repo,Left,Right);
+  Need(ExpectedByD5=Expected,
+    'pinned D5 numeric witness не збігається з очікуванням '+String(Tag));
   Image:=BuildPinnedCore1MulELF(Repo,Left,Right);
   Need(Image=BuildPinnedCore1MulELF(Repo,Left,Right),
     'компіляція невідтворювана '+String(Tag));
