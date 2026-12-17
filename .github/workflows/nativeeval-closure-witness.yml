@@ -1,0 +1,60 @@
+name: Core1 — FPC-свідок exactly-once та меж замикання
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/nativeeval-closure-witness.yml'
+      - 'scripts/test-nativeeval-closure-witness.pas'
+      - 'scripts/test-nativeeval-closure-witness.sh'
+      - 'src/wsm.nativeeval.pas'
+      - 'src/wsm.source.pas'
+      - 'src/wsm.bind.pas'
+      - 'src/wsm.domain.pas'
+      - 'refs/fpc-toolchain.properties'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nativeeval-closure-witness-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  closure-witness:
+    name: FPC — exactly-once, arity, resources і recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact witness
+        uses: actions/checkout@v5
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Кеш pinned Free Pascal trunk
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fpc-root
+          key: fpc-trunk-${{ runner.os }}-24.04-${{ hashFiles('refs/fpc-toolchain.properties') }}
+
+      - name: Відновити pinned Free Pascal trunk
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ./scripts/fpc-restore.sh
+          fpc -iV
+
+      - name: Матеріалізувати pinned SENS
+        run: ./scripts/sync-authority.sh
+
+      - name: Перевірити pin та контракт
+        run: ./scripts/check-pin.sh
+
+      - name: Компіляція і FPC witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/test-nativeeval-closure-witness.sh
+          timeout 600s bash scripts/test-nativeeval-closure-witness.sh
