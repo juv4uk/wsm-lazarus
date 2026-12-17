@@ -1,7 +1,22 @@
 # G6.177 — pinned Core1 DEFINE → адаптивний нативний ELF64 D12/D24.
-# Енергоощадно: НЕ виконується на push чи schedule, лише PR/ручний запуск.
+# Енергоощадні тригери: релевантний PR, щоденний контроль або ручний запуск.
 name: Компілятор — pinned Core1 «відняти» з точним runtime D12-D24
 on:
+  pull_request:
+    paths:
+      - 'src/senscore1vidniatyadaptive.lpr'
+      - 'src/wsm.core1vidniatyadaptive.pas'
+      - 'src/wsm.core1potik.pas'
+      - 'src/wsm.elfd12subpotik.pas'
+      - 'src/wsm.x64frameio.pas'
+      - 'src/wsm.elfd12potik.pas'
+      - 'src/wsm.elfd12addpotikadaptive.pas'
+      - 'src/wsm.lowerpinnedcore1add.pas'
+      - 'src/wsm.irwidesub.pas'
+      - 'scripts/test-core1-vidniaty-adaptive.sh'
+      - 'refs/fpc-toolchain.properties'
+      - 'external/sens'
+      - '.github/workflows/core1-vidniaty-adaptive.yml'
   schedule:
     - cron: '24 1 * * *'
   workflow_dispatch:
