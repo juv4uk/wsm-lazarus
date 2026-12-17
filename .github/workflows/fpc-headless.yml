@@ -39,6 +39,42 @@ jobs:
       - name: Materialize pinned authority slice
         run: ./scripts/sync-authority.sh
 
+      # G4 oracle: важкий Rust/Zig reference build потрібен тільки вузьким
+      # Core4 PR. Не додає workflow-тригерів і не виконується на push чи
+      # сторонніх PR, отже FPC budget лишається незмінним.
+      - name: Отримати незалежний pinned SENS для G4-свідка
+        if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'agent/g4-')
+        uses: actions/checkout@v4
+        with:
+          repository: juv4uk/sens
+          ref: 2c498b35af53c085450eac6f51b87facf7f9aa47
+          path: sens-oracle
+          submodules: false
+          persist-credentials: false
+
+      - name: Установити pinned Rust для G4-оракула
+        if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'agent/g4-')
+        uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Установити Zig 0.16.0 для pinned SENS transport
+        if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'agent/g4-')
+        uses: ./sens-oracle/.github/actions/install-zig
+        with:
+          version: 0.16.0
+
+      - name: Зібрати pinned Rust SENS CLI
+        if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'agent/g4-')
+        working-directory: sens-oracle
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+          timeout 900s cargo build --locked -p sens-cli --bin sens
+          test -x target/debug/sens
+
+      - name: G4.49/G4.50 — незалежний фізичний D4 oracle і вкладене D4:1000
+        if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'agent/g4-')
+        run: timeout 500s bash ./scripts/test-core4-d4-orakul.sh
+
       - name: Check reproducible FPC WASI bootstrap contract
         run: bash ./tests/test_build_fpc_wasip1.sh
 
