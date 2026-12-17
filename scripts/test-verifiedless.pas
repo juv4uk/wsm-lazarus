@@ -5,7 +5,7 @@
 program test_verifiedless;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils, Classes, BaseUnix, Unix, wsm.t5m, wsm.numericplane,
-  wsm.domain, wsm.bind, wsm.wideir, wsm.wideirguard,
+  wsm.domain, wsm.bind, wsm.wideir, wsm.wideirguard, wsm.elfgeometry,
   wsm.verifiedwidecontext, wsm.verifiedless, wsm.irwideless, wsm.irwidefront;
 
 var
@@ -111,7 +111,8 @@ end;
   3) Хто володіє локальними таблицями та IR після повернення?
   4) Чому цей helper не є production frontend чи новим законом? }
 function BuildLegacyFrontendLess(const Prog:RawByteString):RawByteString;
-var Tables:TDomainSet;IR:TWideIR;Stats:TWideIRGuardStats;Head:TWideIRNode;
+var Tables:TDomainSet;IR:TWideIR;Stats:TWideIRGuardStats;
+    Head:TWideIRNode;Geom:TELFGeometry;
 begin
   LoadPinnedDomains(Root,Tables);
   BuildWideIR(Prog,Tables,IR);
@@ -129,6 +130,10 @@ begin
       SameKey(Head.NarrowKey,ExactKey('11010'))) then
     raise Exception.Create('legacy frontend baseline: немає pinned D5:11010');
   Result:=BuildIRWideLessELF(Prog,Root);
+  VerifySENSELF64(Result,Geom);
+  if not ((Geom.Kind=3) and (Geom.Entry=120) and
+      (Geom.FileBytes=Length(Result))) then
+    raise Exception.Create('legacy frontend baseline: фінальна ELF-геометрія не пройшла');
 end;
 
 function BuildViaContext(const Prog: RawByteString): RawByteString;
@@ -241,8 +246,8 @@ begin
         'виконуваний файл зі stdout і stderr відхилено');
   Check(OutBytes='','після stderr немає часткового machine stdout');
 
-  { ВИМІР: старий шлях (фронт + backend, кожен декодує сам) проти нового
-    (один контекст + нижній рівень без повторного декодування). }
+  { ВИМІР: точний старий frontend+backend (дві побудови WideIR)
+    проти нового frontend (одна побудова). Це host wall-clock, не CPU cycles. }
   if (ParamCount = 2) and (ParamStr(2) = '--measure') then begin
     Prog := LessProgram('1', '2');
     WriteLn('VL-ВИМІР повторів=200 програма=менше?(1,2)');
