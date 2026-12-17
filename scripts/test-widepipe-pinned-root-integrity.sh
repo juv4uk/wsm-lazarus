@@ -33,14 +33,14 @@ TMP=$(mktemp -d)
 cleanup() {
   local rc=$?
   if ((rc != 0)); then
-    echo "PINNED-ROOT-ПРОВАЛ exit=$rc; точні діагностики збережено до завершення цього кроку" >&2
+    echo "PINNED-ROOT-ПРОВАЛ exit=$rc; дивіться повідомлення перевірок вище" >&2
   fi
   rm -rf "$TMP"
 }
 trap cleanup EXIT
 
 mkdir -p "$TMP/units" "$TMP/bin" "$TMP/physical" "$TMP/foreign-cwd"
-FPC_BIN=\${FPC:-fpc}
+FPC_BIN=${FPC:-fpc}
 FPC_VERSION=$("$FPC_BIN" -iV)
 echo "PINNED-ROOT-FPC version=$FPC_VERSION target=$(uname -m)"
 
