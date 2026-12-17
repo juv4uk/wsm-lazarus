@@ -85,7 +85,7 @@ jobs:
   lazarus:
     steps:
       - run: |
-          sudo apt-get install -y --no-install-recommends \\
+          sudo apt-get install -y --no-install-recommends \
             fp-compiler lcl-gtk2-3.0 lazarus-src-3.0 xvfb
 YML
 
