@@ -8,7 +8,7 @@
 program test_widecontext_once;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils,Classes,wsm.verifiedwidecontext,wsm.wideir,
-     wsm.wideirguard,wsm.irwidezero;
+     wsm.wideirguard,wsm.irwidezero,wsm.irwidefront;
 
 var Nested:TVerifiedWideContext; NestedRejected:Boolean;
     Checks:SizeInt;
@@ -81,7 +81,7 @@ begin
 end;
 
 procedure Run;
-var Physical,OldELF,NewELF,SecondELF:RawByteString;
+var Physical,OldELF,NewELF,SecondELF,FrontELF:RawByteString;
     A,B,C,D,NullContext,Fresh:TVerifiedWideContext;
     Failed:Boolean;
 begin
@@ -90,6 +90,9 @@ begin
   Need(Length(Physical)>0,'немає фізичної програми');
   OldELF:=BuildIRWideZeroELF(Physical,'external/sens');
   Need(Copy(OldELF,1,4)=#$7F+'ELF','старий backend не повернув ELF');
+  FrontELF:=BuildVerifiedWideELF(Physical,'external/sens');
+  Need(FrontELF=OldELF,
+    'фронтенд D5:01000 змінив ELF або не використав той самий lowerer');
   A:=TVerifiedWideContext.Create(Physical,'external/sens');
   try
     NewELF:=BuildIRWideZeroFromContext(A);
@@ -165,6 +168,11 @@ begin
     A.Free;
   except on E:Exception do Failed:=True end;
   Need(Failed,'зіпсований T5M пройшов admission');
+  Failed:=False;
+  try
+    FrontELF:=BuildVerifiedWideELF(#$FF,'external/sens');
+  except on E:Exception do Failed:=True end;
+  Need(Failed,'фронтенд допустив пошкоджений фізичний T5M');
   Writeln('WIDECONTEXT-ONCE-PASS checks=',Checks,' machine=EXTERNAL');
 end;
 
