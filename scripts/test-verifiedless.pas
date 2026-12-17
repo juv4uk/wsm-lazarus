@@ -1,9 +1,7 @@
-{ G6.191 — D5:11010 через одноразовий контекст: доказ, а не декларація.
-  1) ELF побайтово ідентичний старому backend-шляху;
-  2) ELF реально виконується, фізичний D1 збігається з очікуваним;
-  3) контекст створюється один раз на програму (лічильник), і друга
-     програма не бачить IR першої;
-  4) негативні випадки відхиляються на своєму рівні. }
+{ G6.192 / #848 — frontend D5:11010 one-pass evidence.
+  Перевіряє старий двопрохідний шлях, новий frontend, незалежний context
+  lowerer, побайтову тотожність ELF, реальне виконання та fail-closed
+  негативи. Опційний benchmark зберігає raw samples і окрему медіану. }
 program test_verifiedless;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils, Classes, BaseUnix, Unix, wsm.t5m, wsm.numericplane,
@@ -210,7 +208,7 @@ begin
   end;
 
   try
-    NewELF := BuildViaContext(PackedForm(['10', '01000', '0', '01']));
+    ContextELF := BuildViaContext(PackedForm(['10', '01000', '0', '01']));
     Check(False, 'чужа голова D5:01000 прийнята менше?-нижнім рівнем');
   except
     on E: EVerifiedLessError do Check(True, 'відмова нижнього рівня: чужа голова');
@@ -226,7 +224,7 @@ begin
 
   { Обірваний кадр: програма без закриваючого D2. }
   try
-    NewELF := BuildViaContext(PackedForm(['10', '11010', '0', '0']));
+    ContextELF := BuildViaContext(PackedForm(['10', '11010', '0', '0']));
     Check(False, 'обірваний D2-кадр прийнято');
   except
     on E: Exception do Check(True, 'відмова: обірваний D2-кадр');
