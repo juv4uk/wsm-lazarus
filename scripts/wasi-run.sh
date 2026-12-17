@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-VOLNISTI
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Детермінований запуск WASI-модуля через Wasmtime.
 #
