@@ -1,8 +1,9 @@
 # Core1 / issue #866 — незалежний FPC-свідок того, що механізм замикань
 # у src/wsm.nativeeval.pas реально ВИКОНУЄТЬСЯ.
 #
-# ТРИГЕР — ЛИШЕ workflow_dispatch. Рішення власника: важкі FPC-прогони
-# не запускаються на кожен push і не стають гейтом для чужих змін.
+# Тригери: ручний запуск або релевантний pull request до main. Не запускаємо
+# важкий FPC-прогін на кожен push; path-фільтр обмежує його кодом і доказами
+# цього вузла. PR перевіряється на власному merge-кандидаті до злиття.
 #
 # ЧЕРВОНИЙ ПРОГІН ТУТ — ЦЕ РЕЗУЛЬТАТ, А НЕ ПОЛАМКА ІНФРАСТРУКТУРИ.
 # Свідок навмисно не пом'якшує перевірки: якщо замикання не створюється,
@@ -12,6 +13,22 @@
 name: Core1 — свідок замикання (D10 0100111100)
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/core1-closure-witness.yml'
+      - 'src/**'
+      - 'scripts/test-core1-closure.*'
+      - 'scripts/test-zamykannia-svidok.*'
+      - 'scripts/zamykannia-orakul-model.py'
+      - 'scripts/test-nativeeval*'
+      - 'scripts/test-repl-seredovyshche.sh'
+      - 'scripts/test-vstanovyty-zviazaty.sh'
+      - 'scripts/fpc-restore.sh'
+      - 'scripts/sync-authority.sh'
+      - 'scripts/check-pin.sh'
+      - 'refs/fpc-toolchain.properties'
+      - 'external/sens'
   workflow_dispatch:
 
 permissions:
@@ -51,7 +68,7 @@ jobs:
 
       # Постійне середовище REPL живе в тому самому src/wsm.nativeeval.pas,
       # тому свідок іде саме тут: той самий прогін, той самий FPC, без нового
-      # workflow і без збільшення бюджету check-workflow-fpc-budget.sh.
+      # окремого workflow та без збільшення бюджету check-workflow-fpc-budget.sh.
       - name: Постійне середовище REPL — визначення переживають обчислення
         run: timeout 600s bash ./scripts/test-repl-seredovyshche.sh
 
