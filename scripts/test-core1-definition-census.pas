@@ -44,7 +44,7 @@ end;
 
 procedure RunCensus(const FileName: String);
 var
-  Physical, Line: RawByteString;
+  Physical: RawByteString;
   Words: TExactWords;
   Document: TD2Document;
   Tables: TDomainSet;
@@ -173,7 +173,7 @@ begin
       'Core1 top-level root count differs from the pinned census contract');
     Need((OpaqueWide = ExpectedOpaqueD12) and
          (OpaqueD12 = ExpectedOpaqueD12),
-      'Core1 opaque wide-word count differs from the pinned pinned source');
+      'Core1 opaque wide-word count differs from the pinned source');
 
     AddLine('CORE1-CENSUS-PASS definitions=' + IntToStr(Definitions) +
       ' roots=' + IntToStr(Length(Document.Roots)) +
