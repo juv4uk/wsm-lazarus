@@ -12,8 +12,7 @@ type ECore1VidniatyAdaptive=class(Exception);
 function BuildPinnedCore1AdaptiveSubELF(const RepoRoot:String):RawByteString;
 implementation
 uses wsm.core1potik,wsm.numericplane,wsm.t5m,
-     wsm.elfd12subpotik,wsm.x64frameio,
-     wsm.elfd12addpotikadaptive,wsm.elfgeometry;
+     wsm.elfd12subpotik,wsm.elfd12addpotikadaptive,wsm.elfgeometry;
 
 procedure Need(OK:Boolean;const Why:String);
 begin if not OK then raise ECore1VidniatyAdaptive.Create(Why) end;
@@ -56,11 +55,14 @@ begin
   Anchor:=EncodeT5M(Words);
   Authority:=RawByteString(IncludeTrailingPathDelimiter(
     ExpandFileName(RepoRoot))+'external/sens');
-  Reference:=WrapExactSixByteFrame(
-    BuildVerifiedD12SubStreamELF(Anchor,Authority));
+  { BuildVerifiedD12SubStreamELF already returns the exact six-byte
+    read/EOF wrapper. A second wrapper would reject that known prefix. }
+  Reference:=BuildVerifiedD12SubStreamELF(Anchor,Authority);
   Need(Core1Witness=Reference,
     'pinned Core1 DEFINE не збігся з незалежним фізичним SUB/WideIR');
-  Result:=BuildAdaptiveD12SubStreamELF(Anchor,Authority);
+  { The CLI donor is built through the framed API too. Compare the
+    complete six-byte read/EOF contract, not an unframed ELF header. }
+  Result:=BuildAdaptiveD12SubFramedELF(Anchor,Authority);
   VerifySENSELF64(Result,Geometry);
   Need((Geometry.Kind=3) and (Geometry.Entry=120) and
        (Geometry.MachineBytes>0) and
