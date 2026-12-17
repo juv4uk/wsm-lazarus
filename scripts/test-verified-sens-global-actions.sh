@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Перевірка спільної WSM action model та SENS workbench catalogue.
+# Перевірка спільної WSM action model та IDE-host adapter SENS workbench.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -26,3 +26,12 @@ timeout 120s "$FPC_BIN" -B -Mobjfpc -Cr -Co -Ci -gl \
   "$ROOT/scripts/test-verified-sens-global-actions.pas"
 
 timeout 60s "$BIN_DIR/test-verified-sens-global-actions"
+
+timeout 120s "$FPC_BIN" -B -Mobjfpc -Cr -Co -Ci -gl \
+  -Fu"$ROOT/src" \
+  -Fu"$ROOT/external/wsm-desktop/ui/src" \
+  -FU"$UNIT_DIR" -FE"$BIN_DIR" \
+  -otest-verified-sens-ide-actions \
+  "$ROOT/scripts/test-verified-sens-ide-actions.pas"
+
+timeout 60s "$BIN_DIR/test-verified-sens-ide-actions"
