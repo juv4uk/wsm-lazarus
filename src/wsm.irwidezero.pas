@@ -8,6 +8,16 @@ interface
 uses SysUtils,wsm.verifiedwidecontext;
 type EIRWideZeroError=class(Exception);
 function BuildIRWideZeroELF(const ProgramPhysical,AuthorityRoot:RawByteString):RawByteString;
+{ Callback для вже допущених pinned WideIR/Stats із BuildWideIR +
+  VerifyWideIRStructure. IR/Stats позичені; результат — власні байти ELF.
+  Повторно перевіряє точну форму D5:01000 та числовий D12 admission,
+  але не декодує фізичний T5M і не перечитує доменні таблиці.
+  1) Чому caller має передати саме IR після pinned LoadPinnedDomains?
+  2) Чому Stats не замінюють перевірку форми?
+  3) Де виконується точний D12 numeric admission?
+  4) Хто володіє ELF після повернення? }
+function LowerVerifiedZero(const IR:TWideIR;
+  const Stats:TWideIRGuardStats):RawByteString;
 function BuildIRWideZeroFromContext(const Context:TVerifiedWideContext):RawByteString;
 implementation
 uses wsm.t5m,wsm.domain,wsm.bind,wsm.wideir,wsm.wideirguard,

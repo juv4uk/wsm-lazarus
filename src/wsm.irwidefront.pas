@@ -4,7 +4,9 @@
   НЕ новий evaluator, НЕ реєстр мовних законів і НЕ новий x86 emitter.
   Pinned SENS визначає значення/identity; це тільки whitelist наявних
   *машинних профілів* за exact domain-qualified bit key.
-  Кожен старий backend самостійно повторно перевіряє повну структуру. }
+  Backend-и зберігають свої вузькі form/numeric перевірки; legacy-маршрути
+  повторно читають фізичний вхід. D5:01000 використовує вже допущений IR
+  фронтенда й не повторює T5M/D2 decode або pinned domain load. }
 unit wsm.irwidefront;
 {$mode objfpc}{$H+}{$codepage utf8}
 interface
@@ -116,8 +118,18 @@ begin
     (SameKey(Head.NarrowKey,ExactKey('100')) or
      SameKey(Head.NarrowKey,ExactKey('011'))) then
     Result:=BuildSelectorT5MELF(ProgramPhysical,AuthorityRoot)
-  else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('01000')) then
-    Result:=BuildIRWideZeroELF(ProgramPhysical,AuthorityRoot)
+  else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('01000')) then begin
+    { G6 / #848: використовуємо вже pinned та перевірений TWideIR,
+      побудований вище, і той самий Stats. Нижній callback зберігає
+      точний D5/D12 form та numeric admission і чинний ELF emitter.
+      Вхідний T5M і D2 не декодуються вдруге; нових законів немає.
+      IR/Stats — позичені на час callback; ELF — власний managed Result.
+      1) Хто перевірив pinned key до цього маршруту?
+      2) Чому VerifyOnlyZeroForm і D12 admission лишаються в lowerer?
+      3) Чому тут не можна викликати legacy BuildIRWideZeroELF?
+      4) Який тест доводить побайтову тотожність і машинний stdout? }
+    Result:=LowerVerifiedZero(IR,Stats);
+  end
   else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11010')) then
     Result:=BuildIRWideLessELF(ProgramPhysical,AuthorityRoot)
   else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11011')) then
