@@ -41,7 +41,7 @@ bash scripts/wasi-chain.sh wasi/fixtures/witness-ok.wasm \
 | крок | що робить | чим | що доводить | чого не доводить |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | перевірка профілю | `scripts/wasi-conformance.sh --no-run` | модуль оголошує лише імпорти, дозволені рівнем; стан `ratified` названо вголос | поведінки й того, що хост дасть саме ці права |
-| 2 | порівняння виконання | `scripts/wasi-run.sh` | stdout під першим наявним рушієм дорівнює очікуваному рядку | поведінки на інших входах; згоди з оракулом на корпусі |
+| 2 | порівняння виконання | `scripts/wasi-run.sh` | stdout збігається під Wasmtime; pinned acceptance окремо вимагає точний pin | поведінки на інших входах; згоди з оракулом на корпусі |
 | 3 | генерація запису | `tools/wasi_record_from_wasm.py` з `juv4uk/ecosystem` | шістнадцять полів заповнені виміром або названі в `gaps` | що оракул справжній, що еталон не знято, що grant господаря такий |
 | 4 | перевірка запису | сканер шляхів і `tools/wasi_evidence.py check` | запис відтворюваний читачем і не суперечить сам собі | що вміст запису правдивий — лише що він небрехливий за формою |
 | 5 | зведення прогалин | `tools/wasi_gap_summary.py` | спільні перешкоди видно як одну | нічого про сам модуль |
@@ -77,17 +77,33 @@ WASI-CONFORMANCE|ok|tier=witness|profile=v0|ratified=false|honest=yes|imports=2|
 
 ### Крок 2 — порівняння виконання
 
-```bash
-bash scripts/wasi-run.sh wasi/fixtures/witness-ok.wasm 'WASI-WITNESS|ok'
-```
+Цей транскрипт — історичне свідчення прогону 2026-11-30 старою версією runner-а.
+Той runner дозволяв Node shim і автоматичний вибір рушія; це не acceptance за чинним
+контрактом. Саме тому результат збережено як історію, а не перепозначено заднім числом.
 
 ```
 WASI-RUN|ok|runtime=node|WASI-WITNESS|ok
 ```
 
-Код виходу 0. Рушій тут `node`: у цьому середовищі `wasmtime`, `wasmer` і `wasm3`
-відсутні, і `wasi-run.sh` бере перший наявний. Це видно у виводі (`runtime=node`) і
-потрапляє в запис (`runtime.name`, `runtime.version`), а не замовчується.
+Поточний `wasi-run.sh` має два розрізнені режими:
+
+- `WASI_MODE=exploratory` (типовий): детерміновано запускає лише `wasmtime`, показує
+  точну версію та `pin=NOT_VERIFIED`; такий результат не є pinned acceptance.
+- `WASI_MODE=acceptance`: вимагає явні `WASI_RUNTIME=wasmtime` і `WASI_PIN=51.0.0`;
+  будь-яка інша версія відхиляється.
+
+```bash
+WASI_MODE=acceptance WASI_RUNTIME=wasmtime WASI_PIN=51.0.0 \
+  bash scripts/wasi-run.sh wasi/fixtures/witness-ok.wasm 'WASI-WITNESS|ok'
+```
+
+Очікуваний stdout задається рядком (додається рівно один LF), файлом (побайтовий
+збіг) або `-` (очікувані байти читаються зі stdin runner-а). Очікуваний guest exit
+задається четвертим позиційним аргументом або `WASI_EXPECTED_EXIT`; підтриманий
+діапазон — 0..125. Коди 126..255 зарезервовано, щоб не змішувати guest exit із
+signal/abort статусами Wasmtime. `WASI_STDIN_FILE` задає окремий stdin гостя.
+Fake-runtime тести перевіряють лише контракт runner-а, а не реальне WASI виконання,
+імпорти чи capability grants.
 
 **Що доводить.** Модуль справді виконується під WASI Preview 1 і друкує рівно
 очікуваний рядок. Без цього кроку «фікстура відповідає профілю» означало б лише
