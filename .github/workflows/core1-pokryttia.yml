@@ -1,7 +1,17 @@
-# Покриття Core1: скільки визначень укр-проєкції реально є у фізичному .sens.
-name: Core1 · покриття фізичних визначень
+# Фізичний census Core1: top-level D4 definitions і непрозорі D12 data leaves.
+name: Core1 · фізичний census визначень
 
 on:
+  pull_request:
+    paths:
+      - 'scripts/pokryttia-core1.sh'
+      - 'scripts/test-core1-definition-census.pas'
+      - 'src/wsm.d2source.pas'
+      - 'src/wsm.bind.pas'
+      - 'src/wsm.domain.pas'
+      - 'refs/fpc-toolchain.properties'
+      - 'external/sens'
+      - '.github/workflows/core1-pokryttia.yml'
   schedule:
     - cron: '45 5 * * *'
   workflow_dispatch:
@@ -29,9 +39,7 @@ jobs:
       - name: Покриття Core1
         run: bash ./scripts/pokryttia-core1.sh
 
-      # Списки поверхонь і імен зберігаються навіть при ЧЕРВОНОМУ прогоні —
-      # саме тому, що лог може бути недоступним, а питання «чому не збігаються»
-      # має закриватись фактом, а не повторним прогоном.
+      # Доказ exact-head census та діагностика зберігаються і при червоному прогоні.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
