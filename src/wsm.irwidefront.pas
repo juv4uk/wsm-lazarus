@@ -4,9 +4,10 @@
   НЕ новий evaluator, НЕ реєстр мовних законів і НЕ новий x86 emitter.
   Pinned SENS визначає значення/identity; це тільки whitelist наявних
   *машинних профілів* за exact domain-qualified bit key.
-  Backend-и зберігають свої вузькі form/numeric перевірки; legacy-маршрути
-  повторно читають фізичний вхід. D5:01000 використовує вже допущений IR
-  фронтенда й не повторює T5M/D2 decode або pinned domain load. }
+  Спільний фронтенд один раз читає фізичний T5M, pinned D1–D10 і будує
+  перевірений WideIR. Профілі D5:01000 та D5:11010 передають цей самий
+  IR/Stats у свої вузькі lowerer-и, не повторюючи T5M/D2 decode чи pinned
+  domain load; інші legacy-маршрути залишаються окремими. }
 unit wsm.irwidefront;
 {$mode objfpc}{$H+}{$codepage utf8}
 interface
@@ -15,7 +16,8 @@ type EIRWideFrontError=class(Exception);
 function BuildVerifiedWideELF(const ProgramPhysical,AuthorityRoot:RawByteString):RawByteString;
 implementation
 uses wsm.domain,wsm.bind,wsm.wideir,wsm.wideirguard,
-     wsm.irwidezero,wsm.irwideless,wsm.irwidegreater,wsm.irwideabs,
+     wsm.irwidezero,wsm.irwideless,wsm.verifiedless,
+     wsm.irwidegreater,wsm.irwideabs,
      wsm.irwideaddreg,wsm.irwidemul,wsm.irwidesub,wsm.irwidensd,
      wsm.irwidequot,wsm.irarithchain,wsm.irarithpravy,wsm.irarithderevo,
      wsm.irwided24carry,
@@ -34,9 +36,10 @@ begin if not Allowed then raise EIRWideFrontError.Create(Why) end;
   Result: owned byte-exact ELF64 PIE, only after final machine geometry.
   No SENS function names are dispatched; a small set of compiled
   machine profiles is selected by a proven pinned (width,bits) head.
-  Every existing Build*Wide*ELF independently rechecks all children,
-  numeric admission, D12/D24, and output geometry; thus this entrypoint
-  cannot silently broaden the domain of any compiler backend.
+  Each selected lowerer rechecks its own exact form, numeric admission,
+  and output geometry. D5:01000/11010 reuse the immutable-by-convention
+  borrowed IR/Stats produced above; no lowerer may retain or mutate them.
+  This entrypoint cannot silently broaden a backend profile.
 
   1) Чому HasPinnedKey потрібен окрім самих бітів голови?
   2) Чому для D5 та D6 перевіряється ще й Width?
@@ -130,8 +133,21 @@ begin
       4) Який тест доводить побайтову тотожність і машинний stdout? }
     Result:=LowerVerifiedZero(IR,Stats);
   end
-  else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11010')) then
-    Result:=BuildIRWideLessELF(ProgramPhysical,AuthorityRoot)
+  else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11010')) then begin
+    { G6 / #848: D5:11010 має той самий one-pass trust boundary, що й
+      D5:01000. Спільний frontend уже виконав pinned T5M/D2 admission,
+      LoadPinnedDomains, BuildWideIR та VerifyWideIRStructure.
+      Нижній LowerVerifiedLess лишає профільну форму, два opaque W12,
+      exact D12 numeric admission і чинний ELF emitter/geometry.
+      IR/Stats позичені лише до повернення; ELF — власний managed Result.
+      Не викликати BuildIRWideLessELF: legacy wrapper повторить усі
+      фізичні та pinned проходи.
+      1) Чому ширина W12 сама не дає numeric admission?
+      2) Де перевіряється рівно два аргументи та pinned D5 key?
+      3) Чому lowerer не має права зберігати borrowed IR?
+      4) Який тест доводить byte parity і фактичний фізичний D1? }
+    Result:=wsm.verifiedless.LowerVerifiedLess(IR,Stats);
+  end
   else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11011')) then
     Result:=BuildPhysicalGreaterELF(ProgramPhysical,AuthorityRoot)
   else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('01010')) then begin
