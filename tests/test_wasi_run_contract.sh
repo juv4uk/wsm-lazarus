@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-VOLNISTI
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Contract tests only: fake Wasmtime validates runner behavior, not WASI execution.
 set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
