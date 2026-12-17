@@ -1,9 +1,7 @@
-{ G6.191 — D5:11010 через одноразовий контекст: доказ, а не декларація.
-  1) ELF побайтово ідентичний старому backend-шляху;
-  2) ELF реально виконується, фізичний D1 збігається з очікуваним;
-  3) контекст створюється один раз на програму (лічильник), і друга
-     програма не бачить IR першої;
-  4) негативні випадки відхиляються на своєму рівні. }
+{ G6.191 / #848 — D5:11010 у frontend повторно використовує допущений WideIR.
+  Перевіряємо byte parity frontend ↔ legacy backend ↔ one-shot context,
+  виконання ELF64 та fail-closed негативи для форми й домену.
+  Цей тест не публікує benchmark або твердження про speedup. }
 program test_verifiedless;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils, Classes, BaseUnix, Unix, wsm.t5m, wsm.numericplane,
@@ -13,22 +11,6 @@ var
   Checks: Integer = 0;
   Root: String;
   Contexts: LongInt = 0;
-
-function NowNanos: Int64;
-var TV: TTimeVal;
-begin
-  fpgettimeofday(@TV, nil);
-  Result := Int64(TV.tv_sec) * 1000000000 + Int64(TV.tv_usec) * 1000;
-end;
-
-function MedianMs(var S: array of Int64): Double;
-var I, J: SizeInt; T: Int64;
-begin
-  for I := 0 to High(S) - 1 do
-    for J := 0 to High(S) - 1 - I do
-      if S[J] > S[J + 1] then begin T := S[J]; S[J] := S[J + 1]; S[J + 1] := T; end;
-  Result := S[Length(S) div 2] / 1000000.0;
-end;
 
 procedure Check(Ok: Boolean; const Title: String);
 begin
@@ -54,6 +36,19 @@ begin
   L := ReadNumericPhysical(EncodeNumericDecimal(LeftDec, 12), 12);
   R := ReadNumericPhysical(EncodeNumericDecimal(RightDec, 12), 12);
   Result := PackedForm(['10', '11010', L.ExactBits, R.ExactBits, '01']);
+end;
+
+procedure RejectFrontend(const Physical:RawByteString;const Title:String);
+var Candidate:RawByteString;Rejected:Boolean;
+begin
+  Candidate:='';
+  Rejected:=False;
+  try
+    Candidate:=BuildVerifiedWideELF(Physical,Root);
+  except
+    on E:Exception do Rejected:=True;
+  end;
+  Check(Rejected and (Candidate=''),'frontend fail-closed: '+Title);
 end;
 
 { Машинний RunELF — HOST ТЕСТОВИЙ ВИКОНАВЕЦЬ; він ніколи не
@@ -117,14 +112,13 @@ end;
 type TCase = record L, R, Truth: RawByteString; end;
 
 var
-  Prog, OldELF, NewELF, OutBytes: RawByteString;
+  Prog, FrontELF, ContextELF, LegacyELF, OutBytes: RawByteString;
   Cases: array[0..4] of TCase;
   I: Integer;
   C: TVerifiedWideContext;
-  OldNs, NewNs: array of Int64;
-  T0: Int64; OldMs, NewMs: Double;
+  Left12, Right12, Wrong24: TExplicitNumeric;
 begin
-  if ParamCount < 1 then Halt(64);
+  if ParamCount <> 1 then Halt(64);
   Root := ParamStr(1);
 
   Cases[0].L := '1';   Cases[0].R := '2';   Cases[0].Truth := '1';
@@ -135,14 +129,14 @@ begin
 
   for I := 0 to High(Cases) do begin
     Prog := LessProgram(Cases[I].L, Cases[I].R);
-    { Старий шлях: спільний фронт -> чинний backend (кожен декодує сам). }
-    OldELF := BuildVerifiedWideELF(Prog, Root);
-    NewELF := BuildViaContext(Prog);
-    Check(NewELF = OldELF,
-      'менше?(' + Cases[I].L + ',' + Cases[I].R + '): ELF побайтово ідентичний');
-    Check(NewELF = BuildIRWideLessELF(Prog, Root),
-      'менше?(' + Cases[I].L + ',' + Cases[I].R + '): збіг і з прямим backend');
-    if RunELF(NewELF, OutBytes) then
+    FrontELF := BuildVerifiedWideELF(Prog, Root);
+    ContextELF := BuildViaContext(Prog);
+    LegacyELF := BuildIRWideLessELF(Prog, Root);
+    Check(FrontELF = LegacyELF,
+      'менше?(' + Cases[I].L + ',' + Cases[I].R + '): frontend ↔ legacy ELF byte parity');
+    Check(FrontELF = ContextELF,
+      'менше?(' + Cases[I].L + ',' + Cases[I].R + '): frontend ↔ one-shot context byte parity');
+    if RunELF(FrontELF, OutBytes) then
       Check(OutBytes = PackedForm([Cases[I].Truth]),
         'менше?(' + Cases[I].L + ',' + Cases[I].R + '): ELF64 виконався, D1=' + Cases[I].Truth)
     else
@@ -178,11 +172,29 @@ begin
 
   { Обірваний кадр: програма без закриваючого D2. }
   try
-    NewELF := BuildViaContext(PackedForm(['10', '11010', '0', '0']));
+    ContextELF := BuildViaContext(PackedForm(['10', '11010', '0', '0']));
     Check(False, 'обірваний D2-кадр прийнято');
   except
     on E: Exception do Check(True, 'відмова: обірваний D2-кадр');
   end;
+
+  { Негативи саме для спільного frontend: голова D5:11010 відома,
+    але арність, D12-ширина й канонічне пакування залишаються exact gates. }
+  Left12 := ReadNumericPhysical(EncodeNumericDecimal('1',12),12);
+  Right12 := ReadNumericPhysical(EncodeNumericDecimal('2',12),12);
+  Wrong24 := ReadNumericPhysical(EncodeNumericDecimal('2',24),24);
+  RejectFrontend(
+    PackedForm(['10','11010',Left12.ExactBits,'01']),
+    'неправильна арність (один аргумент)');
+  RejectFrontend(
+    PackedForm(['10','11010',Left12.ExactBits,Wrong24.ExactBits,'01']),
+    'D24 не підмінює точний D12');
+  RejectFrontend(
+    PackedForm(['10','11010','0',Right12.ExactBits,'01']),
+    'D1 не підмінює opaque W12 / numeric D12');
+  RejectFrontend(
+    LessProgram('1','2')+#0,
+    'завершальний NUL поза canonical T5M');
 
   { Два реальні host executable-негативи: обидва створюють stdout,
     отже старий "існує .out" тест помилково вважав би їх успішними.
@@ -194,27 +206,6 @@ begin
         'printf error >&2'+#10+'exit 0'+#10,OutBytes),
         'виконуваний файл зі stdout і stderr відхилено');
   Check(OutBytes='','після stderr немає часткового machine stdout');
-
-  { ВИМІР: старий шлях (фронт + backend, кожен декодує сам) проти нового
-    (один контекст + нижній рівень без повторного декодування). }
-  if (ParamCount = 2) and (ParamStr(2) = '--measure') then begin
-    Prog := LessProgram('1', '2');
-    WriteLn('VL-ВИМІР повторів=200 програма=менше?(1,2)');
-    SetLength(OldNs, 200); SetLength(NewNs, 200);
-    for I := 0 to 199 do begin
-      T0 := NowNanos; OldELF := BuildVerifiedWideELF(Prog, Root);
-      OldNs[I] := NowNanos - T0;
-      T0 := NowNanos; NewELF := BuildViaContext(Prog);
-      NewNs[I] := NowNanos - T0;
-      if NewELF <> OldELF then begin
-        WriteLn('VL-ЗБІЙ вимір: ELF розійшлися на повторі ', I);
-        Halt(1);
-      end;
-    end;
-    OldMs := MedianMs(OldNs); NewMs := MedianMs(NewNs);
-    WriteLn(Format('VL-ЧАС старий=%.3f мс новий=%.3f мс прискорення=%.3f',
-      [OldMs, NewMs, OldMs / NewMs]));
-  end;
 
   WriteLn('VL-PASS checks=', Checks);
 end.

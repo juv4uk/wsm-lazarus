@@ -15,7 +15,7 @@ type EIRWideFrontError=class(Exception);
 function BuildVerifiedWideELF(const ProgramPhysical,AuthorityRoot:RawByteString):RawByteString;
 implementation
 uses wsm.domain,wsm.bind,wsm.wideir,wsm.wideirguard,
-     wsm.irwidezero,wsm.irwideless,wsm.irwidegreater,wsm.irwideabs,
+     wsm.irwidezero,wsm.irwideless,wsm.verifiedless,wsm.irwidegreater,wsm.irwideabs,
      wsm.irwideaddreg,wsm.irwidemul,wsm.irwidesub,wsm.irwidensd,
      wsm.irwidequot,wsm.irarithchain,wsm.irarithpravy,wsm.irarithderevo,
      wsm.irwided24carry,
@@ -130,8 +130,14 @@ begin
       4) Який тест доводить побайтову тотожність і машинний stdout? }
     Result:=LowerVerifiedZero(IR,Stats);
   end
-  else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11010')) then
-    Result:=BuildIRWideLessELF(ProgramPhysical,AuthorityRoot)
+  else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11010')) then begin
+    { G6 / #848: повторно використовуємо той самий pinned WideIR і Stats.
+      Нижній D5:11010 lowerer зберігає exact форму, два opaque W12,
+      незалежний D12 numeric admission та чинну ELF geometry.
+      Не декодуємо T5M/D2 і не завантажуємо pinned domains вдруге.
+      IR/Stats позичені лише на час lowerer; Result — власні ELF байти. }
+    Result:=LowerVerifiedLess(IR,Stats);
+  end
   else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('11011')) then
     Result:=BuildPhysicalGreaterELF(ProgramPhysical,AuthorityRoot)
   else if (Head.Width=5) and SameKey(Head.NarrowKey,ExactKey('01010')) then begin
