@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""G4.49: незалежна фізична диференційна перевірка D4:1001, pinned SENS 12.
+"""G4.49/G4.50: незалежна фізична диференційна перевірка D4:1001 і вкладеного D4:1000, pinned SENS 12.
 
 SENS — єдиний семантичний оракул. Цей скрипт НЕ є T5M codec,
 reader, evaluator, таблицею законів чи .lisp проєкцією.
@@ -54,6 +54,22 @@ def make_physical(packer, directory, label, words):
 def selector_words(values):
     """D4 координати з pinned d4.lisp, це ТЕСТОВА форма, не реалізація закону."""
     return ["10", "1001", "10", "1110", *values, "01", "01"]
+
+
+def first_first_nested_words(inner_values, outer_tail):
+    """Фізичний D4:1000 над D4:1110, перший елемент якого — вкладений D4:1110.
+
+    Форма відповідає вже наявному FPC-свідку MakeNestedListSelectorCall:
+    точні D2 separators і closing words; жодного текстового parser/evaluator.
+    """
+    words = ["10", "1000", "00", "10", "1110", "00", "10", "1110"]
+    for value in inner_values:
+        words.extend(("00", value))
+    words.append("01")
+    for value in outer_tail:
+        words.extend(("00", value))
+    words.extend(("01", "01"))
+    return words
 
 
 def fixture(i):
@@ -121,6 +137,43 @@ def main():
         require(answers[0:3] == ["0", "1", "000"],
                 "незалежний SENS не розрізнив D1:0, D1:1, D3:000")
 
+        # G4.50: D4:1000 (CAAR) над вкладеним фізичним D4:1110.
+        # Внутрішній список містить точний D1/D3 результат і opaque D24-сусіда;
+        # зовнішній хвіст теж має залишитися структурно допустимим. Кожен той
+        # самий canonical T5M-вхід проходить і незалежний pinned SENS, і FPC.
+        nested_cases = [
+            ("d1-zero", "0", ["0", "000000000000000000000001"], ["1"]),
+            ("d1-one", "1", ["1", "000000000000000000000000"], ["0"]),
+            ("d3-empty", "000", ["000", "000000000000000000000001"], ["1"]),
+        ]
+        nested_answers = []
+        for label, expected_answer, inner_values, outer_tail in nested_cases:
+            words = first_first_nested_words(inner_values, outer_tail)
+            nested_source = make_physical(
+                packer, folder, "d4-1000-вкладене-" + label, words
+            )
+            answer = independent_oracle(
+                oracle, nested_source, "d4-1000-вкладене-" + label
+            )
+            require(answer == expected_answer,
+                    "D4:1000: pinned SENS повернув інше значення для " + label)
+            nested_answers.append(answer)
+
+            nested_target = folder / ("d4-1000-вкладене-" + label + "-result.sens")
+            response = execute(executor, root, nested_source, nested_target, batch=False)
+            require(response.returncode == 0 and nested_target.is_file(),
+                    "FPC D4:1000 вкладений " + label + ": " +
+                    response.stderr.decode("utf-8", "replace"))
+            expected_file = make_physical(
+                packer, folder, "d4-1000-вкладене-" + label + "-expected",
+                [answer]
+            )
+            require(nested_target.read_bytes() == expected_file.read_bytes(),
+                    "D4:1000 вкладений " + label +
+                    ": FPC canonical T5M не збігся з pinned SENS")
+        require(nested_answers == ["0", "1", "000"],
+                "D4:1000 не розрізнив D1:0, D1:1 та D3:000")
+
         # FPC --пакет виконує весь список у тому самому TCore4Runtime.
         # Немає конкатенації padded T5M файлів: усі слова пакує senst5m.
         for size in (1, 4, 64):
@@ -176,7 +229,9 @@ def main():
                 after.read_bytes() == expected.read_bytes(),
                 "після негативів втрачено фізичний результат")
         print("CORE4-Д4-ОРАКУЛ-ГАРАЗД",
-              "SENS-викликів=64",
+              "SENS-викликів=67",
+              "D4:1001=64",
+              "D4:1000-вкладене=3",
               "FPC-пакети=1,4,64",
               "одиночний=так",
               "D1/D3=точні",
