@@ -73,7 +73,7 @@ jobs:
 
       - name: G4.49/G4.50 — незалежний фізичний D4 oracle і вкладене D4:1000
         if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'agent/g4-')
-        run: timeout 500s bash ./scripts/test-core4-d4-orakul.sh
+        run: timeout 500s bash scripts/test-core4-d4-orakul.sh
 
       - name: Check reproducible FPC WASI bootstrap contract
         run: bash ./tests/test_build_fpc_wasip1.sh
