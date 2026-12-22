@@ -14,7 +14,7 @@ done
 # Найдешевший host-тест запускається ДО pinned/FPC-збірки.
 # Справжній stdout ELF і незалежний оракул залишаються в тестах нижче.
 timeout 15s python3 scripts/test-add-context-compiler.py --selftest-write
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 timeout 120s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"

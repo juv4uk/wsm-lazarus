@@ -6,7 +6,7 @@
 (
   (schema . 1)
   (upstream . "juv4uk/sens")
-  (pin . "2c498b35af53c085450eac6f51b87facf7f9aa47")
+  (pin . "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f")
   (generator
     (path . "scripts/build-dependency-classification.lisp")
     (source-blob . "49e85c90b5983f71c3c9a883037f925455497702"))

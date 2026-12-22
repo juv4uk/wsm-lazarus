@@ -21,7 +21,7 @@ from pathlib import Path
 CASES = (("тотожні-00", 0, 0), ("тотожні-01", 0, 1),
          ("тотожні-10", 1, 0), ("тотожні-11", 1, 1))
 LANGS = ("sens-elf", "c-gcc", "rust", "free-pascal")
-PIN = "2c498b35af53c085450eac6f51b87facf7f9aa47"
+PIN = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
 TIMEOUT = 120
 
 

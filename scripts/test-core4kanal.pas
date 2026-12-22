@@ -2,7 +2,7 @@
   Тест перевіряє host framing, не створює локальний реєстр мовних законів. }
 program test_core4kanal;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, Classes, wsm.core4runtime, wsm.t5m, wsm.physloc;
+uses SysUtils, Classes, wsm.core4runtime, wsm.t5m, wsm.physloc, wsm.nameident;
 var Root,Dir:String; Runtime:TCore4Runtime;
 
 function Ukr(const S:UnicodeString):RawByteString;
@@ -21,13 +21,8 @@ begin
 end;
 
 function Identifier(const Id:RawByteString):TExactWords;
-var I,N:SizeInt;
 begin
-  Need((Length(Id)>0) and (Length(Id) mod 7=0),'D7 exact ключ');
-  N:=Length(Id) div 7;
-  SetLength(Result,N+2);Result[0]:='10';
-  for I:=0 to N-1 do Result[I+1]:=Copy(Id,I*7+1,7);
-  Result[N+1]:='01';
+  Result:=NameKeyWords(Id);
 end;
 
 function Call(const Id,Arg:RawByteString; HasArg:Boolean=True):RawByteString;
@@ -263,8 +258,8 @@ begin
     Need(VerifyOne(F,1,''),'неправильний T5M не відхилено');
     Need(VerifyOne(F,0,'0'),'відновлення після T5M помилки');
     Need(VerifyOne(F,1,''),'арність не відхилено');
-    Need(VerifyOne(F,0,'000000000000000000000001'),
-      'первинний pinned глобал W24');
+    Need(VerifyOne(F,0,'000000000001'),
+      'первинний pinned глобал W12');
     Need(VerifyOne(F,0,'000000000000000000000001'),
       'exact W24 аргумент замикання');
     Need(VerifyOne(F,1,''),'нульовий кадр прийнято');
@@ -299,7 +294,7 @@ begin
   F:=TFileStream.Create(FileName('пакет-успіх-відповідь.bin'),fmOpenRead);
   try
     Need(VerifyPacked(F,PackedWords(['1','0',
-       '000000000000000000000001'])),'три фактичні Core4 відповіді');
+       '000000000001'])),'три фактичні Core4 відповіді');
     Need(F.Read(B,1)=0,'зайві bytes пакета');
   finally F.Free end;
 

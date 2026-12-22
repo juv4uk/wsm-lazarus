@@ -30,7 +30,7 @@ from measure import Sampler, counter_delta, discover_zones
 
 
 SENS_SOURCE_SHA = "33f0c4d1ea812a09dd121bd15ed741241d5dbc65"
-WSM_AUTHORITY_SHA = "2c498b35af53c085450eac6f51b87facf7f9aa47"
+WSM_AUTHORITY_SHA = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
 REPETITIONS_MIN = 30
 BOOTSTRAP_SAMPLES = 20_000
 

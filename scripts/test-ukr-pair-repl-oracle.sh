@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 for tool in fpc git timeout awk cmp; do
   command -v "$tool" >/dev/null ||
     { echo "ОРАКУЛ-ПАРИ-БЛОК: потрібен $tool" >&2; exit 127; }

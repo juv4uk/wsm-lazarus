@@ -9,7 +9,7 @@ cd "$ROOT"
 for tool in timeout git fpc cmp mktemp readelf grep wc python3 stat; do
   command -v "$tool" >/dev/null || { echo "ПРЯМО-D24-БЛОК: бракує $tool" >&2; exit 127; }
 done
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 timeout 180s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"

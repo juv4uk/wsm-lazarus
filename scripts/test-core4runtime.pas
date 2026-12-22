@@ -1,6 +1,6 @@
 program TestCore4Runtime;
 {$mode objfpc}{$H+}
-uses SysUtils, wsm.core4runtime, wsm.t5m, wsm.physloc;
+uses SysUtils, wsm.core4runtime, wsm.t5m, wsm.physloc, wsm.nameident;
 var Runtime:TCore4Runtime; NameBits:RawByteString;
     ListValues,LargeValues,FirstValues,OuterTail:TExactWords; I:SizeInt;
 
@@ -9,17 +9,12 @@ begin if not Condition then raise Exception.Create('провал: '+LabelText) e
 
 function MakeCall(const Id:RawByteString; const Arg:RawByteString;
   IncludeArg:Boolean=True):RawByteString;
-var W:TExactWords; I,N:SizeInt;
+var W,Head:TExactWords; I,N:SizeInt;
 begin
-  if (Length(Id)=0) or ((Length(Id) mod 7)<>0) then
-    raise Exception.Create('тест має некоректну D7-послідовність');
-  SetLength(W,0);
-  SetLength(W,Length(Id) div 7+5);
-  N:=0; W[N]:='10'; Inc(N); W[N]:='10'; Inc(N);
-  for I:=0 to (Length(Id) div 7)-1 do begin
-    W[N]:=Copy(Id,I*7+1,7); Inc(N);
-  end;
-  W[N]:='01'; Inc(N);
+  Head:=NameKeyWords(Id);
+  SetLength(W,Length(Head)+3);
+  W[0]:='10'; N:=1;
+  for I:=0 to High(Head) do begin W[N]:=Head[I]; Inc(N) end;
   if IncludeArg then begin W[N]:=Arg; Inc(N) end;
   W[N]:='01'; Inc(N);
   SetLength(W,N);
@@ -27,15 +22,8 @@ begin
 end;
 
 function MakeIdentifier(const Id:RawByteString):RawByteString;
-var W:TExactWords; I:SizeInt;
 begin
-  if (Length(Id)=0) or ((Length(Id) mod 7)<>0) then
-    raise Exception.Create('тест має некоректну D7-послідовність');
-  SetLength(W,Length(Id) div 7+2);
-  W[0]:='10';
-  for I:=0 to (Length(Id) div 7)-1 do W[I+1]:=Copy(Id,I*7+1,7);
-  W[High(W)]:='01';
-  Result:=EncodeT5M(W);
+  Result:=EncodeT5M(NameKeyWords(Id));
 end;
 
 { Пряма фізична форма D4:1110; Values — слова атомів або D2-свідки
@@ -273,7 +261,7 @@ begin
   Runtime:=TCore4Runtime.Create(ParamStr(1));
   try
     NameBits:=Runtime.FirstDefinitionIdentifier;
-    Check((Length(NameBits)>0) and ((Length(NameBits) mod 7)=0),
+    Check(Length(NameKeyWords(NameBits))>0,
       'завантаження точного D7-імені першого визначення');
     Check(Runtime.BindingCount=3,'послідовне завантаження трьох початкових Core4 DEFINE');
     CheckResult(MakeCall(NameBits,'1'),'1','виклик Core4 із D1:1');
@@ -281,9 +269,9 @@ begin
     CheckResult(MakeCall(NameBits,'000000000000000000000000'),
       '000000000000000000000000','передача точного D24:0 через Core4-функцію');
     CheckResult(MakeIdentifier(Runtime.BindingIdentifier(1)),
-      '000000000000000000000000','читання Core4-глобала exact D24:0');
+      '000000000000','читання Core4-глобала exact D12:0');
     CheckResult(MakeIdentifier(Runtime.BindingIdentifier(2)),
-      '000000000000000000000001','читання Core4-глобала exact D24:1');
+      '000000000001','читання Core4-глобала exact D12:1');
     ExpectReject(MakeCall(NameBits,'',False),'неправильна арність');
     Changed:=Copy(NameBits,1,Length(NameBits));
     if Changed[7]='0' then Changed[7]:='1' else Changed[7]:='0';

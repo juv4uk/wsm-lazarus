@@ -4,7 +4,7 @@ set -euo pipefail
 export LANG=C.UTF-8
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 FPC_BIN=${FPC:-fpc}
 ORACLE=${SENS_ORACLE:-$ROOT/sens-oracle/target/debug/sens}
 for tool in "$FPC_BIN" git timeout cmp readelf objdump; do

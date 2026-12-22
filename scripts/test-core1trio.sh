@@ -13,7 +13,7 @@ for t in timeout git fpc cmp mktemp readelf sha256sum grep; do
 done
 timeout 180s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 # Семантичні координати примітивів допускаються тільки точними D5 keys.
 # Не вимагаємо користувацьких Core1 DEFINE/LAMBDA обгорток: це резидентні примітиви.

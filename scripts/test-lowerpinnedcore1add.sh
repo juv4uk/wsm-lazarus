@@ -11,7 +11,7 @@ for t in git fpc timeout cmp mktemp readelf objdump grep sha256sum; do
 done
 timeout 180s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 test -s external/sens/lib/core1.sens
 grep -Fq '(як-є додати)' external/sens/lib/core1.lisp

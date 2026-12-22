@@ -3,7 +3,7 @@
 program TestCore4CliFixtures;
 {$mode objfpc}{$H+}
 uses SysUtils, Classes, wsm.core4runtime, wsm.t5m, wsm.physloc,
-  wsm.d2source;
+  wsm.d2source, wsm.nameident;
 
 procedure Save(const Path: String; const Bytes: RawByteString);
 var S: TFileStream;
@@ -24,34 +24,20 @@ begin
 end;
 
 function CallPhysical(const Id, Arg: RawByteString): RawByteString;
-var W: TExactWords; I, N: SizeInt;
+var W, Name: TExactWords; I, N: SizeInt;
 begin
-  if (Length(Id) = 0) or ((Length(Id) mod 7) <> 0) then
-    raise Exception.Create('порушена точна D7-послідовність');
-  SetLength(W, Length(Id) div 7 + 5);
-  N := 0; W[N] := '10'; Inc(N); W[N] := '10'; Inc(N);
-  for I := 0 to (Length(Id) div 7) - 1 do
-  begin
-    W[N] := Copy(Id, I * 7 + 1, 7); Inc(N);
-  end;
-  W[N] := '01'; Inc(N);
+  Name := NameKeyWords(Id);
+  SetLength(W, Length(Name) + 3);
+  W[0] := '10'; N := 1;
+  for I := 0 to High(Name) do begin W[N] := Name[I]; Inc(N) end;
   W[N] := Arg; Inc(N);
-  W[N] := '01'; Inc(N);
-  SetLength(W, N);
+  W[N] := '01';
   Result := EncodeT5M(W);
 end;
 
 function GlobalPhysical(const Id: RawByteString): RawByteString;
-var W: TExactWords; I: SizeInt;
 begin
-  if (Length(Id) = 0) or ((Length(Id) mod 7) <> 0) then
-    raise Exception.Create('порушене глобальне D7-ім’я');
-  SetLength(W, Length(Id) div 7 + 2);
-  W[0] := '10';
-  for I := 0 to (Length(Id) div 7) - 1 do
-    W[I + 1] := Copy(Id, I * 7 + 1, 7);
-  W[High(W)] := '01';
-  Result := EncodeT5M(W);
+  Result := EncodeT5M(NameKeyWords(Id));
 end;
 
 function BatchPhysical(const Calls: array of RawByteString):RawByteString;
@@ -139,7 +125,7 @@ begin
     Save(Dest + 'd24.sens', CallPhysical(Id, '000000000000000000000000'));
     Save(Dest + 'd24-chek.sens', Exact('000000000000000000000000'));
     Save(Dest + 'global.sens', GlobalPhysical(Runtime.BindingIdentifier(2)));
-    Save(Dest + 'global-chek.sens', Exact('000000000000000000000001'));
+    Save(Dest + 'global-chek.sens', Exact('000000000001'));
     Save(Dest + 'nepidtrymano.sens', CallPhysical(Id, '000'));
     Altered := Copy(Id, 1, Length(Id));
     if Altered[7] = '0' then Altered[7] := '1'
@@ -152,7 +138,7 @@ begin
     Parts[2]:=GlobalPhysical(Runtime.BindingIdentifier(1));
     Save(Dest+'paket.sens',BatchPhysical(Parts));
     Save(Dest+'paket-chek.sens',BatchPhysical([
-      Exact('1'),Exact('0'),Exact('000000000000000000000000')]));
+      Exact('1'),Exact('0'),Exact('000000000000')]));
     Parts[2]:=CallPhysical(Altered,'1');
     FaultPhysical:=BatchPhysical(Parts);
     Save(Dest+'paket-piznia-pomylka.sens',FaultPhysical);

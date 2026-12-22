@@ -9,7 +9,7 @@ cd "$ROOT"
 export LC_ALL=C.UTF-8
 export LANG=C.UTF-8
 
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 for cmd in fpc git timeout; do
   command -v "$cmd" >/dev/null || {
     echo "CORE1-SELEKTOR-БЛОК: немає $cmd" >&2; exit 127;

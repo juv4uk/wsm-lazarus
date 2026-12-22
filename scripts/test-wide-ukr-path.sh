@@ -20,7 +20,7 @@ finish() {
   rm -rf "$TMP"
 }
 trap 'finish "$LINENO"' EXIT
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 timeout 120s bash scripts/check-pin.sh
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 mkdir -p "$TMP/bin" "$TMP/units" "$TMP/фізичні форми" \

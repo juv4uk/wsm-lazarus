@@ -16,7 +16,7 @@ for exe in fpc git timeout mktemp grep cmp objdump; do
 done
 timeout 120s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 
 TMP=$(mktemp -d)

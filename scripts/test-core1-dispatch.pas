@@ -71,8 +71,8 @@ begin
   SetLength(One,1);
   One[0]:=Bits;
   Expected:=EncodeT5M(One);
-  Answer:=Dispatcher.ExecutePhysical(CallOrdinal(1,Elements));
-  Repeated:=Dispatcher.ExecutePhysical(CallOrdinal(1,Elements));
+  Answer:=Dispatcher.ExecutePhysical(CallOrdinal(Dispatcher.SupportedOrdinal,Elements));
+  Repeated:=Dispatcher.ExecutePhysical(CallOrdinal(Dispatcher.SupportedOrdinal,Elements));
   Check(Answer=Expected,'фізичний Core1 результат не збігається із точним T5M');
   Check(Repeated=Expected,'повторний виклик змінив семантичну відповідь');
 end;
@@ -107,27 +107,28 @@ begin
   try
     Index:=TCore1Index.Create(ParamStr(1));
     Dispatcher:=TCore1Dispatch.Create(ParamStr(1));
-    Check((Index.Count=129) and (Dispatcher.Count=Index.Count),
-      'потрібні 129 pinned фізичних визначень');
-    Check(Index.FindPhysicalDefinition(Index.PhysicalIdentifier(1))=
-      Index.PhysicalDefinition(1),'перше DEFINE не шукається за точним D7');
+    Check((Index.Count=153) and (Dispatcher.Count=Index.Count),
+      'потрібні 153 pinned фізичних визначень');
+    Check(Index.FindPhysicalDefinition(Index.PhysicalIdentifier(Dispatcher.SupportedOrdinal))=
+      Index.PhysicalDefinition(Dispatcher.SupportedOrdinal),'перше DEFINE не шукається за точним D7');
     SetLength(Elements,3);
     Elements[0]:='1';Elements[1]:='0';Elements[2]:='1';
-    Good:=CallOrdinal(1,Elements);
+    Good:=CallOrdinal(Dispatcher.SupportedOrdinal,Elements);
     AnswerIs(Elements,'0');
     Elements[0]:='0';Elements[1]:='1';Elements[2]:='0';
     AnswerIs(Elements,'1');
     Elements[0]:='1';Elements[1]:='000000000000000000000001';
     Elements[2]:='0';AnswerIs(Elements,Elements[1]);
 
-    { Всі 128 справжніх але ще НЕ підтриманих pinned D7 ідентифікаторів
+    { Всі 152 справжніх але ще НЕ підтриманих pinned D7 ідентифікаторів
       мають відмовити, а не тихо виконати ПЕРШЕ замикання. }
-    for I:=2 to Index.Count do begin
+    for I:=1 to Index.Count do begin
+      if I=Dispatcher.SupportedOrdinal then Continue;
       Physical:=CallOrdinal(I,Elements);
       Reject(Physical,'відоме інше DEFINE не повинно виконатись');
       Inc(KnownBlocked);
     end;
-    Check(KnownBlocked=128,'не всі 128 визначень fail-closed');
+    Check(KnownBlocked=152,'не всі 152 визначень fail-closed');
 
     { Незнайоме D7 і неправдиві/пошкоджені фізичні виклики. }
     SetLength(InvalidName,3);
@@ -141,7 +142,7 @@ begin
     Reject(Good+Good,'два top-level D2-корені прийнято');
     SetLength(Elements,1);
     Elements[0]:='1';
-    Reject(CallOrdinal(1,Elements),'закороткий аргумент прийнято');
+    Reject(CallOrdinal(Dispatcher.SupportedOrdinal,Elements),'закороткий аргумент прийнято');
 
     { Той самий native dispatcher знову працює ПІСЛЯ всіх відмов. }
     SetLength(Elements,3);

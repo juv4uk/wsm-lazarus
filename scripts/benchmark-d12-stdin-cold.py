@@ -22,7 +22,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-PIN = "2c498b35af53c085450eac6f51b87facf7f9aa47"
+PIN = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
 LANGS = ("sens-elf", "c-gcc", "rust", "free-pascal")
 NEGATIVE = (
     "overflow-up", "overflow-down", "overflow-wide", "empty", "short1",

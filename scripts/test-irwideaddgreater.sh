@@ -8,7 +8,7 @@ cd "$ROOT"
 ./scripts/check-pin.sh
 ./scripts/check-no-lcl.sh
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || exit 127
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 for tool in fpc timeout git objdump readelf cmp python3 mktemp grep; do
   command -v "$tool" >/dev/null || { echo "НЕМАЄ $tool" >&2; exit 127; }
 done

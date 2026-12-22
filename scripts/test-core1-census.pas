@@ -6,12 +6,12 @@
   Чому відхилений ключ не означає помилкову семантику SENS? }
 program TestCore1Census;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, Classes, wsm.t5m, wsm.d2source, wsm.core1selektor;
+uses SysUtils, Classes, wsm.t5m, wsm.d2source, wsm.core1selektor, wsm.nameident;
 
 const
-  ExpectedDefinitions = 129;
-  ExpectedAdmitted = 112;
-  ExpectedRejected = 17;
+  ExpectedDefinitions = 153;
+  ExpectedAdmitted = 133;
+  ExpectedRejected = 20;
   MaxPhysicalBytes = 4 * 1024 * 1024;
 
 type
@@ -47,20 +47,10 @@ begin
 end;
 
 function ExactD7Key(const Node: TD2Node): RawByteString;
-var
-  Part: TD2Node;
-  K: SizeInt;
 begin
-  Need((Node <> nil) and (Node.Kind = dkList) and
-    (Length(Node.Children) > 0), 'ім’я визначення не є списком D7');
-  Result := '';
-  for K := 0 to High(Node.Children) do begin
-    Part := Node.Children[K];
-    Need((Part <> nil) and (Part.Kind = dkIdentity) and
-      (Part.Width = 7) and (Length(Part.Bits) = 7),
-      'D7-ключ містить не точне семибітне слово');
-    Result := Result + Part.Bits;
-  end;
+  { D7-список або доменна координата: спільне правило pinned читачів. }
+  Result := NameKeyOf(Node);
+  Need(Result <> '', 'ім’я визначення не є списком D7 чи координатою');
 end;
 
 function FindKey(const Values: TKeys; const Needle: RawByteString): SizeInt;
@@ -152,7 +142,7 @@ begin
         'runtime містить ключ, відсутній у фізичному файлі');
       Need((Admitted = ExpectedAdmitted) and (Rejected = ExpectedRejected),
         'змінилася зафіксована межа допуску 112/129');
-      WriteUtf8Line('CORE1-CENSUS-ГАРАЗД total=129 admitted=112 rejected=17 ' +
+      WriteUtf8Line('CORE1-CENSUS-ГАРАЗД total=153 admitted=133 rejected=20 ' +
         'authority=physical-T5M identity=exact-D7 semantics=not-claimed');
   except
     on E: Exception do begin

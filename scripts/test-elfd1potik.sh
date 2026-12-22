@@ -16,7 +16,7 @@ for exe in fpc git timeout cmp readelf objdump python3 sha256sum; do
     echo "Д1-ДИНАМІЧНИЙ-ELF-БЛОК: бракує $exe" >&2; exit 127;
   }
 done
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 grep -Fq '(101 (ук тотожне?) (укр тотожне?)' external/sens/lib/domains/d3.lisp
 grep -Fq '(eq-result . (D1:0 D1:1))' external/sens/contracts/language-contract-12.lisp
 grep -Fq '(eq-operands . admitted-atoms-only)' external/sens/contracts/language-contract-12.lisp
@@ -141,7 +141,7 @@ import json
 from pathlib import Path
 p=Path('build/m0.2/benchmark-native-d3/виміри.json')
 z=json.loads(p.read_text(encoding='utf-8'))
-assert z['незалежний_SENS_SHA']=='2c498b35af53c085450eac6f51b87facf7f9aa47'
+assert z['незалежний_SENS_SHA']=='ea2fa0e9584ff5bc160aaf975357895ba6f3be5f'
 n=[str(x) for x in z['форми']]
 assert len(n)==4 and all(s in '\n'.join(n) for s in ['тотожні-00','тотожні-01','тотожні-10','тотожні-11'])
 assert z['негативів_компаратора']==7

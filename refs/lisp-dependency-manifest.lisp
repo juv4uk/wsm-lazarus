@@ -7,7 +7,7 @@
 (
   (schema . 1)
   (upstream . "juv4uk/sens")
-  (pin . "2c498b35af53c085450eac6f51b87facf7f9aa47")
+  (pin . "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f")
 
   (authority
     ("language-contract.lisp")

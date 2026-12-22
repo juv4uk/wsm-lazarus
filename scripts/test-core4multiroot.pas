@@ -4,9 +4,10 @@ program test_core4multiroot;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses SysUtils, Classes{$IFDEF UNIX}, cwstring{$ENDIF},
   wsm.core4runtime, wsm.core4multiroot,
-  wsm.t5m, wsm.d2source;
+  wsm.t5m, wsm.d2source, wsm.nameident;
 
 const Zero24='000000000000000000000000';
+      Zero12='000000000000'; { глобал число-нуль у pinned Core4 }
 var Runtime:TCore4Runtime; Name:RawByteString;
     Input,Expected,Large,LargeExpected,Mixed,MixedExpected,Late,Bad,Single1,Single2,Single3:TExactWords;
     Physical,Reply,ValidPacked:RawByteString; Parsed:TD2Document;
@@ -25,13 +26,10 @@ begin
 end;
 
 procedure AddD7(var W:TExactWords;const Id:RawByteString);
-var J:SizeInt;
+var Name:TExactWords; J:SizeInt;
 begin
-  Need((Length(Id)>0) and ((Length(Id) mod 7)=0),
-    'ім’я має бути точною D7-послідовністю');
-  Add(W,'10');
-  for J:=0 to (Length(Id) div 7)-1 do Add(W,Copy(Id,J*7+1,7));
-  Add(W,'01');
+  Name:=NameKeyWords(Id);
+  for J:=0 to High(Name) do Add(W,Name[J]);
 end;
 
 procedure AddIdentityCall(var W:TExactWords;
@@ -159,14 +157,14 @@ begin
     Add(Expected,'10');Add(Expected,'1');Add(Expected,Zero24);
     Add(Expected,'01');
     AddD7(Input,Runtime.BindingIdentifier(1));
-    Add(Expected,Zero24);
+    Add(Expected,Zero12);
     CheckResult(Input,Expected,3,'атом + фізичний D2 список + D24 глобал');
     { Три незалежно складені очікувані фізичні відповіді. }
     Single1:=nil;Single2:=nil;Single3:=nil;
     Add(Single1,'1');
     Add(Single2,'10');Add(Single2,'1');
     Add(Single2,Zero24);Add(Single2,'01');
-    Add(Single3,Zero24);
+    Add(Single3,Zero12);
     CheckSelection(Expected,1,Single1,'перший виконаний D1:1');
     CheckSelection(Expected,2,Single2,'другий повний D2-список');
     CheckSelection(Expected,3,Single3,'третій opaque W24');

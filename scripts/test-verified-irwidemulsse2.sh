@@ -14,7 +14,7 @@ for tool in fpc timeout git readelf objdump cmp grep tail mktemp; do
   }
 done
 timeout 120s bash scripts/check-pin.sh
-test "$(git -C external/sens rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+test "$(git -C external/sens rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 grep -Fq '(10110 (ук помножити) (укр помножити)' external/sens/lib/domains/d5.lisp
 
 TMP=$(mktemp -d)

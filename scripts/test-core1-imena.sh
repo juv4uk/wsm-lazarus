@@ -34,9 +34,9 @@ sort -u "$TMP/fizychni-ukr.txt" >"$TMP/fizychni-sorted.txt"
 PHYSICAL=$(wc -l <"$TMP/fizychni-ukr.txt")
 UNIQUE=$(wc -l <"$TMP/fizychni-sorted.txt")
 DEFINED=$(wc -l <"$TMP/ogolosheni.txt")
-test "$PHYSICAL" -eq 129
+test "$PHYSICAL" -eq 153
 test "$UNIQUE" -eq "$PHYSICAL"
-test "$DEFINED" -eq 129
+test "$DEFINED" -eq 153
 grep -Fxq 'другий-елемент' "$TMP/fizychni-sorted.txt"
 if ! cmp -s "$TMP/ogolosheni.txt" "$TMP/fizychni-sorted.txt"; then
   echo "CORE1-ІМЕНА-РОЗБІЖНІСТЬ фізично=$PHYSICAL укр=$DEFINED" >&2

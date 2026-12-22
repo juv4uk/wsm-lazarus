@@ -14,7 +14,7 @@ trap 'rm -rf "$TMP"' EXIT
 for tool in fpc git timeout python3 grep cmp readelf objdump dd mktemp; do
   command -v "$tool" >/dev/null || exit 127
 done
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 git -C external/sens show HEAD:lib/domains/d3.lisp |
  grep -F '(101 (ук тотожне?) (укр тотожне?)' >/dev/null

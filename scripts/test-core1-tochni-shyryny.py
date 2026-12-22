@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-PIN = "2c498b35af53c085450eac6f51b87facf7f9aa47"
+PIN = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
 
 
 def need(value, message):

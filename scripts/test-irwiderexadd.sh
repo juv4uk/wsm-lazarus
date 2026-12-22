@@ -100,7 +100,7 @@ cmp "$TMP/recovered.sens" "$TMP/data/03-expected.sens"
 echo 'Д5-REX-ELF-ГАРАЗД фізичних=9 машинних=9 негативів=15 публікація=атомарна енергія=НЕ-ВИМІРЯНО'
 if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
   test -x "$SENS_ORACLE_BIN"
-  test "$(git -C sens-oracle rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+  test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
   oracle=0
   for row in '01:0:0:0' '02:31:42:73' '03:-12:7:-5' \
              '04:-1024:-1024:-2048' '05:-2048:2047:-1' \

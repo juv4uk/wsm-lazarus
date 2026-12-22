@@ -76,7 +76,7 @@ RC=$?
 # (допущено) лишається явним: це властивість відбірника, і її зміна
 # мусить бути помічена й оновлена свідомо, а не мовчки.
 PIN_DECLARED=$(grep -c '^(визначити' "$ROOT/external/sens/lib/core1.lisp" 2>/dev/null || echo 0)
-EXPECTED_ADMITTED="${CORE1_EXPECTED_ADMITTED:-112}"
+EXPECTED_ADMITTED="${CORE1_EXPECTED_ADMITTED:-133}"
 # Підставляємо похідні лічильники в очікуване тіло сеансу.
 sed -i "s/@ADM1@/$((EXPECTED_ADMITTED+1))/; s/@ADM2@/$((EXPECTED_ADMITTED+2))/; \
         s/@ADM3@/$((EXPECTED_ADMITTED+3))/; s/@ADM4@/$((EXPECTED_ADMITTED+4))/" "$WORK/expected"
@@ -110,7 +110,7 @@ else
 fi
 
 # Користувацьке визначення стало частиною світу сеансу.
-if grep -q 'визначено; усього 114' "$WORK/out" && \
+if grep -q 'визначено; усього 135' "$WORK/out" && \
    [ "$(grep -c '^10$' "$WORK/out.body")" -ge 1 ]; then
   ok "користувацьке визначення працює далі в сеансі"
 else

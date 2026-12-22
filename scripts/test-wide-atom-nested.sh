@@ -5,7 +5,7 @@ set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]]
 for tool in fpc git timeout cmp readelf grep mktemp find;do command -v "$tool" >/dev/null;done
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 bash scripts/check-pin.sh; bash scripts/check-no-lcl.sh
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 TMP=$(mktemp -d)

@@ -13,7 +13,7 @@ for tool in timeout fpc lazbuild xvfb-run cmp readelf mktemp git; do
 done
 timeout 240s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
-test "$(git -C external/sens rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+test "$(git -C external/sens rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 TMP="$(mktemp -d)"
 finish() {
   local rc=$?

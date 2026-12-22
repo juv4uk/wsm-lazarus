@@ -22,6 +22,8 @@ type
   public
     constructor Create(const WorkspaceRoot:String);
     destructor Destroy; override;
+    { 1-based номер означення, яке виконує маршрутизатор. }
+    function SupportedOrdinal:SizeInt;
     function Count:SizeInt;
     function ExecutePhysical(const Physical:RawByteString):RawByteString;
   end;
@@ -94,7 +96,7 @@ begin
       'external'+PathDelim+'sens';
     FFirst:=TCore1FirstRuntime.Create(Upstream,WorkspaceRoot);
     Need(FIndex.Count>=1,'індекс pinned Core1 порожній');
-    Need(FIndex.Definition(1).NameBits=FFirst.FirstIdentifier,
+    Need(FIndex.Definition(FFirst.Ordinal).NameBits=FFirst.FirstIdentifier,
       'розбіжність фізичного D7-ключа першого замикання і Core1 індексу');
   except
     FreeAndNil(FFirst);
@@ -155,7 +157,7 @@ begin
       Head:=PhysicalD7Head(Call.Children[0]);
       { Пошук рівно ОДНОГО DEFINE з pinned index, без host-імен. }
       Definition:=FIndex.FindPhysicalDefinition(EncodeT5M(Head));
-      Need(Definition=FIndex.PhysicalDefinition(1),
+      Need(Definition=FIndex.PhysicalDefinition(FFirst.Ordinal),
         'відоме визначення Core1 поки не підтримано виконавцем');
     except
       { Суворо після D2 та фізичного допуску. Жоден error/blocked
@@ -168,6 +170,11 @@ begin
   { Делегуємо закон та виконання вже злитому механізму.
     Клієнт не має змоги непомітно виконати інше DEFINE. }
   Result:=FFirst.ExecutePhysicalCall(Physical);
+end;
+
+function TCore1Dispatch.SupportedOrdinal:SizeInt;
+begin
+  Result:=FFirst.Ordinal;
 end;
 
 end.

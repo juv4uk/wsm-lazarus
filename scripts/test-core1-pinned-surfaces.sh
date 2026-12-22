@@ -9,7 +9,7 @@ for tool in fpc timeout grep cmp git mktemp; do
 done
 timeout 120s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
-test "$(git -C external/sens rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+test "$(git -C external/sens rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 # Static anti-duplication gate: жодного локального словника значень
 # для доменних назв у виконуваному інтерфейсі.
 if grep -Eq 'Mechanisms[[:space:]]*:|Name:[[:space:]]*\x27.*Bits:' src/senscore1repl.lpr; then
@@ -49,9 +49,9 @@ INPUT
 timeout 100s "$TMP/bin/repl" "$ROOT" \
   <"$TMP/session.in" >"$TMP/out.log" 2>"$TMP/err.log"
 # G3.68: реальна початкова кількість взята з чинного pinned
-# Core1 runtime. Допуск 112/129 підтверджено реальним pinned REPL;
-# два успішні DEFINE мусять дати 113 та 114; інші позитиви/негативи незмінні.
-grep -Fxq 'Допущених визначень: 112 із 129.' "$TMP/out.log"
+# Core1 runtime. Допуск 133/153 підтверджено реальним pinned REPL;
+# два успішні DEFINE мусять дати 134 та 135; інші позитиви/негативи незмінні.
+grep -Fxq 'Допущених визначень: 133 із 153.' "$TMP/out.log"
 grep -vE '^(SENS Core1 REPL|Допущених визначень|Двійковий літерал|Команди:)' \
   "$TMP/out.log" >"$TMP/body.log"
 # Оскільки кожну допустиму назву бере pinned каталог, ці перевірки
@@ -61,9 +61,9 @@ cat >"$TMP/expected" <<'EXPECTED'
 4
 1
 1
-визначено; усього 113
+визначено; усього 134
 18
-визначено; усього 114
+визначено; усього 135
 10
 7
 EXPECTED

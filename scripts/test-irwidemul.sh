@@ -61,7 +61,7 @@ while IFS=$'\t' read -r label left right wanted width; do
   else test "$(wc -c <"$TMP/$label.actual.sens")" -eq 3;fi
   if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
     test -x "$SENS_ORACLE_BIN"
-    test "$(git -C sens-oracle rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+    test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
     printf '(помножити %s %s)\n' "$left" "$right" >"$TMP/$label.lisp"
     timeout 60s "$SENS_ORACLE_BIN" "$TMP/$label.lisp" \
       >"$TMP/$label.oracle.out" 2>"$TMP/$label.oracle.err"

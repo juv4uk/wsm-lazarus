@@ -28,7 +28,7 @@ ORACLE="$ROOT/sens-oracle/target/debug/sens"
 test -x "$ORACLE" || {
   echo 'СПОЛУЧЕННЯ-БЛОК: незалежний pinned SENS CLI не зібрано' >&2; exit 127;
 }
-test "$(git -C sens-oracle rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 POSITIVE=0
 for entry in '00:0:0' '01:0:1' '10:1:0' '11:1:1' '0e:0:000' '1e:1:000'; do
   IFS=: read -r label left right <<< "$entry"

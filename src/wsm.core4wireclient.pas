@@ -43,7 +43,7 @@ procedure ValidateCore4WireRequest(const Physical:RawByteString;
   Batch:Boolean);
 
 implementation
-uses wsm.t5m, wsm.d2source;
+uses wsm.t5m, wsm.d2source, wsm.nameident;
 
 { Borrowed фізичний T5M кадр; TExactWords локально managed, Doc
   власний TD2Document із безумовним Free. Успіх повертає тільки host
@@ -115,14 +115,11 @@ begin
 end;
 
 function D7Words(const Bits:RawByteString):TExactWords;
-var I,N:SizeInt;
 begin
+  { Ім'я-координата фізично є одним словом; D7 — списком, як і раніше. }
+  if (Bits<>'') and (Bits[1]='#') then Exit(NameKeyWords(Bits));
   ValidateD7(Bits);
-  N:=Length(Bits) div 7;
-  SetLength(Result,N+2);
-  Result[0]:='10';
-  for I:=0 to N-1 do Result[I+1]:=Copy(Bits,I*7+1,7);
-  Result[N+1]:='01';
+  Result:=NameKeyWords(Bits);
 end;
 
 function PhysicalD7Name(const Bits:RawByteString):RawByteString;

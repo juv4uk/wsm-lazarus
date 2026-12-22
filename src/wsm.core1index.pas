@@ -34,7 +34,7 @@ type
   end;
 
 implementation
-uses Classes, wsm.d2source;
+uses Classes, wsm.d2source, wsm.nameident;
 
 const MaxCore1Definitions=256;
 const MaxCore1NameGlyphs=256;
@@ -64,21 +64,9 @@ begin
 end;
 
 function ExactNameBits(N:TD2Node):RawByteString;
-var I:SizeInt;
 begin
-  Need((N<>nil) and (N.Kind=dkList) and
-       (Length(N.Children)>0) and
-       (Length(N.Children)<=MaxCore1NameGlyphs),
-       'ідентифікатор Core1 має бути непорожнім D7-списком');
-  Result:='';
-  for I:=0 to High(N.Children) do begin
-    Need((N.Children[I]<>nil) and
-      (N.Children[I].Kind=dkIdentity) and
-      (N.Children[I].Width=7) and
-      (Length(N.Children[I].Bits)=7),
-      'точний D7-ідентифікатор пошкоджено');
-    Result:=Result+N.Children[I].Bits;
-  end;
+  Result:=NameKeyOf(N);
+  Need(Result<>'','ім’я Core1 має бути D7-списком або доменною координатою');
 end;
 
 function ExactDefinition(N:TD2Node):TCore1Definition;
@@ -185,6 +173,12 @@ var
   I,CountGlyphs:SizeInt;
 begin
   NameBits:=Definition(Ordinal).NameBits;
+  if (NameBits<>'') and (NameBits[1]='#') then begin
+    { Ім'я-координата фізично є одним словом без D2-дужок. }
+    SetLength(Part,1);
+    Part[0]:=Copy(NameBits,Pos(':',NameBits)+1,Length(NameBits));
+    Exit(EncodeT5M(Part));
+  end;
   CountGlyphs:=Length(NameBits) div 7;
   SetLength(Part,CountGlyphs+2);
   Part[0]:='10';

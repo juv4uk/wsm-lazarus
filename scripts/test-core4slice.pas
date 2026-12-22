@@ -17,7 +17,7 @@ begin
   try
     SlicePinnedCore4(ParamStr(1),PackageData);
     Physical:=ReadPinnedCore4(ParamStr(1));
-    Demand(Length(PackageData.Forms)=1223,
+    Demand(Length(PackageData.Forms)=1208,
       'число форм pinned authority відрізняється від перевіреного SHA');
     Rebuilt:=PackageData.Prefix;
     for I:=0 to High(PackageData.Forms) do begin

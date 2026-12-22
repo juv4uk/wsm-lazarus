@@ -46,7 +46,7 @@ verify() {
   done
   need_has "$oracle" "if: github.event_name != 'schedule'" "oracle має бути PR/manual, не schedule" || return 1
   need_has "$oracle" 'repository: juv4uk/sens' "втрачено незалежний SENS checkout" || return 1
-  need_has "$oracle" 'ref: 2c498b35af53c085450eac6f51b87facf7f9aa47' "змінено pinned SENS" || return 1
+  need_has "$oracle" 'ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f' "змінено pinned SENS" || return 1
   need_has "$oracle" 'dtolnay/rust-toolchain@1.99.0' "втрачено pinned Rust" || return 1
   need_has "$oracle" './sens-oracle/.github/actions/install-zig' "втрачено pinned Zig" || return 1
   need_has "$oracle" 'cargo build --locked -p sens-cli --bin sens' "втрачено SENS CLI build" || return 1
@@ -93,7 +93,7 @@ mutate "$WORKFLOW" "$TMP/w8" 'timeout 15s bash scripts/test-wideelf-ci-policy.sh
 reject 'policy guard skipped' "$TMP/w8" "$RUNNER"
 mutate "$WORKFLOW" "$TMP/w9" 'timeout 800s bash ./scripts/test-wideelf-vidtvoriuvanist.sh' 'echo native-skipped'
 reject 'native ELF witness skipped' "$TMP/w9" "$RUNNER"
-mutate "$WORKFLOW" "$TMP/w10" 'ref: 2c498b35af53c085450eac6f51b87facf7f9aa47' 'ref: main'
+mutate "$WORKFLOW" "$TMP/w10" 'ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f' 'ref: main'
 reject 'moving SENS ref' "$TMP/w10" "$RUNNER"
 mutate "$RUNNER" "$TMP/r11" 'test "$COUNT" -eq 22' 'true'
 reject 'physical corpus count weakened' "$WORKFLOW" "$TMP/r11"

@@ -11,6 +11,7 @@ type
   ECore1FirstError = class(Exception);
   TCore1FirstRuntime = class
   private
+    FOrdinal:SizeInt;
     FDocument:TD2Document;       { owned: перший і решта фізичних AST }
     FExecutor:TCore4Runtime;    { owned: чинний механізм D4 селекторів }
     FName,FParameter,FOperator:RawByteString;
@@ -19,6 +20,8 @@ type
   public
     constructor Create(const PinnedSensRoot,WorkspaceRoot:String);
     destructor Destroy; override;
+    { 1-based фізичний номер знайденого означення. }
+    property Ordinal:SizeInt read FOrdinal;
     function FirstIdentifier:RawByteString;
     function ExecutePhysicalCall(const Physical:RawByteString):RawByteString;
   end;
@@ -111,7 +114,7 @@ end;
 
 constructor TCore1FirstRuntime.Create(
   const PinnedSensRoot,WorkspaceRoot:String);
-var Physical:RawByteString; Words:TExactWords;
+var Physical:RawByteString; Words:TExactWords; I:SizeInt;
 begin
   inherited Create;
   FDocument:=nil;FExecutor:=nil;
@@ -123,7 +126,18 @@ begin
     Need(EncodeT5M(Words)=Physical,'core1.sens не є канонічним T5M');
     FDocument:=ParseD2WordsWide(Words);
     Need(Length(FDocument.Roots)>0,'фізичний Core1 без визначень');
-    AdmitFirst(FDocument.Roots[0]);
+    { Місце означення у pinned файлі змінюється між пінами, тому беремо перше
+      за фізичним порядком означення потрібної ФОРМИ, а не номер і не назву. }
+    FOrdinal:=0;
+    for I:=0 to High(FDocument.Roots) do
+      try
+        AdmitFirst(FDocument.Roots[I]);
+        FOrdinal:=I+1;
+        Break;
+      except
+        on ECore1FirstError do ;
+      end;
+    Need(FOrdinal>0,'у pinned Core1 немає означення потрібної форми');
     { Повторно використовуємо тільки поточний перевірений FPC evaluator
       D4, без місцевого виконання CAR/CDR або бібліотечних DEFINE.
       Перший Core1 closure зберігається тут, не в Core4. }

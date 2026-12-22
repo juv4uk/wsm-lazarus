@@ -27,4 +27,4 @@ if grep -Eq '[1-9][0-9]* unfreed memory blocks' \
   echo 'ПАРИТЕТ-Д7-БЛОК: виявлено витік' >&2
   exit 1
 fi
-echo 'ПАРИТЕТ-Д7-ФІЗИЧНИЙ-ДОКАЗ-ГАРАЗД 95/95 4096W7 pin=2c498b35af53c085450eac6f51b87facf7f9aa47'
+echo 'ПАРИТЕТ-Д7-ФІЗИЧНИЙ-ДОКАЗ-ГАРАЗД 95/95 4096W7 pin=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f'

@@ -19,7 +19,7 @@ FPC_BIN=${FPC:-fpc}
 command -v "$FPC_BIN" >/dev/null || exit 127
 if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
   test -x "$SENS_ORACLE_BIN"
-  test "$(git -C sens-oracle rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+  test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 fi
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

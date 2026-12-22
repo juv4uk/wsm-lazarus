@@ -235,6 +235,8 @@ begin
     NameBits[I] := Selector.AdmittedName(I);
     Text := '';
     Count := Length(NameBits[I]) div 7;
+    { Ім'я-координата розв'язується таблицями доменів, не D7-текстом. }
+    if (NameBits[I] <> '') and (NameBits[I][1] = '#') then Count := 0;
     try
       for J := 1 to Count do
         Text := Text + DecodeD7Text(

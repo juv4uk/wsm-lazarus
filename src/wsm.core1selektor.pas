@@ -72,6 +72,7 @@ type
     procedure SettleCalls;
     function NameKey(const Node: TD2Node): RawByteString;
     function IsD7Sequence(const Node: TD2Node): Boolean;
+    function IsNameRef(const Node: TD2Node): Boolean;
     function MechanismOf(const Head: TD2Node; out Arity: SizeInt): TCore1Mechanism;
     function CheckBody(const Body: TD2Node; const Params: TCore1KeyArray;
       Depth: SizeInt): String;
@@ -134,7 +135,7 @@ type
   end;
 
 implementation
-uses wsm.utf8host, Classes, wsm.numericplane, wsm.numericadd, wsm.numericsub, wsm.numericmul;
+uses wsm.utf8host, Classes, wsm.numericplane, wsm.numericadd, wsm.numericsub, wsm.numericmul, wsm.nameident;
 
 { Бітові операції над точними рядками однакової ширини — механізм, не
   закон: жодного Int64, лише біти. }
@@ -307,30 +308,31 @@ end;
   послідовністю рівно семибітних точних слів.
   Питання: чому тут немає винятку? Чому ширина 7 обов'язкова? }
 function TCore1Selektor.IsD7Sequence(const Node: TD2Node): Boolean;
-var
-  I: SizeInt;
 begin
-  Result := (Node <> nil) and (Node.Kind = dkList) and
-    (Length(Node.Children) > 0) and (Length(Node.Children) <= 256);
-  if not Result then Exit;
-  for I := 0 to High(Node.Children) do
-    if (Node.Children[I] = nil) or
-       (Node.Children[I].Kind <> dkIdentity) or
-       (Node.Children[I].Width <> 7) then
-      Exit(False);
+  Result := IsD7NameList(Node);
+end;
+
+{ Посилання на глобал: D7-ім'я або координата вже відомого імені. Невідома
+  координата лишається механізмом чи даним, а не іменем. }
+function TCore1Selektor.IsNameRef(const Node: TD2Node): Boolean;
+var Key: RawByteString; I: SizeInt;
+begin
+  if IsD7NameList(Node) then Exit(True);
+  if not IsCoordinateName(Node) then Exit(False);
+  Key := NameKeyOf(Node);
+  if IsConstant(Key) then Exit(True);
+  for I := 0 to High(FNames) do
+    if FNames[I] = Key then Exit(True);
+  Result := False;
 end;
 
 { Вузол належить FDocument і живе до Destroy.
   Ключ копіюється (RawByteString): це точні біти, не текст і не opcode.
   Питання: чому D7-послідовність не є назвою? Хто звільняє вузол? }
 function TCore1Selektor.NameKey(const Node: TD2Node): RawByteString;
-var
-  I: SizeInt;
 begin
-  Need(IsD7Sequence(Node), 'очікувана непорожня точна D7-послідовність');
-  Result := '';
-  for I := 0 to High(Node.Children) do
-    Result := Result + Node.Children[I].Bits;
+  Result := NameKeyOf(Node);
+  Need(Result <> '', 'очікуване точне ім’я: D7-послідовність або координата');
 end;
 
 { Тільки шість ратифікованих координат мають механізм у цьому зрізі.
@@ -467,7 +469,7 @@ begin
      ((Body.Bits = '0') or (Body.Bits = '1')) then
     Exit('D1:' + Body.Bits);
   { Посилання на параметр: рівно його точний D7-ключ. }
-  if IsD7Sequence(Body) then begin
+  if IsNameRef(Body) then begin
     if IsConstant(NameKey(Body)) then Exit('const');
     Index := ParamIndex(Params, Body);
     if Index < 0 then
@@ -478,7 +480,7 @@ begin
     raise EUnsupportedCore1Body.Create('тіло не є фізичним списком');
   { Виклик ІНШОГО визначення Core1: голова — точний D7-ключ, не оператор.
     Це єдина форма, яка робить тіло композиційним і відкриває рекурсію. }
-  if IsD7Sequence(Body.Children[0]) then begin
+  if IsNameRef(Body.Children[0]) then begin
     Arity := CalleeParams(NameKey(Body.Children[0]));
     if Arity < 0 then
       raise EUnsupportedCore1Body.Create('виклик невідомого визначення Core1');
@@ -1016,6 +1018,15 @@ begin
   if A.IsList or B.IsList then begin
     SetLength(Result.Words, 1);
     Result.IsList := False;
+    { Той самий структурний () має два фізичні записи: порожній список і
+      слово D3:000 (так його подає чинний pinned Core1). }
+    if (A.IsList and (Length(A.Words) = 0) and (not B.IsList) and
+        (Length(B.Words) = 1) and (B.Words[0] = '000')) or
+       (B.IsList and (Length(B.Words) = 0) and (not A.IsList) and
+        (Length(A.Words) = 1) and (A.Words[0] = '000')) then begin
+      Result.Words[0] := '1';
+      Exit;
+    end;
     { Два ПОРОЖНІ списки — це одне структурне D3:000, тому тотожні.
       Будь-які інші списки тотожне? не порівнює: для складених імен
       є окреме ядро1-назви-рівні?, і саме воно кличе тотожне? по знаках. }
@@ -1414,7 +1425,7 @@ begin
     Exit;
   end;
   { Посилання на параметр: точний D7-ключ, не текст. }
-  if IsD7Sequence(Node) then begin
+  if IsNameRef(Node) then begin
     if IsConstant(NameKey(Node)) then Exit(ConstantValue(NameKey(Node)));
     Index := ParamIndex(Params, Node);
     Need(Index >= 0, 'імʼя поза лексичним середовищем Core1');
@@ -1423,7 +1434,7 @@ begin
   Need((Node.Kind = dkList) and (Length(Node.Children) > 0),
     'тіло Core1 не є фізичним списком');
   { Виклик іншого визначення: голова — точний D7-ключ. }
-  if IsD7Sequence(Node.Children[0]) then
+  if IsNameRef(Node.Children[0]) then
     Exit(ApplyCall(Node, Params, Values, Depth));
   Mechanism := MechanismOf(Node.Children[0], Arity);
   if Mechanism = cmCond then
@@ -1619,8 +1630,8 @@ begin
     Need((Call <> nil) and (Call.Kind = dkList) and
       (Length(Call.Children) >= 2),
       'Core1 очікує виклик замикання з аргументами');
-    Need(IsD7Sequence(Call.Children[0]),
-      'голова виклику Core1 має бути точною D7-послідовністю');
+    Need(IsNameRef(Call.Children[0]),
+      'голова виклику Core1 має бути точним іменем');
     Key := NameKey(Call.Children[0]);
     Ordinal := FindPlan(Key);
     Params := FParams[Ordinal];

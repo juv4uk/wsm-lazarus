@@ -16,7 +16,7 @@ fpc -B -Mobjfpc -Cr -Co -Ci -gl -Fu"$ROOT/src" \
 CLI="$ROOT/build/m0.2/bin/senscore4slice"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-for N in 1 612 1223; do
+for N in 1 604 1208; do
   "$CLI" --форма "$ROOT" "$N" > "$TMP/перший"
   "$CLI" --форма "$ROOT" "$N" > "$TMP/другий"
   cmp "$TMP/перший" "$TMP/другий"
@@ -35,7 +35,7 @@ reject() {
   test ! -s "$TMP/неприпустимий-stdout"
   grep -Fq 'CORE4-ФОРМА-ПОМИЛКА' "$TMP/діагностика"
 }
-for N in 0 -1 1224 абв 1.5; do reject "$CLI" --форма "$ROOT" "$N"; done
+for N in 0 -1 1209 абв 1.5; do reject "$CLI" --форма "$ROOT" "$N"; done
 reject "$CLI" --невідомо "$ROOT" 1
 reject "$CLI" --форма "$TMP/відсутній" 1
 printf '(незакритий' > "$TMP/хибний/external/sens/lib/core4.lisp"

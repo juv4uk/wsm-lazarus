@@ -13,7 +13,7 @@ function PinnedCore4PhysicalCall(const RepoRoot:String;
   const ArgPhysical:RawByteString):RawByteString;
 implementation
 uses Classes,wsm.t5m,wsm.d2source,wsm.core4runtime,
-     wsm.lowerd24,wsm.numericplane,wsm.elfgeometry;
+     wsm.lowerd24,wsm.numericplane,wsm.elfgeometry, wsm.nameident;
 
 const MaxCore4Bytes=4*1024*1024;
 procedure Need(Ok:Boolean;const Why:String);
@@ -43,20 +43,9 @@ end;
   Питання: чому 7 замість UTF-8? Де перевірено рівно D7?
   Чому невідомий D7 символ не створює новий SENS закон? }
 function NameBits(const N:TD2Node):RawByteString;
-var I:SizeInt;
 begin
-  Need((N<>nil) and (N.Kind=dkList) and
-    (Length(N.Children)>0) and (Length(N.Children)<=256),
-    'очікується обмежений фізичний D7 список імені');
-  Result:='';
-  for I:=0 to High(N.Children) do begin
-    Need((N.Children[I]<>nil) and
-      (N.Children[I].Kind=dkIdentity) and
-      (N.Children[I].Width=7) and
-      (Length(N.Children[I].Bits)=7),
-      'ім’я містить не точний D7 glyph');
-    Result:=Result+N.Children[I].Bits;
-  end;
+  Result:=NameKeyOf(N);
+  Need(Result<>'','ім’я має бути D7-списком або доменною координатою');
 end;
 
 { Param is a borrowed D7 glyph-list AST; Result is owned canonical
@@ -69,7 +58,11 @@ end;
 function CompactPinnedName(const N:TD2Node):RawByteString;
 var W:TExactWords;I:SizeInt;
 begin
-  NameBits(N); { validates D7 identity and exact width }
+  NameBits(N); { validates identity and exact width }
+  if IsCoordinateName(N) then begin
+    SetLength(W,1); W[0]:=N.Bits;
+    Exit(EncodeT5M(W));
+  end;
   SetLength(W,Length(N.Children)+2);
   W[0]:='10';
   for I:=0 to High(N.Children) do W[I+1]:=N.Children[I].Bits;

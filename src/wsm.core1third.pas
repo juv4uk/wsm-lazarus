@@ -10,6 +10,7 @@ type
   ECore1ThirdError = class(Exception);
   TCore1ThirdRuntime = class
   private
+    FOrdinal:SizeInt;
     FDocument:TD2Document;
     FExecutor:TCore4Runtime;
     FName,FParameter,FOperator:RawByteString;
@@ -107,7 +108,7 @@ end;
 
 constructor TCore1ThirdRuntime.Create(
   const PinnedSensRoot,WorkspaceRoot:String);
-var Physical:RawByteString; Words:TExactWords;
+var Physical:RawByteString; Words:TExactWords; I:SizeInt;
 begin
   inherited Create;
   FDocument:=nil;FExecutor:=nil;
@@ -118,8 +119,18 @@ begin
       raise ECore1ThirdError.Create(Ukr('хибний pinned Core1 T5M: ')+E.Message); end;
     Need(EncodeT5M(Words)=Physical,'core1.sens не є канонічним T5M');
     FDocument:=ParseD2WordsWide(Words);
-    Need(Length(FDocument.Roots)>=2,'фізичний Core1 без другого визначення');
-    AdmitSecond(FDocument.Roots[1]);
+    { Місце означення у pinned файлі змінюється між пінами, тому беремо перше
+      за фізичним порядком означення потрібної ФОРМИ, а не номер і не назву. }
+    FOrdinal:=0;
+    for I:=0 to High(FDocument.Roots) do
+      try
+        AdmitSecond(FDocument.Roots[I]);
+        FOrdinal:=I+1;
+        Break;
+      except
+        on ECore1ThirdError do ;
+      end;
+    Need(FOrdinal>0,'у pinned Core1 немає означення потрібної форми');
     FExecutor:=TCore4Runtime.Create(WorkspaceRoot);
   except
     FreeAndNil(FExecutor);FreeAndNil(FDocument);

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "2c498b35af53c085450eac6f51b87facf7f9aa47"
+PIN = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
 CODEC_BLOB = "e8b92ced6fb1b8d7c18ab397ed2a1a00432e923e"
 COLS = ("ук", "укр", "san", "en", "LISP", "sym")
 PRINT_COLS = ("ук", "укр", "san", "en", "sym")

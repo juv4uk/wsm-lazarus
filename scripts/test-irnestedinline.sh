@@ -12,11 +12,11 @@ for tool in fpc git timeout cmp readelf objdump mktemp grep stat head; do
     echo "G6_135_BLOCK: missing $tool" >&2; exit 127;
   }
 done
-test "$(git -C external/sens rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+test "$(git -C external/sens rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 timeout 120s bash scripts/check-pin.sh
 ORACLE="$ROOT/sens-oracle/target/debug/sens"
 test -x "$ORACLE"
-test "$(git -C sens-oracle rev-parse HEAD)" = 2c498b35af53c085450eac6f51b87facf7f9aa47
+test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 TMP="$(mktemp -d)"
 trap 'rc=$?; if ((rc != 0)); then
   for f in "$TMP"/*.log "$TMP"/*.err; do

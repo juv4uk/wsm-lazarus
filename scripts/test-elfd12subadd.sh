@@ -18,7 +18,7 @@ ORACLE=$(printenv SENS_ORACLE_BIN || true)
 [[ -n "$ORACLE" && -x "$ORACLE" ]] || {
   echo 'D12-SUBADD-БЛОК: незалежний SENS REPL обовʼязковий' >&2; exit 127;
 }
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

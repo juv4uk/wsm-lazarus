@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 for cmd in git fpc readelf stat timeout cmp; do
   command -v "$cmd" >/dev/null || { echo "АВТО-БЛОК: відсутній $cmd" >&2; exit 127; }
 done

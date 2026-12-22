@@ -89,7 +89,7 @@ NEG=$((NEG+1))
 test "$NEG" -eq 10
 # Той самий pinned upstream REPL — незалежний семантичний оракул.
 if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
-  PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+  PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
   test -x "$SENS_ORACLE_BIN"
   test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
   ORACLE=0

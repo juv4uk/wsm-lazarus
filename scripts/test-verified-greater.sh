@@ -10,7 +10,7 @@ for exe in fpc git timeout mktemp grep cmp readelf objdump dd chmod python3;do
     echo "VG-BLOCK missing $exe" >&2;exit 127;
   }
 done
-PIN=2c498b35af53c085450eac6f51b87facf7f9aa47
+PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
 timeout 120s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"

@@ -1,6 +1,6 @@
 program test_core4_nested;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils,wsm.core4runtime,wsm.t5m;
+uses SysUtils,wsm.core4runtime,wsm.t5m, wsm.nameident;
 var Runtime:TCore4Runtime;Name,Global0,Global1,Bad:RawByteString;
     W:TExactWords;I,Negative:SizeInt;
 
@@ -15,14 +15,8 @@ begin
 end;
 
 function Identifier(const Id:RawByteString):TExactWords;
-var J,N:SizeInt;
 begin
-  Check((Length(Id)>0) and (Length(Id) mod 7=0),'невалідна D7');
-  N:=Length(Id) div 7;
-  SetLength(Result,N+2);
-  Result[0]:='10';
-  for J:=0 to N-1 do Result[J+1]:=Copy(Id,J*7+1,7);
-  Result[N+1]:='01';
+  Result:=NameKeyWords(Id);
 end;
 
 function Apply(const Id:RawByteString;const Arg:TExactWords):TExactWords;
@@ -64,19 +58,19 @@ begin
     Name:=Runtime.FirstDefinitionIdentifier;
     Global0:=Runtime.BindingIdentifier(1);
     Global1:=Runtime.BindingIdentifier(2);
-    Bad:=Copy(Name,1,Length(Name));
-    if Bad[1]='0' then Bad[1]:='1' else Bad[1]:='0';
+    { Завідомо незв'язаний D7-ключ незалежно від форми першого імені. }
+    Bad:='11111111111111';
 
     Equals(Apply(Name,Seq(['1'])),'1','атом D1:1');
     Equals(Apply(Name,Apply(Name,Seq(['0']))),'0','два вкладення');
     Equals(Apply(Name,Apply(Name,Apply(Name,Seq(['1'])))),
       '1','три вкладення');
     Equals(Apply(Name,Identifier(Global0)),
-      '000000000000000000000000','pinned D24:0');
+      '000000000000','pinned D12:0');
     Equals(Apply(Name,Apply(Name,Identifier(Global1))),
-      '000000000000000000000001','pinned D24:1');
+      '000000000001','pinned D12:1');
     Equals(Identifier(Global0),
-      '000000000000000000000000','збережене читання глобала');
+      '000000000000','збережене читання глобала');
 
     Reject(Apply(Name,Seq(['000'])),'D3:000 не D1:0');
     Reject(Apply(Bad,Seq(['1'])),'невідома exact D7 голова');
@@ -91,7 +85,7 @@ begin
     Reject(W,'перевищено вкладеність 64');
     Check(Runtime.BindingCount=3,'стійке середовище після помилок');
     Equals(Apply(Name,Identifier(Global1)),
-      '000000000000000000000001','повторний успіх');
+      '000000000001','повторний успіх');
     WriteLn('CORE4-NESTED-OK cases=7 negatives=',Negative,
       ' pinned=core4.sens physical=T5M byte-exact=yes');
   finally Runtime.Free; end;

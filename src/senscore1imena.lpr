@@ -4,7 +4,7 @@
   wsm.d7text читає єдину ратифіковану pinned таблицю; копій немає. }
 program senscore1imena;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, Classes, wsm.t5m, wsm.d7text, wsm.core1index;
+uses SysUtils, Classes, wsm.t5m, wsm.d7text, wsm.core1index, wsm.proektsii;
 
 type ECore1NamesError = class(Exception);
 
@@ -18,6 +18,30 @@ end;
   Керовані TExactWords/RawByteString звільняє FPC після виклику.
   1) Чому це D7-дані, а не callable? 2) Чому не можна читати по байтах?
   3) Чому зворотне кодування важливе? 4) Де джерело значень D7? }
+{ Ім'я-координата '#<ширина>:<біти>' названо в pinned доменній таблиці;
+  беремо укр-колонку рядка з тими самими точними бітами. }
+function CoordinateName(const RepoRoot:String;const Key:RawByteString):RawByteString;
+var F:TFileStream; Data:RawByteString; Rows:TProektsiiRows;
+    Width,Index,I,Colon:SizeInt;
+begin
+  Colon:=Pos(':',Key);
+  Width:=StrToInt(String(Copy(Key,2,Colon-2)));
+  F:=TFileStream.Create(IncludeTrailingPathDelimiter(RepoRoot)+
+    'external/sens/lib/domains/d'+IntToStr(Width)+'.lisp',
+    fmOpenRead or fmShareDenyWrite);
+  try
+    Need((F.Size>0) and (F.Size<=1024*1024),'некоректна pinned таблиця домену');
+    SetLength(Data,SizeInt(F.Size));
+    F.ReadBuffer(Data[1],Length(Data));
+  finally F.Free end;
+  LoadProjectionTable(Data,Width,Rows);
+  Index:=0;
+  for I:=Colon+1 to Length(Key) do Index:=Index*2+Ord(Key[I]='1');
+  Need((Index>=0) and (Index<Length(Rows)),'координата поза pinned таблицею');
+  Result:=Rows[Index].Surface[1];
+  Need(Result<>'','координата без укр-проєкції');
+end;
+
 function FullName(const Bits:RawByteString;const Map:TD7Map):RawByteString;
 var Words:TExactWords; PhysicalD7:RawByteString; I,N:SizeInt;
 begin
@@ -54,7 +78,10 @@ begin
     Candidate:='';
     for I:=1 to Index.Count do begin
       Def:=Index.Definition(I);
-      NameText:=FullName(Def.NameBits,Map);
+      if (Def.NameBits<>'') and (Def.NameBits[1]='#') then
+        NameText:=CoordinateName(RepoRoot,Def.NameBits)
+      else
+        NameText:=FullName(Def.NameBits,Map);
       Need((Length(NameText)>0) and
            (Length(NameText)+1<=MaxReportBytes-Length(Candidate)),
            'перевищено бюджет звіту Core1');

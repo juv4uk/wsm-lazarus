@@ -38,7 +38,7 @@ type
     function BindingValueBits(Index: SizeInt): RawByteString;
   end;
 implementation
-uses Classes, wsm.t5m, wsm.domain, wsm.physloc;
+uses Classes, wsm.t5m, wsm.domain, wsm.physloc, wsm.nameident;
 
 { Внутрішній host-виняток не є новим станом чи законом SENS.
   WordIndex — фізичне 1-based слово НАЙГЛИБШОГО відхиленого D2-вузла. }
@@ -116,30 +116,19 @@ begin
 end;
 
 function TCore4Runtime.IdentifierKey(Node:TD2Node):RawByteString;
-var I:SizeInt;
 begin
-  Result:='';
-  if (Node=nil) or (Node.Kind<>dkList) or (Length(Node.Children)<1) or
-     (Length(Node.Children)>MaxIdentifierGlyphs) then
-    raise ECore4RuntimeError.Create('очікувалася обмежена D7-послідовність ідентифікатора');
-  for I:=0 to High(Node.Children) do begin
-    if (Node.Children[I]=nil) or (Node.Children[I].Kind<>dkIdentity) or
-       (Node.Children[I].Width<>7) then
-      raise ECore4RuntimeError.Create('ідентифікатор має містити точні D7-слова');
-    Result:=Result+Node.Children[I].Bits;
-  end;
+  Result:=NameKeyOf(Node);
+  if Result='' then
+    raise ECore4RuntimeError.Create(
+      'очікувалося ім’я: D7-послідовність або доменна координата');
 end;
 
+{ Координата є посиланням лише тоді, коли таке ім'я справді визначене;
+  інакше це звичайний точний атом. }
 function TCore4Runtime.IsIdentifierSequence(Node:TD2Node):Boolean;
-var I:SizeInt;
 begin
-  Result:=(Node<>nil) and (Node.Kind=dkList) and
-    (Length(Node.Children)>0) and (Length(Node.Children)<=MaxIdentifierGlyphs);
-  if not Result then Exit;
-  for I:=0 to High(Node.Children) do
-    if (Node.Children[I]=nil) or (Node.Children[I].Kind<>dkIdentity) or
-       (Node.Children[I].Width<>7) then Exit(False);
-  Result:=True;
+  Result:=IsD7NameList(Node) or
+    (IsCoordinateName(Node) and (FindBinding(NameKeyOf(Node))>=0));
 end;
 
 procedure TCore4Runtime.AdmitDefinition(const Root:TD2Node;
@@ -274,12 +263,12 @@ var
       raise ECore4RuntimeError.Create('перевищено межу вкладених Core4-викликів');
     if Node=nil then
       raise ECore4RuntimeError.Create('відсутня форма вкладеного Core4-виклику');
-    if Node.Kind=dkIdentity then begin
+    if (Node.Kind=dkIdentity) and not IsIdentifierSequence(Node) then begin
       { Точний уже прочитаний атом; без математичного тлумачення W12+. }
       Result:=Node.Bits;
       Exit;
     end;
-    if Node.Kind<>dkList then
+    if (Node.Kind<>dkList) and (Node.Kind<>dkIdentity) then
       raise ECore4RuntimeError.Create('поза зрізом: порожня структура або пара Core4');
     if IsIdentifierSequence(Node) then begin
       { Пошук тільки за повною D7-послідовністю з pinned DEFINE. }
