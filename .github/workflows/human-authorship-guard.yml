@@ -46,7 +46,7 @@ jobs:
           records="$(git log --format='%an <%ae>%n%cn <%ce>%n%B' "$range")"
 
           if printf '%s\n' "$records" | grep -iE \
-            '^(wsm-lazarus agent|SENS agent|wsm-target-contract agent|agent|Claude|ChatGPT|OpenAI|Copilot|Gemini|Cursor|Kriya)([[:space:]<]|$)|^.*<(.*(agent|bot|claude|anthropic|kriya|openai|chatgpt|codex|copilot|gemini|cursor).*@[^>]*)>|^Co-[Aa]uthored-[Bb]y:.*(claude|anthropic|kriya@opencode|openai|chatgpt|codex|copilot|gemini|cursor|(^|[[:space:]])(bot|agent)([[:space:]<]|$))'; then
+            '^(wsm-lazarus agent|SENS agent|wsm-target-contract agent|agent|Claude|Junie|ChatGPT|OpenAI|Copilot|Gemini|Cursor|Kriya|Codex|OpenCode|Windsurf|Codeium|Devin|Aider|Cline|Roo.?Code|Cody|Tabnine|Amazon.?Q|DeepSeek|Qwen|Mistral|Grok)([[:space:]<]|$)|^.*<(.*(agent|bot|claude|anthropic|junie|jetbrains|kriya|opencode|open.?code|openai|chatgpt|codex|copilot|gemini|cursor|windsurf|codeium|devin|aider|cline|roo.?code|sourcegraph|cody|tabnine|amazon.?q|deepseek|qwen|mistral|grok|xai).*@[^>]*)>|^Co-[Aa]uthored-[Bb]y:.*(claude|anthropic|junie|jetbrains|kriya@opencode|open.?code|openai|chatgpt|codex|copilot|gemini|cursor|windsurf|codeium|devin|aider|cline|roo.?code|sourcegraph|cody|tabnine|amazon.?q|deepseek|qwen|mistral|grok|xai|(^|[[:space:]])(bot|agent)([[:space:]<]|$))'; then
             echo "::error::Machine tools and agents cannot be Git authors or co-authors. Attribute the work to the responsible human owner."
             exit 1
           fi
