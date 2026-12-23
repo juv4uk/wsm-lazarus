@@ -533,11 +533,11 @@ begin
     Need(ExecuteFile(Path) and (FRows=3),'remote-пакет трьох форм');
     Need((FResults.Cells[1,1]='W1') and
       (FResults.Cells[2,1]='1') and
-      (FResults.Cells[1,2]='W24') and
-      (FResults.Cells[2,2]='000000000000000000000000') and
-      (FResults.Cells[1,3]='W24') and
-      (FResults.Cells[2,3]='000000000000000000000001'),
-      'реальні Core4 T5M біти та окремі ширини');
+      (FResults.Cells[1,2]='W12') and
+      (FResults.Cells[2,2]='000000000000') and
+      (FResults.Cells[1,3]='W12') and
+      (FResults.Cells[2,3]='000000000001'),
+      'реальні Core4 T5M біти та окремі ширини W12');
     { G5.50: жодного неявного Wn → Dn. Свідок тільки З УЖЕ
       реально виконаних pinned Core4 W1 та W24 і ручного вибору. }
     Need((FChosenDomain.ItemIndex=0) and
@@ -557,12 +557,12 @@ begin
     Need(CanChoose and (FSelectedWord=2),
       'справжнє LCL вибрання другого фізичного слова');
     Need((FProjectionGrid.Cells[1,1]='') and
-      (Pos('W24',FProjectionLabel.Caption)>0),
-      'W24 заборонено вгадувати як numeric D12+ чи D1');
+      (Pos('W12',FProjectionLabel.Caption)>0),
+      'W12 заборонено вгадувати як numeric D12+ чи D1');
     FChosenDomain.ItemIndex:=7;DomainChanged(nil);
     Need((FProjectionGrid.Cells[1,2]='') and
-      (Pos('W24',FProjectionLabel.Caption)>0),
-      'W24 не можна приписати D7, текстові glyph — не dispatch');
+      (Pos('W12',FProjectionLabel.Caption)>0),
+      'W12 не можна приписати D7, текстові glyph — не dispatch');
     FSelectedWord:=1;ShowChosenProjection;
     Need(FProjectionGrid.Cells[1,2]='',
       'W1 не можна приписати D7');
@@ -572,8 +572,8 @@ begin
     Need(FClient.ProcessID=FInitialPID,'змінений PID після пакета');
     SetLength(AnswerWords,3);
     AnswerWords[0]:='1';
-    AnswerWords[1]:='000000000000000000000000';
-    AnswerWords[2]:='000000000000000000000001';
+    AnswerWords[1]:='000000000000';
+    AnswerWords[2]:='000000000001';
     Expected:=EncodeT5M(AnswerWords);
     Need(FSave.Enabled and (FAnswer=Expected),
       'немає підтвердженої фізичної Core4 відповіді');

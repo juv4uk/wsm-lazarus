@@ -4,7 +4,7 @@
 program core4_d7_kanal;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses Interfaces, Forms, Classes, SysUtils, Controls, StdCtrls, Grids,
-  wsm.core4runtime, wsm.core4wireclient, wsm.d7text, wsm.t5m;
+  wsm.core4runtime, wsm.core4wireclient, wsm.d7text, wsm.t5m, wsm.nameident;
 
 type
   TChannelWindow=class(TForm)
@@ -145,6 +145,11 @@ function TChannelWindow.ProjectPinnedName(const Bits:RawByteString):RawByteStrin
 var I,J,Code:SizeInt;Glyph:RawByteString;
 begin
   Result:='';
+  if (Bits<>'') and (Bits[1]='#') then begin
+    { Ім'я-координата: показуємо домен і точні біти, без вигаданої назви. }
+    NameKeyWords(Bits);
+    Exit('D'+Copy(Bits,2,Length(Bits)));
+  end;
   if (Length(Bits)=0) or (Length(Bits) mod 7<>0) or
      (Length(Bits)>256*7) then
     raise Exception.Create('Ключ DEFINE не має повних D7 слів');
@@ -413,7 +418,7 @@ begin
   Need((FInitialPID>0) and (FClient.ProcessID=FInitialPID) and
     (FSelect.Items.Count=4),'Дочірній Core4 процес чи меню неправильне');
   for I:=0 to 2 do begin
-    Need((Length(FKeys[I])>=7) and (Length(FKeys[I]) mod 7=0) and
+    Need((Length(NameKeyWords(FKeys[I]))>0) and
       (FNames[I]<>'') and (FDefinitions.Cells[2,I+1]=String(FKeys[I])),
       'Pinned D7 ключі обрізані або не відображені');
     for J:=0 to I-1 do Need(FKeys[I]<>FKeys[J],
@@ -429,16 +434,16 @@ begin
     'справжнє Core4 замикання D1:0');
   FSelect.ItemIndex:=2;
   Need(ExecuteSelection and
-    (FAnswerBits='000000000000000000000000'),
-    'перший pinned W24 глобал, не доменний висновок');
+    (FAnswerBits='000000000000'),
+    'перший pinned W12 глобал, не доменний висновок');
   FSelect.ItemIndex:=3;
   Need(ExecuteSelection and
-    (FAnswerBits='000000000000000000000001'),
-    'другий pinned W24 глобал, не D12+ арифметика');
+    (FAnswerBits='000000000001'),
+    'другий pinned W12 глобал, не D12+ арифметика');
   Need(FClient.ProcessID=FInitialPID,'дочірній PID змінений');
 
   ID:=FKeys[0];
-  if ID[1]='0' then ID[1]:='1' else ID[1]:='0';
+  if ID[Length(ID)]='0' then ID[Length(ID)]:='1' else ID[Length(ID)]:='0';
   for I:=0 to 2 do Need(ID<>FKeys[I],
     'Негативний D7 ключ випадково дорівнює pinned ключу');
   Need(not ExecuteFrame(PhysicalD7Call(ID,'1'),'незнайоме pinned ім’я'),
@@ -450,7 +455,7 @@ begin
     'Дозволено некоректний фізичний T5M');
   Need((FPhysicalAnswer='') and (FClient.ProcessID=FInitialPID),
     'Локальна відмова стерла процес або лишила старий результат');
-  TruncatedD7:=Copy(FKeys[0],1,Length(FKeys[0])-1);
+  TruncatedD7:=Copy(FKeys[1],1,Length(FKeys[1])-1);
   try
     PhysicalD7Call(TruncatedD7,'1');
     Need(False,'Неповна D7 координата прийнята');
@@ -474,14 +479,14 @@ begin
   FBatchSend.Click;
   Need((Length(FBatchWords)=3) and
     (FBatchWords[0]='1') and (FBatchWords[1]='0') and
-    (FBatchWords[2]='000000000000000000000001') and
-    (FBatchResults.Cells[2,3]='000000000000000000000001'),
+    (FBatchWords[2]='000000000001') and
+    (FBatchResults.Cells[2,3]='000000000001'),
     'Реальні три пакетні відповіді відсутні');
   ExpectedPacket:=JoinPhysicalForms([
     PhysicalForm(0),PhysicalForm(1),PhysicalForm(3)]);
   SetLength(ExpectedWords,3);
   ExpectedWords[0]:='1';ExpectedWords[1]:='0';
-  ExpectedWords[2]:='000000000000000000000001';
+  ExpectedWords[2]:='000000000001';
   Need((FBatchPhysical=EncodeT5M(ExpectedWords)) and
     (Length(ExpectedPacket)>0),
     'Пакет трьох фізичних відповідей втратив T5M канон');
@@ -495,8 +500,8 @@ begin
     (FBatchResults.Cells[2,3]=''),
     'Після зміни чекбокса залишилися попередні фізичні біти');
   Need(ExecuteSelectedBatch and (Length(FBatchWords)=4) and
-    (FBatchWords[2]='000000000000000000000000') and
-    (FBatchWords[3]='000000000000000000000001'),
+    (FBatchWords[2]='000000000000') and
+    (FBatchWords[3]='000000000001'),
     'Фізичний batch=4 не виконав глобали');
   for I:=0 to 3 do FBatchChoices[I].Checked:=False;
   Need(not ExecuteSelectedBatch,'Порожній пакет помилково допущений');
@@ -506,7 +511,7 @@ begin
   { Пізня REMOTE-помилка: перша форма дозволена, друга має
     інший повний D7 ключ. Пакет не повинен видати першу відповідь. }
   ID:=FKeys[0];
-  if ID[1]='0' then ID[1]:='1' else ID[1]:='0';
+  if ID[Length(ID)]='0' then ID[Length(ID)]:='1' else ID[Length(ID)]:='0';
   for I:=0 to 2 do Need(ID<>FKeys[I],
     'Пошкоджений D7 ключ збігається із pinned');
   WrongPacket:=JoinPhysicalForms([

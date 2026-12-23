@@ -3,7 +3,8 @@
   людське написання «укр» тут не потрібне для dispatch. }
 program test_core4wireclient;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, Classes, wsm.core4wireclient, wsm.core4runtime, wsm.t5m;
+uses SysUtils, Classes, wsm.core4wireclient, wsm.core4runtime, wsm.t5m,
+  wsm.nameident;
 var
   Root,Executable:String;
   Runtime:TCore4Runtime;
@@ -363,16 +364,20 @@ begin
       'реально завантажено рівно три початкові pinned Core4 DEFINE');
     for I:=0 to 2 do begin
       Keys[I]:=Runtime.BindingIdentifier(I);
-      Need((Length(Keys[I])>=7) and (Length(Keys[I]) mod 7=0),
-        'повне exact D7 ім’я '+IntToStr(I));
-      for J:=1 to Length(Keys[I]) do
-        Need(Keys[I][J] in ['0','1'],'кожен D7 гліф має 7 біт');
+      { NameKeyWords відхиляє неповний D7-список і координату не тієї
+        ширини; тут же звіряємо форму фізичної оболонки. }
+      Additional:=NameKeyWords(Keys[I]);
+      Need(Length(Additional)>0,'повне exact ім’я '+IntToStr(I));
       for J:=0 to I-1 do
         Need(Keys[I]<>Keys[J],'колізія повних pinned D7 ключів');
       DecodeT5M(PhysicalD7Name(Keys[I]),Words);
-      Need((Length(Words)=Length(Keys[I]) div 7+2) and
-        (Words[0]='10') and (Words[High(Words)]='01'),
-        'фізична D2 оболонка exact D7');
+      if Keys[I][1]='#' then
+        Need((Length(Words)=1) and (Words[0]=Additional[0]),
+          'координата є одним фізичним словом')
+      else
+        Need((Length(Words)=Length(Keys[I]) div 7+2) and
+          (Words[0]='10') and (Words[High(Words)]='01'),
+          'фізична D2 оболонка exact D7');
     end;
 
     { Для фізичних W24 із pinned Core4 не робимо D12+ admission. }
@@ -391,34 +396,35 @@ begin
         ExactWord('000000000000000000000001'),
         'exact W24 opaque аргумент, не D24-допуск');
       Expect(Client.Execute(PhysicalD7Name(Keys[1])),
-        ExactWord('000000000000000000000000'),
+        ExactWord('000000000000'),
         'перший pinned Core4 глобал W24');
       Expect(Client.Execute(PhysicalD7Name(Keys[2])),
-        ExactWord('000000000000000000000001'),
+        ExactWord('000000000001'),
         'другий pinned Core4 глобал W24');
 
       Candidate:=Keys[0];
-      if Candidate[1]='0' then Candidate[1]:='1'
-      else Candidate[1]:='0';
+      if Candidate[Length(Candidate)]='0' then Candidate[Length(Candidate)]:='1'
+      else Candidate[Length(Candidate)]:='0';
       for I:=0 to 2 do
         Need(Candidate<>Keys[I],'одно-бітова зміна D7 не є чужим ключем');
       ExpectRemote(Client,PhysicalD7Call(Candidate,'1'),
         'пошкоджений один D7-біт');
 
-      Need(Length(Keys[0])>=14,'префіксний D7-негатив');
+      { Префіксні негативи мають сенс лише для D7-списку: Keys[1]. }
+      Need((Keys[1][1]<>'#') and (Length(Keys[1])>=14),'префіксний D7-негатив');
       ExpectRemote(Client,PhysicalD7Call(
-        Copy(Keys[0],1,Length(Keys[0])-7),'1'),
+        Copy(Keys[1],1,Length(Keys[1])-7),'1'),
         'втрачений повний D7 гліф');
-      ExpectRemote(Client,PhysicalD7Call(Keys[0]+'0000000','1'),
+      ExpectRemote(Client,PhysicalD7Call(Keys[1]+'0000000','1'),
         'зайвий повний D7 гліф');
       ExpectRemote(Client,PhysicalD7Call(Keys[1],'1'),
         'Core4 глобал не замикання');
       ExpectRemote(Client,PhysicalD7Name(Keys[0]),
         'Core4 замикання не глобал');
 
-      ExpectLocalD7(Copy(Keys[0],1,Length(Keys[0])-1),
+      ExpectLocalD7(Copy(Keys[1],1,Length(Keys[1])-1),
         'неповний 6-бітовий останній гліф');
-      ExpectLocalD7(Keys[0]+'2','трійкова пауза — не D7 біт');
+      ExpectLocalD7(Keys[1]+'2','трійкова пауза — не D7 біт');
       ExpectLocalD7('','порожній D7 ключ');
       ExpectLocalFrame(Client,Chr(243),'байт поза T5M base-3');
       ExpectLocalFrame(Client,StringOfChar(#0,1024*1024+1),
@@ -446,13 +452,13 @@ begin
         PhysicalD7Name(Keys[2])]);
       SetLength(Words,3);
       Words[0]:='1';Words[1]:='0';
-      Words[2]:='000000000000000000000001';
+      Words[2]:='000000000001';
       Expected:=EncodeT5M(Words);
       Expect(Batch.Execute(Physical),Expected,
         '3 реальні pinned фізичні форми одним пакетом');
       Candidate:=Keys[0];
-      if Candidate[1]='0' then Candidate[1]:='1'
-      else Candidate[1]:='0';
+      if Candidate[Length(Candidate)]='0' then Candidate[Length(Candidate)]:='1'
+      else Candidate[Length(Candidate)]:='0';
       ExpectRemote(Batch,Combine([
         PhysicalD7Call(Keys[0],'1'),
         PhysicalD7Call(Candidate,'0')]),

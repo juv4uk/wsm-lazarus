@@ -4,7 +4,7 @@
 program core4_vykonannia;
 {$mode objfpc}{$H+}{$codepage utf8}
 uses Interfaces, Forms, Classes, SysUtils, Controls, StdCtrls, Dialogs,
-  Grids, wsm.core4runtime, wsm.t5m, wsm.d2source, wsm.physloc
+  Grids, wsm.core4runtime, wsm.t5m, wsm.d2source, wsm.physloc, wsm.nameident
   {$IFDEF UNIX}, BaseUnix{$ENDIF};
 const MaxCallBytes=1024*1024;
       MaxHistoryRows=32;
@@ -330,7 +330,7 @@ end;
   Публікація тільки після повного контролю 0/1, ширин і дублів.
   Це не SENS-D1 значення, лише безпечна LCL діагностика. }
 function TCore4Window.D7Snapshot:TStringList;
-var Rows:TStringList; Key:RawByteString; I,J,K,N:SizeInt;
+var Rows:TStringList; Key:RawByteString; I,J,N:SizeInt;
 begin
   if FRuntime=nil then
     raise Exception.Create('спочатку завантажте pinned Core4');
@@ -341,17 +341,17 @@ begin
   try
     for I:=0 to N-1 do begin
       Key:=FRuntime.BindingIdentifier(I);
-      if (Length(Key)=0) or (Length(Key)>1792) or
-         ((Length(Key) mod 7)<>0) then
-        raise Exception.Create('пошкоджена ширина повного D7-ідентифікатора');
-      for K:=1 to Length(Key) do
-        if not (Key[K] in ['0','1']) then
-          raise Exception.Create('небінарне D7-слово в pinned визначенні');
+      { Відхиляє порожнє, неповне чи небінарне ім'я обох форм. }
+      NameKeyWords(Key);
       for J:=0 to I-1 do
         if Key=FRuntime.BindingIdentifier(J) then
           raise Exception.Create('дубльований повний D7-ідентифікатор');
-      Rows.Add('№ '+IntToStr(I+1)+' · D7 символів='+
-        IntToStr(Length(Key) div 7)+' · точні біти='+String(Key));
+      if Key[1]='#' then
+        Rows.Add('№ '+IntToStr(I+1)+' · координата D'+
+          Copy(String(Key),2,Pos(':',String(Key))-2)+' · точні біти='+String(Key))
+      else
+        Rows.Add('№ '+IntToStr(I+1)+' · D7 символів='+
+          IntToStr(Length(Key) div 7)+' · точні біти='+String(Key));
     end;
     Result:=Rows;
   except
@@ -835,32 +835,22 @@ end;
 
 function TCore4Window.MakeCall(const Id,Arg:RawByteString;
   IncludeArg:Boolean):RawByteString;
-var Words:TExactWords; I,N:SizeInt;
+var Words,Parts:TExactWords; I,N:SizeInt;
 begin
-  if (Length(Id)=0) or ((Length(Id) mod 7)<>0) then
-    raise Exception.Create('некоректний фізичний D7-ідентифікатор');
-  SetLength(Words,Length(Id) div 7+5);
-  N:=0;Words[N]:='10';Inc(N);Words[N]:='10';Inc(N);
-  for I:=0 to (Length(Id) div 7)-1 do begin
-    Words[N]:=Copy(Id,I*7+1,7);Inc(N);
+  Parts:=NameKeyWords(Id);
+  SetLength(Words,Length(Parts)+3);
+  N:=0;Words[N]:='10';Inc(N);
+  for I:=0 to High(Parts) do begin
+    Words[N]:=Parts[I];Inc(N);
   end;
-  Words[N]:='01';Inc(N);
   if IncludeArg then begin Words[N]:=Arg;Inc(N) end;
   Words[N]:='01';Inc(N);SetLength(Words,N);
   Result:=EncodeT5M(Words);
 end;
 
 function TCore4Window.MakeIdentifier(const Id:RawByteString):RawByteString;
-var Words:TExactWords;I:SizeInt;
 begin
-  if (Length(Id)=0) or ((Length(Id) mod 7)<>0) then
-    raise Exception.Create('некоректне фізичне ім’я');
-  SetLength(Words,Length(Id) div 7+2);
-  Words[0]:='10';
-  for I:=0 to (Length(Id) div 7)-1 do
-    Words[I+1]:=Copy(Id,I*7+1,7);
-  Words[High(Words)]:='01';
-  Result:=EncodeT5M(Words);
+  Result:=EncodeT5M(NameKeyWords(Id));
 end;
 
 procedure TCore4Window.SelfCheck(const Root,TempDir:String);
@@ -901,7 +891,7 @@ begin
       'три початкових pinned Core4 визначення не представлені в D7 GUI');
     for I:=0 to 2 do
       Need((Length(FRuntime.BindingIdentifier(I))>0) and
-        (Length(FRuntime.BindingIdentifier(I)) mod 7=0) and
+        (Length(NameKeyWords(FRuntime.BindingIdentifier(I)))>0) and
         (Pos(String(FRuntime.BindingIdentifier(I)),D7Lines[I])>0),
         'D7 GUI має виводити ВСЮ точну бітову послідовність');
     { Два РЕАЛЬНІ різні pinned D7 визначення «число-нуль»/«число-один»
@@ -928,8 +918,8 @@ begin
     MakeIdentifier(FRuntime.BindingIdentifier(1)));
   Need(ExecuteD7Global(FGlobalSelector.ItemIndex) and
     FGlobalSave.Enabled and (FGlobalPhysical=ExpectedGlobal) and
-    (FResultBits='000000000000000000000000') and
-    (FHistory.Cells[3,FHistoryCount]='W24') and
+    (FResultBits='000000000000') and
+    (FHistory.Cells[3,FHistoryCount]='W12') and
     (FHistory.Cells[4,FHistoryCount]=String(FResultBits)) and
     (EncodeT5M([FResultBits])=ExpectedGlobal),
     'глобал №2 реально виконується фізичним pinned D7');
@@ -947,7 +937,7 @@ begin
     MakeIdentifier(FRuntime.BindingIdentifier(2)));
   Need(ExecuteD7Global(FGlobalSelector.ItemIndex) and
     FGlobalSave.Enabled and (FGlobalPhysical=ActualGlobal) and
-    (FResultBits='000000000000000000000001') and
+    (FResultBits='000000000001') and
     (EncodeT5M([FResultBits])=ActualGlobal) and
     (ActualGlobal<>ExpectedGlobal) and
     (FHistory.Cells[4,FHistoryCount]=String(FResultBits)),
@@ -997,7 +987,7 @@ begin
     'недійсні host-індекси не можуть дати застарілі бітові результати');
   FGlobalSelector.ItemIndex:=2;
   Need(ExecuteD7Global(FGlobalSelector.ItemIndex) and
-    (FResultBits='000000000000000000000001'),
+    (FResultBits='000000000001'),
     'той самий pinned runtime виконує D7-глобал після відмов');
   ClearResult;
   ClearHistory;
@@ -1029,7 +1019,7 @@ begin
     '24 біти залишаються W24, без вигаданого D24 admission');
   SavePhysical(String(Path),MakeIdentifier(FRuntime.BindingIdentifier(2)));
   Need(ExecuteFile(String(Path)) and
-    (FResultBits='000000000000000000000001'),
+    (FResultBits='000000000001'),
     'читання реального pinned D24-глобала');
   SavePhysical(String(Path),MakeCall(Id,'',False));
   Need(not ExecuteFile(String(Path)) and (FResultBits='') and
@@ -1148,8 +1138,8 @@ begin
     (FPacketGrid.Cells[1,1]='1') and
     (FPacketGrid.Cells[3,1]='1') and
     (FPacketGrid.Cells[3,2]='0') and
-    (FPacketGrid.Cells[2,3]='W24') and
-    (FPacketGrid.Cells[3,3]='000000000000000000000001') and
+    (FPacketGrid.Cells[2,3]='W12') and
+    (FPacketGrid.Cells[3,3]='000000000001') and
     (FPacketGrid.Cells[1,3]<>'1') and
     (Pos('байт ',FPacketGrid.Cells[4,3])>0),
     'Lazarus пакет: три справжні Core4-форми, exact W24 і координати');
@@ -1157,7 +1147,7 @@ begin
     НЕ рядки LCL, без доменної інтерпретації фізичної W24. }
   Need(FExportButton.Enabled and (Length(FPacketAnswers)=3) and
     (FPacketAnswers[0]='1') and (FPacketAnswers[1]='0') and
-    (FPacketAnswers[2]='000000000000000000000001'),
+    (FPacketAnswers[2]='000000000001'),
     'пакет публікує реальні exact слова для експорту лише після успіху');
   { Фізичні виклики Calls потрібні старим негативним регресіям.
     Еталонні фізичні відповіді зберігаємо в іншому масиві. }
@@ -1203,8 +1193,8 @@ begin
     (not FileExists(MissingPath)),
     'помилкове розширення й відсутній каталог не публікують архів');
   Need(InspectAnswerArchive(ExportPath) and (FPacketCount=3) and
-    (FPacketGrid.Cells[2,3]='W24') and
-    (FPacketGrid.Cells[3,3]='000000000000000000000001') and
+    (FPacketGrid.Cells[2,3]='W12') and
+    (FPacketGrid.Cells[3,3]='000000000001') and
     (not FExportButton.Enabled),
     'LCL оглядач читає байтово точний експорт; перегляд не дає re-export');
   Need((not ExportPacketAnswers(IncludeTrailingPathDelimiter(TempDir)+
@@ -1238,7 +1228,7 @@ begin
     'відновлення пакетного LCL-виконання після відмов');
   { G4.19: дві КАНОНІЧНІ фізичні T5M-структури, що мають пізню
     СИНТАКСИЧНУ помилку D2 після двох справжніх викликів.
-    Піновані exact назви забезпечують перевірений word31/word33
+    Піновані exact назви забезпечують перевірений word9/word11
     і точні тритові та байтові координати від початку файла. }
   Calls[0]:=MakeCall(Id,'1');
   Calls[1]:=MakeCall(Id,'0');
@@ -1249,7 +1239,7 @@ begin
     (FPacketCount=0) and (FPacketGrid.Cells[3,1]='') and
     (FAnswer.Caption='') and
     (FHistory.Cells[2,FHistoryCount]='пакет відхилено') and
-    (Pos('помилка D2: слово=31 трити=[188,190) байти=[37,38) EOF=ні',
+    (Pos('помилка D2: слово=9 трити=[36,38) байти=[7,8) EOF=ні',
       FStatus.Caption)>0),
     'пізнє D2 закриття: точна координата, без часткових рядків');
   SetLength(SyntaxWords,2);
@@ -1260,14 +1250,14 @@ begin
     (FPacketCount=0) and (FPacketGrid.Cells[3,1]='') and
     (FAnswer.Caption='') and
     (FHistory.Cells[2,FHistoryCount]='пакет відхилено') and
-    (Pos('помилка D2: слово=33 трити=[192,192) байти=[39,39) EOF=так',
+    (Pos('помилка D2: слово=11 трити=[40,40) байти=[8,8) EOF=так',
       FStatus.Caption)>0),
     'D2 незавершений список: справжня точка EOF, без рядків');
   Calls[2]:=MakeIdentifier(FRuntime.BindingIdentifier(2));
   SavePhysical(String(PacketPath),PacketPhysical(Calls));
   Need(ExecutePacketFile(String(PacketPath)) and
     (FPacketCount=3) and
-    (FPacketGrid.Cells[3,3]='000000000000000000000001'),
+    (FPacketGrid.Cells[3,3]='000000000001'),
     'відновлення pinned Core4 після обох синтаксичних відмов');
   Need(LoadAuthority(Root) and (FPacketCount=0) and
     (Length(FPacketAnswers)=0) and (not FExportButton.Enabled) and
@@ -1336,7 +1326,7 @@ begin
     'перезапис=ні знімок=лише-після-виконання');
   WriteLn('LCL-CORE4-АРХІВ-ГАРАЗД слів=3 W1-W24-W1 ',
     'координати=точні відмова=атомарно runtime=не-потрібен');
-  WriteLn('LCL-CORE4-D2-АДРЕСА-ГАРАЗД close=31 eof=33 трити=точні атомарно=так');
+  WriteLn('LCL-CORE4-D2-АДРЕСА-ГАРАЗД close=9 eof=11 трити=точні атомарно=так');
   WriteLn('LCL-CORE4-ПАКЕТ-ГАРАЗД форм=3 атомарно=так межа=64');
   WriteLn('LCL-CORE4-ГРУПА-ГАРАЗД файлів=3 W24=не-домен ',
     'пізня-відмова=атомарно повторне-виконання=так межа=8');

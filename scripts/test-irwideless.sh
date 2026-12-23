@@ -102,7 +102,9 @@ while IFS=$'\t' read -r label left right bit; do
     timeout 60s "$SENS_ORACLE_BIN" "$TMP/$label.lisp" \
       >"$TMP/$label.oracle" 2>"$TMP/$label.oracle.stderr"
     test ! -s "$TMP/$label.oracle.stderr"
-    printf '%s\n' "$bit" >"$TMP/$label.expected.oracle"
+    # D1 SENS друкує словом.
+    case "$bit" in 1) spoken=так;; 0) spoken=ні;; *) exit 72;; esac
+    printf '%s\n' "$spoken" >"$TMP/$label.expected.oracle"
     cmp "$TMP/$label.expected.oracle" "$TMP/$label.oracle"
   fi
   PASS=$((PASS+1))

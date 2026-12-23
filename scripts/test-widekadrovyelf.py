@@ -117,7 +117,9 @@ def main() -> None:
                                           capture_output=True, timeout=80, check=False)
                 assert upstream.returncode == 0 and upstream.stderr == b"", (
                     label, upstream.returncode, upstream.stderr)
-                assert upstream.stdout == (expected + "\n").encode("utf-8"), (
+                # D1 SENS друкує словом, числа — цифрами.
+                spoken = {"1": "так", "0": "ні"}[expected] if width == "1" else expected
+                assert upstream.stdout == (spoken + "\n").encode("utf-8"), (
                     label, upstream.stdout, expected)
 
     # 12 незалежних негативів; у тому числі пізня помилка — ні одного ELF.

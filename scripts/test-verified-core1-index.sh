@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# G2.56 — pinned фізичні 129 DEFINE, exact D7 та round-trip, без eval.
+# G2.56 — pinned фізичні 153 DEFINE, exact D7 та round-trip, без eval.
 # Вхід: тільки канонічний T5M із external/sens; вихід — механічні CI свідки.
 # Lifetime: два послідовні FPC-процеси, stdout лишається у shell-пам'яті.
 # Питання: 1) Чому цей тест не доводить виконання Core1?
-# 2) Чому номер 130 — негативна межа, а не SENS-число?
+# 2) Чому номер 154 — негативна межа, а не SENS-число?
 # 3) Чому дві локалі не змінюють фізичну D7 ідентичність?
 # 4) Чому недійсний .sens має відмовити без часткового stdout?
 set -Eeuo pipefail
@@ -29,7 +29,7 @@ run_exact() {
   printf '%s\n' "$marker"
 }
 run_exact test-core1-indeks.sh \
-  'CORE1-ІНДЕКС-ТЕСТ-ГАРАЗД pinned=129 exact-D7=так пошук=байтовий негативні=9 відновлення=так виконання=ні'
+  'CORE1-ІНДЕКС-ТЕСТ-ГАРАЗД pinned=153 exact-D7=так пошук=байтовий негативні=9 відновлення=так виконання=ні'
 run_exact test-core1-otochennia.sh \
-  'CORE1-ОТОЧЕННЯ-ГАРАЗД FPC=так exact-D7=1,48,129 фізичний-T5M=побайтово локалі=2 часові-пояси=2 український-шлях=так відмови=2 відновлення=так виконання=ні'
-echo 'VERIFIED-CORE1-INDEX-PASS FPC=checked physical-DEFINE=129 exact-D7=129 locales=2 negatives=11 recovery=yes oracle=NOT-RUN energy=NOT-MEASURED'
+  'CORE1-ОТОЧЕННЯ-ГАРАЗД FPC=так exact-D7=1,48,153 фізичний-T5M=побайтово локалі=2 часові-пояси=2 український-шлях=так відмови=2 відновлення=так виконання=ні'
+echo 'VERIFIED-CORE1-INDEX-PASS FPC=checked physical-DEFINE=153 exact-D7=153 locales=2 negatives=11 recovery=yes oracle=NOT-RUN energy=NOT-MEASURED'
