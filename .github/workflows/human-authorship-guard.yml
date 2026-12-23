@@ -38,8 +38,8 @@ jobs:
 
           records="$(git log --format='%an <%ae>%n%cn <%ce>%n%B' "$range")"
 
-          if printf '%s\\n' "$records" | grep -iE \
-            '^(wsm-lazarus agent|SENS agent|wsm-target-contract agent|agent)($|[[:space:]<])|^Co-[Aa]uthored-[Bb]y:.*(claude|anthropic|kriya@opencode|openai|chatgpt|codex|copilot|gemini|cursor)'; then
+          if printf '%s\n' "$records" | grep -iE \
+            '^(wsm-lazarus agent|SENS agent|wsm-target-contract agent|agent|Claude|ChatGPT|OpenAI|Copilot|Gemini|Cursor|Kriya)([[:space:]<]|$)|^Co-[Aa]uthored-[Bb]y:.*(claude|anthropic|kriya@opencode|openai|chatgpt|codex|copilot|gemini|cursor)'; then
             echo "::error::Machine tools and agents cannot be Git authors or co-authors. Attribute the work to the responsible human owner."
             exit 1
           fi
