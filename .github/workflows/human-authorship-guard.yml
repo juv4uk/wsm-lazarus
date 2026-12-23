@@ -4,7 +4,6 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, master]
 
 permissions:
   contents: read
@@ -25,13 +24,21 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           HEAD_SHA: ${{ github.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: main
         run: |
           set -euo pipefail
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             range="$BASE_SHA..$HEAD_SHA"
           elif [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
-            range="$HEAD_SHA"
+            # New branch: inspect all commits introduced since its divergence
+            # from the repository's default branch.
+            if git merge-base -q "origin/$DEFAULT_BRANCH" "$HEAD_SHA"; then
+              base="$(git merge-base "origin/$DEFAULT_BRANCH" "$HEAD_SHA")"
+              range="$base..$HEAD_SHA"
+            else
+              range="$HEAD_SHA"
+            fi
           else
             range="$BEFORE_SHA..$HEAD_SHA"
           fi
@@ -39,9 +46,9 @@ jobs:
           records="$(git log --format='%an <%ae>%n%cn <%ce>%n%B' "$range")"
 
           if printf '%s\n' "$records" | grep -iE \
-            '^(wsm-lazarus agent|SENS agent|wsm-target-contract agent|agent|Claude|ChatGPT|OpenAI|Copilot|Gemini|Cursor|Kriya)([[:space:]<]|$)|^Co-[Aa]uthored-[Bb]y:.*(claude|anthropic|kriya@opencode|openai|chatgpt|codex|copilot|gemini|cursor)'; then
+            '^(wsm-lazarus agent|SENS agent|wsm-target-contract agent|agent|Claude|ChatGPT|OpenAI|Copilot|Gemini|Cursor|Kriya)([[:space:]<]|$)|^.*<(.*(agent|bot|claude|anthropic|kriya|openai|chatgpt|codex|copilot|gemini|cursor).*@[^>]*)>|^Co-[Aa]uthored-[Bb]y:.*(claude|anthropic|kriya@opencode|openai|chatgpt|codex|copilot|gemini|cursor|(^|[[:space:]])(bot|agent)([[:space:]<]|$))'; then
             echo "::error::Machine tools and agents cannot be Git authors or co-authors. Attribute the work to the responsible human owner."
             exit 1
           fi
 
-          echo "HUMAN_AUTHORSHIP_OK: no machine author or co-author attribution in $range"
+          echo "HUMAN_AUTHORSHIP_OK: no known machine author or co-author attribution in $range"
