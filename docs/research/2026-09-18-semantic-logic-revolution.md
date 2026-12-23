@@ -2,7 +2,7 @@
 # The Logic Revolution in my-lisp: the pyramid () → binary → arithmetic → multiplicity
 
 **Дата / Date:** 2026-09-18
-**Автор / Author:** agent (big-pickle) — переказ розуміння власника, звірений із комітами `my-lisp` за 2026-09-14…18
+**Автор / Author:** AHAPXICT — розуміння власника; переказав агент (big-pickle), звірено з комітами `my-lisp` за 2026-09-14…18
 **Статус / Status:** осмислення (understanding note), не authority; authority живе в `my-lisp` (ADR-004, ADR-007, контракти в `contracts/`) та в піні fa9bd875
 **Споживається / Consumed by:** `wsm-lazarus` (5-й субстрат, FPC) та `wsm-graalvm` (4-й субстрат, GraalVM)
 
