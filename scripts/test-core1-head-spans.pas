@@ -102,7 +102,7 @@ end;
 procedure CheckValid;
 var Answer,Call:TExactWords;
 begin
-  DecodeT5M(MakeCall(Index.PhysicalIdentifier(1)),Call);
+  DecodeT5M(MakeCall(Index.PhysicalIdentifier(Runtime.SupportedOrdinal)),Call);
   Need(Length(Call)>5,'немає справжнього фізичного Core1-виклику');
   DecodeT5M(Runtime.ExecutePhysical(EncodeT5M(Call)),Answer);
   Need((Length(Answer)=1) and (Answer[0]='0'),
@@ -119,7 +119,7 @@ begin
     Need((Index.Count=153) and (Runtime.Count=153),
       'не знайдено всі 153 pinned D7-імен');
     CheckValid;
-    RejectHead(MakeCall(Index.PhysicalIdentifier(2)),
+    RejectHead(MakeCall(Index.PhysicalIdentifier(Runtime.SupportedOrdinal mod Index.Count+1)),
       'підтримуване лише перше ім’я','не підтримано');
     RejectHead(MakeCall(Index.PhysicalIdentifier(153)),
       'останнє pinned ім’я','не підтримано');
@@ -130,7 +130,7 @@ begin
     Invalid[1]:='0';
     RejectHead(MakeCall(EncodeT5M(Invalid)),
       'інший фізичний домен','невірне точне слово');
-    RejectDamaged(MakeCall(Index.PhysicalIdentifier(1))+AnsiChar(243));
+    RejectDamaged(MakeCall(Index.PhysicalIdentifier(Runtime.SupportedOrdinal))+AnsiChar(243));
     CheckValid; { один збережений pinned runtime після ВСІХ відмов }
     WriteLn(RawByteString(UTF8Encode(UnicodeString('CORE1-ФІЗИЧНІ-ГОЛОВИ-ГАРАЗД FPC=так ')))+
       RawByteString(UTF8Encode(UnicodeString('визначень=153 відмов=')))+
