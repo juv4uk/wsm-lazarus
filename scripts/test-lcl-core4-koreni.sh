@@ -61,7 +61,7 @@ for index in 1 2 3; do
 done
 # G4.48: саме обраний вкладений фізичний W24 і D2-список
 # отримують окремі канонічні T5M .sens, незалежні від підпису GUI.
-cmp "$TMP/single-3.sens" "$TMP/lcl-node-w24.sens"
+cmp "$TMP/single-w24.sens" "$TMP/lcl-node-w24.sens"
 cmp "$TMP/single-2.sens" "$TMP/lcl-node-list.sens"
 for name in lcl-node-w24 lcl-node-list; do
   test "$(stat -c %a "$TMP/$name.sens")" = 600 || {

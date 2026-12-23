@@ -575,6 +575,7 @@ end;
 
 procedure TCore4RootsWindow.SelfTest(const Good,Expected,Late,Broken:String);
 const Zero24='000000000000000000000000';
+      Zero12='000000000000'; { глобал число-нуль у pinned Core4 }
 var I:SizeInt;FoundNested,FoundThird:Boolean;OutDir:String;
     LastRoot,D2List,Nested:TTreeNode;
 begin
@@ -597,8 +598,8 @@ begin
        (FResults.Cells[2,2]='4') and
        (Pos('10 | 1 | '+Zero24+' | 01',FResults.Cells[3,2])>0),
        'список утратив рамку, атом або W24');
-  Need((FResults.Cells[1,3]='атом W24') and
-       (FResults.Cells[3,3]=Zero24),'opaque W24 глобал');
+  Need((FResults.Cells[1,3]='атом W12') and
+       (FResults.Cells[3,3]=Zero12),'opaque W12 глобал');
   { Ієрархія відображає не лише плоскі 4 слова другого кореня,
     а ДВА дочірні значення під D2 списком, включно з exact W24. }
   Need(FTree.Items.Count>=8,'ієрархічне дерево втратило D2 корені');
@@ -623,7 +624,7 @@ begin
       Need(FSaveNode.Enabled,'фізичний W24 не відкрив кнопку вузла');
       Need(ExportSelectedNode(OutDir+'lcl-node-w24.sens') and
            (ReadPhysical(OutDir+'lcl-node-w24.sens')=
-            ReadPhysical(OutDir+'single-3.sens')),
+            ReadPhysical(OutDir+'single-w24.sens')),
         'вкладений W24 експортовано не як повне точне атомне слово');
       Need(not ExportSelectedNode(OutDir+'lcl-node-w24.sens'),
         'експорт вузла перезаписав існуючий файл');
@@ -655,15 +656,15 @@ begin
     піввідкриті межі, навіть якщо сусідні слова ділять T5M байт. }
   FoundThird:=False;
   for I:=0 to FTree.Items.Count-1 do
-    if (Pos('W24:'+Zero24,FTree.Items[I].Text)=1) and
+    if (Pos('W12:'+Zero12,FTree.Items[I].Text)=1) and
        (FTree.Items[I].Parent<>nil) and
        (FTree.Items[I].Parent.Text='Форма 3') then begin
       Need(Pos('слова=[6,7)',FTree.Items[I].Text)>0,
         'третій D2-корінь утратив слово 6');
-      Need(Pos('трити=[35,59)',FTree.Items[I].Text)>0,
-        'третій D2-корінь утратив трити 35..58');
-      Need(Pos('байти=[7,12)',FTree.Items[I].Text)>0,
-        'третій D2-корінь утратив байти 7..11');
+      Need(Pos('трити=[35,47)',FTree.Items[I].Text)>0,
+        'третій D2-корінь утратив трити 35..46');
+      Need(Pos('байти=[7,10)',FTree.Items[I].Text)>0,
+        'третій D2-корінь утратив байти 7..9');
       FoundThird:=True;
       Break;
     end;
@@ -699,10 +700,10 @@ begin
        'не збережено D2 рамку 10/01 або W24');
   FResults.Row:=3;
   if not ExportRoot(FResults.Row,OutDir+'lcl-export-3.sens') then
-    raise Exception.Create('не збережено W24: '+FStatus.Caption);
+    raise Exception.Create('не збережено W12: '+FStatus.Caption);
   Need(ReadPhysical(OutDir+'lcl-export-3.sens')=
        ReadPhysical(OutDir+'single-3.sens'),
-       'не збережено всі 24 провідні біти');
+       'не збережено всі 12 провідних бітів');
   Need(not ExportRoot(0,OutDir+'lcl-bad-zero.sens'),
     'допущено невибраний рядок 0');
   Need(not ExportRoot(4,OutDir+'lcl-bad-four.sens'),

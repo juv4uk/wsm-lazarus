@@ -171,6 +171,10 @@ begin
     WritePhysical(IncludeTrailingPathDelimiter(ParamStr(2))+'single-1.sens',EncodeT5M(Single1));
     WritePhysical(IncludeTrailingPathDelimiter(ParamStr(2))+'single-2.sens',EncodeT5M(Single2));
     WritePhysical(IncludeTrailingPathDelimiter(ParamStr(2))+'single-3.sens',EncodeT5M(Single3));
+    { Окремий еталон вкладеного 24-бітного атома для вікна коренів. }
+    Bad:=nil;Add(Bad,Zero24);
+    WritePhysical(IncludeTrailingPathDelimiter(ParamStr(2))+'single-w24.sens',EncodeT5M(Bad));
+    Bad:=nil;
     ExpectSelectionFailure(EncodeT5M(Expected),0,'індекс 0','1..64');
     ExpectSelectionFailure(EncodeT5M(Expected),4,'відсутній корінь 4','відсутній');
     ExpectSelectionFailure(EncodeT5M(Expected),65,'індекс 65','1..64');
