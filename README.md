@@ -102,7 +102,7 @@ D4 DEFINE/LAMBDA і двох D24-атомів; exact D7-зв'язування; �
 
 **Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
-**Наша підтверджена оригінальна робота власника — під ВОЛЬНОСТЯМИ. Чужі роботи — під ліцензіями їхніх правовласників. Змішане — розділити за точним походженням. Невідоме — BLOCK / ASK-OWNER.**
+**Авторська робота власника — під ВОЛЬНОСТЯМИ. Чужі роботи — під ліцензіями їхніх правовласників. Не знаєш, чий твір, — запитай власника.**
 
 Оригінальний код, документація, конфігурації та інші матеріали WSM Lazarus, щодо яких підтверджено авторство й право поширювати цей текст, поширюються під [ВОЛЬНОСТЯМИ](LICENSE). Upstream-компоненти, Free Pascal/Lazarus, SDK, бібліотеки, запозичений код, дані та інші сторонні матеріали зберігають власні LICENSE, copyright, attribution і NOTICE. Кореневий LICENSE не перелiцензовує автоматично все дерево.
 
