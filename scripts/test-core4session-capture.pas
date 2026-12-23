@@ -14,7 +14,7 @@ begin
   Words[0]:='1';
   Words[1]:='1';
   Words[2]:='0';
-  Words[3]:='000000000000000000000000';
+  Words[3]:='000000000000';
   Words[4]:='0';
   Physical:=EncodeT5M(Words);
   DecodeT5M(Physical,Recovered);
@@ -27,5 +27,5 @@ begin
   try
     Stream.WriteBuffer(Physical[1],Length(Physical));
   finally Stream.Free end;
-  WriteLn('CORE4-ОЧІКУВАНІ-БАЙТИ-ГАРАЗД слів=5 W1=4 W24=1');
+  WriteLn('CORE4-ОЧІКУВАНІ-БАЙТИ-ГАРАЗД слів=5 W1=4 W12=1');
 end.
