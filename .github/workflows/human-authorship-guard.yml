@@ -1,0 +1,47 @@
+name: Human authorship guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  human-authorship:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the exact event commit
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Reject machine author and co-author attribution
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            range="$BASE_SHA..$HEAD_SHA"
+          elif [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+            range="$HEAD_SHA"
+          else
+            range="$BEFORE_SHA..$HEAD_SHA"
+          fi
+
+          records="$(git log --format='%an <%ae>%n%cn <%ce>%n%B' "$range")"
+
+          if printf '%s\\n' "$records" | grep -iE \
+            '^(wsm-lazarus agent|SENS agent|wsm-target-contract agent|agent)($|[[:space:]<])|^Co-[Aa]uthored-[Bb]y:.*(claude|anthropic|kriya@opencode|openai|chatgpt|codex|copilot|gemini|cursor)'; then
+            echo "::error::Machine tools and agents cannot be Git authors or co-authors. Attribute the work to the responsible human owner."
+            exit 1
+          fi
+
+          echo "HUMAN_AUTHORSHIP_OK: no machine author or co-author attribution in $range"
