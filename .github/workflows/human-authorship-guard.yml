@@ -33,8 +33,7 @@ jobs:
           elif [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
             # New branch: inspect all commits introduced since its divergence
             # from the repository's default branch.
-            if git merge-base -q "origin/$DEFAULT_BRANCH" "$HEAD_SHA"; then
-              base="$(git merge-base "origin/$DEFAULT_BRANCH" "$HEAD_SHA")"
+            if base="$(git merge-base "origin/$DEFAULT_BRANCH" "$HEAD_SHA")"; then
               range="$base..$HEAD_SHA"
             else
               range="$HEAD_SHA"
