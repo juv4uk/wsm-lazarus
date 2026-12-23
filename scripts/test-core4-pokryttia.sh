@@ -28,7 +28,7 @@ cmp "$TMP/перший" "$TMP/другий"
 grep -Fq '0 unfreed memory blocks : 0' "$TMP/перший.err"
 grep -Fq '0 unfreed memory blocks : 0' "$TMP/другий.err"
 test "$(wc -l <"$TMP/перший")" -eq 1
-# G4.46: УВЕСЬ canonical core4.sens (278857 слів) відокремлюємо
+# G4.46: УВЕСЬ canonical core4.sens (208865 слів) відокремлюємо
 # за верхньорівневими D2 межами, а КОЖНУ форму перевіряє вже злитий
 # ParseD2WordsWide з наявною квотою 100000 слів НА ОДИН корінь.
 if ! "$CLI" --перепис-фізичний "$ROOT" >"$TMP/фізичний" 2>"$TMP/фізичний.err"; then
@@ -41,13 +41,13 @@ cmp "$TMP/фізичний" "$TMP/фізичний-другий"
 grep -Fq '0 unfreed memory blocks : 0' "$TMP/фізичний.err"
 grep -Fq '0 unfreed memory blocks : 0' "$TMP/фізичний-другий.err"
 test "$(wc -l <"$TMP/фізичний")" -eq 1
-grep -Fq ' форм-фізично=1223 слів-фізично=278857 виконання-всіх=не-доведено' "$TMP/фізичний"
+grep -Fq ' форм-фізично=1208 слів-фізично=208865 виконання-всіх=не-доведено' "$TMP/фізичний"
 
 # Незалежний лише ЛЕКСИЧНИЙ підрахунок pinned людського джерела.
 # Ніякий збіг spelling не уповноважує виклик у native runtime.
 COUNT=$(LC_ALL=C grep -c '^[(]визначити ' "$ROOT/external/sens/lib/core4.lisp")
-test "$COUNT" -eq 1223 || {
-  echo "CORE4-ПЕРЕПИС-ПРОВАЛ: pinned lexical count $COUNT != 1223" >&2; exit 1;
+test "$COUNT" -eq 1208 || {
+  echo "CORE4-ПЕРЕПИС-ПРОВАЛ: pinned lexical count $COUNT != 1208" >&2; exit 1;
 }
 LINE=$(cat "$TMP/перший")
 [[ "$LINE" == "CORE4-ПЕРЕПИС-ГАРАЗД форм-укр=$COUNT визначень-укр=$COUNT "* ]] || {
@@ -95,7 +95,7 @@ rm "$TMP/хибний/external/sens/lib/core4.sens"
 reject "$CLI" --перепис "$TMP/хибний"
 reject "$CLI" --перепис-фізичний "$TMP/хибний"
 # Ранній .sens валідний як T5M (10 + 2 + 01) і валідний як D2,
-# але не містить решту 1222 pinned фізичних форм.
+# але не містить решту 1207 pinned фізичних форм.
 printf '\144' >"$TMP/хибний/external/sens/lib/core4.sens"
 reject "$CLI" --перепис-фізичний "$TMP/хибний"
 # Канонічний транспорт, що містить лише D2:10 без D2:01:
@@ -111,4 +111,4 @@ reject "$CLI" --перепис-фізичний "$TMP/хибний"
 cp "$ROOT/external/sens/lib/core4.sens" "$TMP/хибний/external/sens/lib/core4.sens"
 printf '(визначити один ())\n' >"$TMP/хибний/external/sens/lib/core4.lisp"
 reject "$CLI" --перепис-фізичний "$TMP/хибний"
-echo "CORE4-ПЕРЕПИС-ТЕСТ-ГАРАЗД форм=$COUNT фізичних=1223 слів=278857 завантажено=3 структурний-стан=так нові-негативні=6 пам'ять=0"
+echo "CORE4-ПЕРЕПИС-ТЕСТ-ГАРАЗД форм=$COUNT фізичних=1208 слів=208865 завантажено=3 структурний-стан=так нові-негативні=6 пам'ять=0"

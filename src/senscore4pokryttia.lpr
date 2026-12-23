@@ -4,7 +4,7 @@
   Лише чинний TCore4Runtime допускає початкові bindings із фізичного .sens.
   Doc і Runtime локальні owned об'єкти, звільняються навіть після відмови.
   Питання: чому «визначити» не є semantic dispatch? Хто підтвердив 3?
-  Чи означає 3/1223 повну підтримку? Чому W24 не означає D24 число? }
+  Чи означає 3/1208 повну підтримку? Чому W24 не означає D24 число? }
 program senscore4pokryttia;
 {$mode objfpc}{$H+}
 uses SysUtils, Classes, wsm.core4source, wsm.source, wsm.core4runtime,
@@ -12,7 +12,7 @@ uses SysUtils, Classes, wsm.core4source, wsm.source, wsm.core4runtime,
 
 { G4.46: декодування ВЖЕ чинним транспортом і структурний допуск
   кожного фізичного D2-кореня вже чинним широким D2 reader.
-  MaxD2Words обмежує ОДИН корінь, не всю бібліотеку з 278857 слів.
+  MaxD2Words обмежує ОДИН корінь, не всю бібліотеку з 208865 слів.
   RootBoundary лише відокремлює D2:10 ... D2:01 пакети, а всі
   правила структури (включно з D2:11 крапковою парою) належать
   ParseD2WordsWide. Немає тут декодера, evaluator чи законів. }
