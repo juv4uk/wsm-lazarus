@@ -99,7 +99,8 @@ while IFS=$'\t' read -r label head left right expected;do
     timeout 60s "$ORACLE" "$TMP/$label.lisp" \
       >"$TMP/$label.oracle.out" 2>"$TMP/$label.oracle.err"
     test ! -s "$TMP/$label.oracle.err"
-    printf '%s\n' "$expected" >"$TMP/$label.oracle.expected"
+    case "$expected" in 1) spoken=так;; 0) spoken=ні;; *) exit 72;; esac
+    printf '%s\n' "$spoken" >"$TMP/$label.oracle.expected"
     cmp "$TMP/$label.oracle.out" "$TMP/$label.oracle.expected"
     ORACLE_COUNT=$((ORACLE_COUNT+1))
   fi

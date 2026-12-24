@@ -100,9 +100,9 @@ while IFS=$'\t' read -r tag decimal width; do
       >"$TMP/$tag.oracle" 2>"$TMP/$tag.oracle.err"
     test ! -s "$TMP/$tag.oracle.err"
     if [[ "$width" == 1 || "$width" == 3 ]]; then
-      printf '0\n' >"$TMP/$tag.expected.oracle"
+      printf 'ні\n' >"$TMP/$tag.expected.oracle"
     else
-      printf '1\n' >"$TMP/$tag.expected.oracle"
+      printf 'так\n' >"$TMP/$tag.expected.oracle"
     fi
     cmp "$TMP/$tag.expected.oracle" "$TMP/$tag.oracle"
     ORACLE_PASS=$((ORACLE_PASS+1))
