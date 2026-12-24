@@ -17,7 +17,7 @@ ORACLE=$(printenv SENS_ORACLE_BIN || true)
 [[ -n "$ORACLE" && -x "$ORACLE" ]] || {
   echo 'D12-МЕНШЕ-БЛОК: потрібен SENS_ORACLE_BIN' >&2; exit 127;
 }
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
 grep -Fq '(version . "12.0")' external/sens/contracts/language-contract-12.lisp
 grep -Fq '(11010 (ук менше?) (укр менше?)' external/sens/lib/domains/d5.lisp

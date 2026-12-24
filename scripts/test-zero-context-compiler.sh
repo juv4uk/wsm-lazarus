@@ -11,7 +11,7 @@ for tool in git fpc python3 timeout mktemp readelf cmp;do
     echo "КОНТЕКСТ-D5-БЛОК: немає $tool" >&2;exit 127;
   }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 timeout 120s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"

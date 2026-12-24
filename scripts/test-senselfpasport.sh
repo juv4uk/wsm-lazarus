@@ -114,7 +114,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 root, tmp, table, dest = map(Path, sys.argv[1:])
-pin = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
+pin = "15f49791ee6b84021e07101ec0629f9ecf324308"
 current_pin = subprocess.check_output(
     ["git", "-C", str(root / "external/sens"), "rev-parse", "HEAD"],
     text=True, timeout=10

@@ -79,7 +79,7 @@ for row in '01:2047:1:2048' '02:-2048:-1:-2049' \
   fi
   if [[ -n "$(printenv SENS_ORACLE_BIN || true)" ]]; then
     test -x "$SENS_ORACLE_BIN"
-    test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+    test "$(git -C sens-oracle rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
     printf '(додати %s %s)\n' "$left" "$right" > "$TMP/$label.lisp"
     timeout 60s "$SENS_ORACLE_BIN" "$TMP/$label.lisp" \
       > "$TMP/$label.oracle" 2> "$TMP/$label.oracle.stderr"

@@ -11,7 +11,7 @@ for p in timeout git fpc readelf objdump cmp mktemp grep dd;do
 done
 timeout 120s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 grep -Fq '(01010 (ук додати) (укр додати)' external/sens/lib/domains/d5.lisp
 grep -Fq '(10110 (ук помножити) (укр помножити)' external/sens/lib/domains/d5.lisp

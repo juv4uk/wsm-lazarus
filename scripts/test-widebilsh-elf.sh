@@ -10,7 +10,7 @@ cd "$ROOT"
 for tool in fpc timeout readelf objdump cmp mktemp grep python3; do
   command -v "$tool" >/dev/null || exit 127
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 ORACLE_BIN=$(printenv SENS_ORACLE_BIN || true)
 REQUIRE_ORACLE=$(printenv REQUIRE_SENS_ORACLE || echo 0)
 if [[ "$REQUIRE_ORACLE" == 1 ]]; then test -n "$ORACLE_BIN"; fi

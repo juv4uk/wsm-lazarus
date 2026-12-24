@@ -12,7 +12,7 @@ cd "$ROOT"
 for tool in fpc git timeout cmp readelf objdump dd python3 sha256sum; do
   command -v "$tool" >/dev/null || { echo "Д1-ПАКЕТ-БЛОК: немає $tool" >&2; exit 127; }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 grep -Fq '(version . "12.0")' external/sens/contracts/language-contract-12.lisp
 grep -Fq '(101 (ук тотожне?) (укр тотожне?)' external/sens/lib/domains/d3.lisp
 grep -Fq '(eq-result . (D1:0 D1:1))' external/sens/contracts/language-contract-12.lisp
@@ -180,7 +180,7 @@ if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
 import json
 from pathlib import Path
 d=json.loads(Path("build/m0.2/benchmark-native-d3/виміри.json").read_text(encoding="utf-8"))
-assert d["незалежний_SENS_SHA"]=="ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
+assert d["незалежний_SENS_SHA"]=="15f49791ee6b84021e07101ec0629f9ecf324308"
 assert len(d["форми"])==4 and d["негативів_компаратора"]==7
 assert all(s in '\n'.join(str(f) for f in d["форми"]) for s in
     ["тотожні-00","тотожні-01","тотожні-10","тотожні-11"])

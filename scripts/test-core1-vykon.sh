@@ -7,7 +7,7 @@ for bin in fpc python3 git timeout; do
  command -v "$bin" >/dev/null || { echo "CORE1-БЛОК: бракує $bin" >&2; exit 127; }
 done
 ./scripts/check-pin.sh
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
 test -x sens-oracle/target/debug/sens || { echo "CORE1-БЛОК: бракує oracle" >&2; exit 127; }

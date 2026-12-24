@@ -14,7 +14,7 @@ command -v readelf >/dev/null
 command -v timeout >/dev/null
 ORACLE="$ROOT/sens-oracle/target/debug/sens"
 test -x "$ORACLE" || { echo 'ЕЛФ-ОРАКУЛ-БЛОК: не зібрано незалежний SENS REPL' >&2; exit 127; }
-test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f || {
+test "$(git -C sens-oracle rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308 || {
   echo 'ЕЛФ-ОРАКУЛ-БЛОК: невідповідний pin upstream REPL' >&2; exit 1;
 }
 
@@ -126,4 +126,4 @@ if "$UKR" --вивести-ук "$TMP/зіпсований.sens" "$TMP/хибн�
 fi
 test ! -e "$TMP/хибне.lisp"
 test ! -s "$TMP/негатив.out"
-echo "ЕЛФ-REPL-ОРАКУЛ-ГАРАЗД pinned=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f фізичних-ELF=$COUNT український-roundtrip=байт-у-байт REPL=незалежний негативні=26"
+echo "ЕЛФ-REPL-ОРАКУЛ-ГАРАЗД pinned=15f49791ee6b84021e07101ec0629f9ecf324308 фізичних-ELF=$COUNT український-roundtrip=байт-у-байт REPL=незалежний негативні=26"

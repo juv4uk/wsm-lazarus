@@ -7,7 +7,7 @@ for exe in python3 git fpc timeout cmp readelf mktemp grep; do
   command -v "$exe" >/dev/null || { echo "ЕНЕРГО-CI-ВІДМОВА: немає $exe" >&2; exit 127; }
 done
 test "$(uname -s)" = Linux && test "$(uname -m)" = x86_64
-test "$(git -C external/sens rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+test "$(git -C external/sens rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
 timeout 120s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
 

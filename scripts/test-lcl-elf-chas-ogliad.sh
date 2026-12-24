@@ -41,7 +41,7 @@ for block in range(1, 31):
             samples.append({"блок": block, "випадок": form,
                             "виконавець": engine, "наносекунд": 500000})
 good = {"схема": "sens-elf-c-rust-fpc-coldstart/1",
-        "pinned_SENS_SHA": "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f",
+        "pinned_SENS_SHA": "15f49791ee6b84021e07101ec0629f9ecf324308",
         "енергія": "ENERGY_NOT_MEASURED",
         "метод": {"повторів": 30}, "підсумки": stats,
         "виконувані": files, "сирі_виміри": samples}

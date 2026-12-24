@@ -12,7 +12,7 @@ for x in fpc gcc python3 git timeout cmp readelf grep mktemp;do
 done
 timeout 180s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 git -C external/sens show "$PIN:lib/domains/d5.lisp" |
   grep -Fq '(10111 (ук частка) (укр частка)'
@@ -77,7 +77,7 @@ with open(sys.argv[1],encoding='utf-8') as inp:
     r=json.load(inp)
 repeats=int(sys.argv[2])
 assert r['схема']=='sens-d5-chastka-cold/1'
-assert r['pinned_sens']=='ea2fa0e9584ff5bc160aaf975357895ba6f3be5f'
+assert r['pinned_sens']=='15f49791ee6b84021e07101ec0629f9ecf324308'
 assert r['позитивів_перед_замірами']==75
 assert r['негативів_перед_замірами']==54
 assert r['енергія']=='ENERGY_NOT_MEASURED'

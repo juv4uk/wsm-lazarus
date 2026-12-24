@@ -87,7 +87,7 @@ cmp "$TMP/02-expected.sens" "$TMP/відновлений.sens"
 # Незалежний SENS REPL — єдиний семантичний oracle, не FPC.
 # Дев'ять українських .lisp файлів тут лише тимчасові текстові проєкції.
 if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
-  PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+  PIN=15f49791ee6b84021e07101ec0629f9ecf324308
   test -x "$SENS_ORACLE_BIN"
   test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
   ORACLE=0

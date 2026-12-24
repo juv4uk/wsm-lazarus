@@ -11,7 +11,7 @@ cd "$ROOT"
 for tool in fpc git timeout python3 readelf objdump cmp dd grep mktemp; do
   command -v "$tool" >/dev/null || exit 127
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 git -C external/sens show HEAD:lib/domains/d3.lisp |
   grep -Fq '(101 (ук тотожне?) (укр тотожне?)'
 git -C external/sens show HEAD:lib/domains/d5.lisp |

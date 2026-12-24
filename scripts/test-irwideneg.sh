@@ -24,7 +24,7 @@ trap 'rm -rf "$TMP"' EXIT
 for tool in fpc git grep cmp timeout objdump readelf dd; do
   command -v "$tool" >/dev/null
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 grep -Fq '(version . "12.0")' external/sens/contracts/language-contract-12.lisp
 # Pinned table may not be present in sparse materialized directory;

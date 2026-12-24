@@ -27,7 +27,7 @@ import sys
 import tempfile
 import time
 
-PIN = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
+PIN = "15f49791ee6b84021e07101ec0629f9ecf324308"
 LANGUAGES = ("sens-elf", "c-gcc", "rust", "free-pascal")
 CASES = ("07", "12", "21", "25")
 HERE = Path(__file__).resolve().parent

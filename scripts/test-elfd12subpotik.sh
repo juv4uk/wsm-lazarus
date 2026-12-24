@@ -15,7 +15,7 @@ done
 # NO-LCL firewall залишається ОБОВ’ЯЗКОВИМ. Виконуємо його після
 # фізичних FPC/ELF/оракулів, щоб у незалежному upstream RED бачити
 # чесні докази нашого machine vertical; RED gate НЕ вимикаємо.
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 grep -Fq '(01011 (ук відняти) (укр відняти)' \
   external/sens/lib/domains/d5.lisp

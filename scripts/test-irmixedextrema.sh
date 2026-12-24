@@ -20,7 +20,7 @@ trap 'rm -rf "$TMP"' EXIT
 for exe in git fpc timeout readelf objdump cmp dd awk python3;do
   command -v "$exe" >/dev/null || { echo "немає $exe" >&2;exit 127; }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 grep -Fq '(version . "12.0")' external/sens/contracts/language-contract-12.lisp
 for head in '110101 (ук найменше) (укр найменше)' \

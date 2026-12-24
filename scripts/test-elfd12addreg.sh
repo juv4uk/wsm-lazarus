@@ -56,7 +56,7 @@ for i in 01 02 03 04 05 06 07 08 09; do
 done
 echo 'D12-REG-МАШИНА-ГАРАЗД ELF=9 old-parity=9 canonical-T5M=9 negative=12 energy=NOT-MEASURED'
 if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
-  PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+  PIN=15f49791ee6b84021e07101ec0629f9ecf324308
   test -x "$SENS_ORACLE_BIN"
   test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
   oracle=0

@@ -9,7 +9,7 @@ done
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || exit 127
 ./scripts/check-pin.sh
 ./scripts/check-no-lcl.sh
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
 git -C sens-oracle show HEAD:lib/domains/d5.lisp |

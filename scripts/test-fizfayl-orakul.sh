@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 for program in fpc git python3 timeout; do
   command -v "$program" >/dev/null || {
     echo "ФІЗИЧНИЙ-ФАЙЛ-ОРАКУЛ-БЛОК: немає $program" >&2

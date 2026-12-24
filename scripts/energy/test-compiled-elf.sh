@@ -17,7 +17,7 @@ for cmd in fpc python3 timeout git; do
   }
 done
 test "$(git -C sens-oracle rev-parse HEAD)" = \
-  ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+  15f49791ee6b84021e07101ec0629f9ecf324308
 test -x "$ROOT/sens-oracle/target/release/sens"
 
 python3 scripts/energy/compiled-elf.py --самотест

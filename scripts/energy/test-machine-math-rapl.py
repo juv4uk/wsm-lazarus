@@ -136,10 +136,10 @@ class MachineMathRaplTests(unittest.TestCase):
     def test_source_sha_is_exact_and_fail_closed(self):
         self.assertTrue(validate_source_sha("33f0c4d1ea812a09dd121bd15ed741241d5dbc65"))
         with self.assertRaises(ValueError):
-            validate_source_sha("ea2fa0e9584ff5bc160aaf975357895ba6f3be5f")
+            validate_source_sha("15f49791ee6b84021e07101ec0629f9ecf324308")
 
     def test_wsm_authority_pin_is_exact_and_fail_closed(self):
-        self.assertTrue(validate_authority_sha("ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"))
+        self.assertTrue(validate_authority_sha("15f49791ee6b84021e07101ec0629f9ecf324308"))
         with self.assertRaises(ValueError):
             validate_authority_sha("33f0c4d1ea812a09dd121bd15ed741241d5dbc65")
 

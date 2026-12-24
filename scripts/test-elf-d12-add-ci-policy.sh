@@ -50,7 +50,7 @@ verify() {
   need_contains "$oracle" "if: github.event_name == 'workflow_dispatch'" "pinned oracle дозволено не лише вручну" || return 1
   need_contains "$oracle" 'needs: native' "manual oracle не залежить від native PASS" || return 1
   need_contains "$oracle" 'repository: juv4uk/sens' "втрачено незалежний SENS checkout" || return 1
-  need_contains "$oracle" 'ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f' "змінено pinned SENS authority" || return 1
+  need_contains "$oracle" 'ref: 15f49791ee6b84021e07101ec0629f9ecf324308' "змінено pinned SENS authority" || return 1
   need_contains "$oracle" 'dtolnay/rust-toolchain@1.99.0' "втрачено pinned Rust toolchain" || return 1
   need_contains "$oracle" './sens-oracle/.github/actions/install-zig' "втрачено pinned Zig installer" || return 1
   need_contains "$oracle" 'cargo build --locked -p sens-cli --bin sens' "втрачено незалежну збірку SENS" || return 1
@@ -100,7 +100,7 @@ mutate "$WORKFLOW" "$TMP/w5" "REQUIRE_SENS_ORACLE: '1'" "REQUIRE_SENS_ORACLE: '0
 reject_mutation 'oracle made optional' "$TMP/w5" "$MACHINE"
 mutate "$WORKFLOW" "$TMP/w6" 'run: timeout 950s bash scripts/test-elfd12addpotikadaptive.sh' 'run: echo skipped'
 reject_mutation 'native witness skipped' "$TMP/w6" "$MACHINE"
-mutate "$WORKFLOW" "$TMP/w7" 'ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f' 'ref: main'
+mutate "$WORKFLOW" "$TMP/w7" 'ref: 15f49791ee6b84021e07101ec0629f9ecf324308' 'ref: main'
 reject_mutation 'moving SENS pin' "$TMP/w7" "$MACHINE"
 mutate "$WORKFLOW" "$TMP/w8" 'sudo apt-get install -y --no-install-recommends binutils git' 'sudo apt-get install -y --no-install-recommends binutils git python3'
 reject_mutation 'Python reintroduced into runner' "$TMP/w8" "$MACHINE"

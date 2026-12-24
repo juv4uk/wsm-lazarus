@@ -51,7 +51,7 @@ verify() {
   need_contains "$oracle" "if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'" "дорогий oracle дозволено не на PR/manual" || return 1
   need_contains "$oracle" 'needs: native' "oracle не залежить від успішного native" || return 1
   need_contains "$oracle" 'repository: juv4uk/sens' "втрачено незалежний SENS checkout" || return 1
-  need_contains "$oracle" 'ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f' "змінено pinned SENS authority" || return 1
+  need_contains "$oracle" 'ref: 15f49791ee6b84021e07101ec0629f9ecf324308' "змінено pinned SENS authority" || return 1
   need_contains "$oracle" 'dtolnay/rust-toolchain@1.99.0' "втрачено pinned Rust toolchain" || return 1
   need_contains "$oracle" './sens-oracle/.github/actions/install-zig' "втрачено pinned Zig installer" || return 1
   need_contains "$oracle" 'cargo build --locked -p sens-cli --bin sens' "втрачено незалежну збірку SENS" || return 1
@@ -102,7 +102,7 @@ mutate "$WORKFLOW" "$TMP/w9" "REQUIRE_SENS_ORACLE: '1'" "REQUIRE_SENS_ORACLE: '0
 reject_mutation 'oracle made optional' "$TMP/w9" "$MACHINE"
 mutate "$WORKFLOW" "$TMP/w10" 'cargo build --locked -p sens-cli --bin sens' 'true'
 reject_mutation 'independent SENS build removed' "$TMP/w10" "$MACHINE"
-mutate "$WORKFLOW" "$TMP/w11" 'ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f' 'ref: main'
+mutate "$WORKFLOW" "$TMP/w11" 'ref: 15f49791ee6b84021e07101ec0629f9ecf324308' 'ref: main'
 reject_mutation 'SENS pin replaced by moving branch' "$TMP/w11" "$MACHINE"
 mutate "$MACHINE" "$TMP/m12" 'test "$NEG" -eq 22' 'true'
 reject_mutation 'negative corpus count weakened' "$WORKFLOW" "$TMP/m12"

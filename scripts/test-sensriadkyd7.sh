@@ -24,7 +24,7 @@ mkdir -p "$TMP/units" "$TMP/bin"
 }
 test -x "$TMP/bin/sensriadkyd7"
 # Не дозволяти іншому codec підмінити незалежного upstream свідка.
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 git -C external/sens show "$PIN:scripts/sens_t5_t5m_codec.py" >"$TMP/pinned-codec.py"
 test "$(git hash-object "$TMP/pinned-codec.py")" = \

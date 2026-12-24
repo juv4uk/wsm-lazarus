@@ -99,7 +99,7 @@ def main() -> None:
     med = {mode: int(statistics.median(times)) for mode, times in raw.items()}
     report = {
         "schema": "sens-first-verified-elf-scoped-pinned/1",
-        "pinned_sens": "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f",
+        "pinned_sens": "15f49791ee6b84021e07101ec0629f9ecf324308",
         "distinct_programs": 16,
         "failed_frames": 2,
         "executed_elf": 16,

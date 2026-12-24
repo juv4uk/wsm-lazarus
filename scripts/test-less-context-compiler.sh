@@ -12,7 +12,7 @@ done
 timeout 180s bash scripts/sync-authority.sh
 timeout 120s bash scripts/check-pin.sh
 timeout 120s bash scripts/check-no-lcl.sh
-test "$(git -C external/sens rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+test "$(git -C external/sens rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
 grep -Fq '(11010 (ук менше?) (укр менше?)' external/sens/lib/domains/d5.lisp
 TMP="$(mktemp -d)"
 cleanup() {

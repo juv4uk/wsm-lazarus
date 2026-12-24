@@ -25,7 +25,7 @@ trap 'rm -rf "$TMP"' EXIT
 for tool in fpc git cmp timeout readelf objdump dd awk grep; do
   command -v "$tool" >/dev/null
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 grep -Fq '(version . "12.0")' external/sens/contracts/language-contract-12.lisp
 grep -Fq '(11010 (ук менше?) (укр менше?)' external/sens/lib/domains/d5.lisp
 # Sparse pinned working tree: exact git object rather than a copied law.

@@ -7,7 +7,7 @@ uses Interfaces, Forms, SysUtils, Classes, Controls, StdCtrls,
   Dialogs, Grids, ExtCtrls, Graphics, fpjson, jsonparser, Math;
 
 const
-  Pin='ea2fa0e9584ff5bc160aaf975357895ba6f3be5f';
+  Pin='15f49791ee6b84021e07101ec0629f9ecf324308';
   Schema='sens-elf-c-rust-fpc-coldstart/1';
   Cases:array[0..3] of String=('тотожні-00','тотожні-01',
     'тотожні-10','тотожні-11');

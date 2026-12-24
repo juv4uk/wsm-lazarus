@@ -11,7 +11,7 @@ cd "$ROOT"
 for tool in fpc cmp readelf objdump timeout git sha256sum grep wc python3; do
   command -v "$tool" >/dev/null || { echo "Д12-НСД-ПОТІК-БЛОК: бракує $tool" >&2; exit 127; }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 grep -Fq '(version . "12.0")' external/sens/contracts/language-contract-12.lisp
 git -C external/sens show "$PIN:lib/domains/d6.lisp" |

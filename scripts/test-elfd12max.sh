@@ -11,7 +11,7 @@ cd "$ROOT"
 for tool in fpc timeout git readelf objdump cmp mktemp grep; do
   command -v "$tool" >/dev/null || { echo "D12-MAX-БЛОК: немає $tool" >&2; exit 127; }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 # Читаємо ратифіковану адресу Д6 з ТОГО САМОГО gitlink, без текстового dispatch.
 git -C external/sens show "$PIN:lib/domains/d6.lisp" |

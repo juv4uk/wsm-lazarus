@@ -10,7 +10,7 @@ cd "$ROOT"
 for exe in fpc timeout cmp objdump readelf grep git mktemp; do
   command -v "$exe" >/dev/null || { echo "D12-IDIV-БЛОК: немає $exe" >&2; exit 127; }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 # Sparse authority workspace не матеріалізує цей профіль; беремо
 # його безпосередньо з ТОГО САМОГО pinned Git об'єкта, не з HEAD/main.

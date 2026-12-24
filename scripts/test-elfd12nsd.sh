@@ -12,7 +12,7 @@ cd "$ROOT"
 for tool in fpc timeout cmp objdump readelf git mktemp grep; do
   command -v "$tool" >/dev/null || { echo "D12-НСД-БЛОК: немає $tool" >&2; exit 127; }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 grep -Fq '(010101 (ук нсд) (укр найбільший-спільний-дільник)' external/sens/lib/domains/d6.lisp
 [[ -n "${SENS_ORACLE_BIN:-}" && -x "$SENS_ORACLE_BIN" ]] || {

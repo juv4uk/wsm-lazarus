@@ -9,7 +9,7 @@ for x in fpc git timeout readelf objdump cmp mktemp grep; do
   command -v "$x" >/dev/null || { echo "Д5-БЛОК: відсутній $x" >&2;exit 127; }
 done
 timeout 120s bash scripts/check-pin.sh
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 for h in '01010 (ук додати)' '01011 (ук відняти)' '10110 (ук помножити)'; do
   grep -Fq "$h" external/sens/lib/domains/d5.lisp

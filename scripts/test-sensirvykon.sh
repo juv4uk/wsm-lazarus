@@ -75,7 +75,7 @@ done
 # Незалежний SENS oracle має отримати саме оригінальні bytes, не .lisp mint.
 ORACLE="$ROOT/sens-oracle/target/debug/sens"
 [[ -x "$ORACLE" ]] && [[ "$(git -C sens-oracle rev-parse HEAD)" == \
-  ea2fa0e9584ff5bc160aaf975357895ba6f3be5f ]] || {
+  15f49791ee6b84021e07101ec0629f9ecf324308 ]] || {
   echo 'ПЕРЕВІРЕНИЙ-IR-БЛОК: немає незалежного pinned SENS REPL' >&2; exit 127;
 }
 for name in d1-ni d1-tak tsytata atom umova; do

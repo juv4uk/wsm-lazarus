@@ -38,7 +38,7 @@ with open(sys.argv[1], encoding='utf-8') as stream:
 assert report['енергія'] == 'ENERGY_NOT_MEASURED'
 assert report['негативів'] == 5
 assert report['повторів'] == 3
-assert report['pinned_SENS_SHA'] == 'ea2fa0e9584ff5bc160aaf975357895ba6f3be5f'
+assert report['pinned_SENS_SHA'] == '15f49791ee6b84021e07101ec0629f9ecf324308'
 assert len(report['виміри']) == 4 * 2 * 3
 assert len(report['підсумки']) == 4 * 2
 assert all(x['rss_кіб'] > 0 and x['час_нс'] > 0 and x['код'] == 0

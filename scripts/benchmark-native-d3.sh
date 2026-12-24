@@ -17,7 +17,7 @@ for program in "$FPC_BIN" python3 git timeout readelf objdump cmp; do
     exit 127
   }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test -x "$ROOT/sens-oracle/target/release/sens"
 test "$(git -C sens-oracle rev-parse HEAD)" = "$PIN"
 grep -Fq '(version . "12.0")' external/sens/contracts/language-contract-12.lisp
@@ -60,7 +60,7 @@ import json, sys
 with open(sys.argv[1], encoding="utf-8") as handle:
     report = json.load(handle)
 assert len(report["форми"]) == 4
-assert report["незалежний_SENS_SHA"] == "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
+assert report["незалежний_SENS_SHA"] == "15f49791ee6b84021e07101ec0629f9ecf324308"
 assert report["негативів_компаратора"] == 7
 for entry in report["форми"]:
     assert len(entry["часи"]) == 4

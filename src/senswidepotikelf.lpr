@@ -204,7 +204,7 @@ end;
 
 procedure CheckPinnedRoot(const Root:String);
 const
-  Pin='ea2fa0e9584ff5bc160aaf975357895ba6f3be5f';
+  Pin='15f49791ee6b84021e07101ec0629f9ecf324308';
   Paths:array[0..10] of String=(
     'contracts/language-contract-12.lisp',
     'lib/domains/d1.lisp', 'lib/domains/d10.lisp',

@@ -12,7 +12,7 @@ command -v git >/dev/null
 
 # Файл upstream може не належати до 28 sparse-файлів.
 # Дістаємо за pinned gitlink, НЕ з main/HEAD незафіксованого SENS.
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 BLOB=e8b92ced6fb1b8d7c18ab397ed2a1a00432e923e
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 TEMP=$(mktemp -d)

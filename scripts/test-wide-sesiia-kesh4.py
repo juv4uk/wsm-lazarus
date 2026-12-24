@@ -145,7 +145,7 @@ def main() -> None:
             raw_ns[mode].append(duration)
     report = {
         "schema": "sens-fpc-verified-elf-cache4-host-latency/1",
-        "pin_sens": "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f",
+        "pin_sens": "15f49791ee6b84021e07101ec0629f9ecf324308",
         "frames": 64, "successful": 62, "negative": 2,
         "cache4_hits": 58, "cache4_misses": 4,
         "machine_executed": 4, "independent_oracle": "NOT-CHECKED",

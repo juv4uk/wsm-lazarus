@@ -22,7 +22,7 @@ FIELDS = (
     "rebuild_wideir_ns",
     "reverify_guard_ns",
 )
-PIN = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
+PIN = "15f49791ee6b84021e07101ec0629f9ecf324308"
 
 
 def main() -> None:

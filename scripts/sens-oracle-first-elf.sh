@@ -24,7 +24,7 @@ DEST="$(realpath -m -- "$(dirname -- "$2")")/$(basename -- "$2")"
   fail 'не підключено pinned SENS oracle або наявний FPC compiler'
 [[ -x "$SENS_ORACLE_BIN" && -x "$SENS_COMPILER_BIN" ]] ||
   fail 'oracle або compiler не є виконуваним файлом'
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 cd "$ROOT"
 [[ -d sens-oracle/.git ]] ||
   fail 'відсутні pinned Git-походження SENS'

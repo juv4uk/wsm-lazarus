@@ -11,7 +11,7 @@ cd "$ROOT"
 for cmd in fpc readelf objdump cmp timeout git awk grep mktemp; do
   command -v "$cmd" >/dev/null || { echo "IR-Д5-ЗНАК-БЛОК немає $cmd" >&2; exit 127; }
 done
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 grep -Fq '(10110 (ук помножити) (укр помножити)' external/sens/lib/domains/d5.lisp
 TMP=$(mktemp -d)

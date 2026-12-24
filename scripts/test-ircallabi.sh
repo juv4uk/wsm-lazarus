@@ -39,7 +39,7 @@ for label in тотожні-00 тотожні-01 тотожні-10 тотожн�
 done
 ORACLE="$ROOT/sens-oracle/target/debug/sens"
 test -x "$ORACLE"
-test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+test "$(git -C sens-oracle rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
 POS=0
 for label in тотожні-00 тотожні-01 тотожні-10 тотожні-11; do
   PHASE="позитив:$label:компіляція"

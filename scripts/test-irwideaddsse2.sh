@@ -74,7 +74,7 @@ done
 echo 'Д5-SSE2-МАШИНА-ГАРАЗД physical=9 ELF=9 negative=15 deterministic=9 energy=NOT-MEASURED'
 if [[ -n "${SENS_ORACLE_BIN:-}" ]]; then
   test -x "$SENS_ORACLE_BIN"
-  test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+  test "$(git -C sens-oracle rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
   oracle=0
   for row in '01:0:0:0' '02:31:42:73' '03:-12:7:-5' \
              '04:-1024:-1024:-2048' '05:-2048:2047:-1' \

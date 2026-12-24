@@ -12,7 +12,7 @@ for tool in timeout fpc lazbuild xvfb-run git cmp readelf mktemp; do
 done
 ./scripts/check-pin.sh
 ./scripts/check-no-lcl.sh
-test "$(git -C external/sens rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+test "$(git -C external/sens rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
 mkdir -p build/lcl-ostacha/bin build/lcl-ostacha/units
 TMP="$(mktemp -d)"
 trap 'rc=$?; if (( rc != 0 )); then for f in "$TMP"/*.log "$TMP"/*.err; do

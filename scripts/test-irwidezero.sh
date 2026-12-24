@@ -68,7 +68,7 @@ forcheck() {
   if [[ -n "$(printenv SENS_ORACLE_BIN || true)" ]]; then
     test -x "$SENS_ORACLE_BIN"
     test "$(git -C sens-oracle rev-parse HEAD)" = \
-      ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+      15f49791ee6b84021e07101ec0629f9ecf324308
     printf '(нуль? %s)\n' "$decimal" >"$TMP/$label.lisp"
     timeout 60s "$SENS_ORACLE_BIN" "$TMP/$label.lisp" \
       >"$TMP/$label.oracle" 2>"$TMP/$label.oracle.stderr"

@@ -54,7 +54,7 @@ grep -Fq '0 unfreed memory blocks' "$TMP/heaptrace.log" || {
 COMP="$TMP/bin/sensd5thirdelf"
 ORACLE="$ROOT/sens-oracle/target/debug/sens"
 test -x "$ORACLE" || { echo 'D5-ELF-БЛОК: немає незалежного SENS CLI' >&2; exit 127; }
-test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+test "$(git -C sens-oracle rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
 PASS=0
 for i in {0..7}; do
   source="$TMP/d5-data/d5-$i.sens"

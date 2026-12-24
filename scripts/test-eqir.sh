@@ -17,7 +17,7 @@ command -v "$FPC_BIN" >/dev/null || {
 }
 ./scripts/check-pin.sh
 ./scripts/check-no-lcl.sh
-PIN=ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+PIN=15f49791ee6b84021e07101ec0629f9ecf324308
 test "$(git -C external/sens rev-parse HEAD)" = "$PIN"
 git -C external/sens show HEAD:contracts/language-contract-12.lisp |
   grep -Fq '(eq-operands . admitted-atoms-only)'

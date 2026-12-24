@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: juv4uk/sens
-          ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+          ref: 15f49791ee6b84021e07101ec0629f9ecf324308
           path: sens-oracle
           persist-credentials: false
       - name: Кеш Free Pascal trunk (pinned у refs/fpc-toolchain.properties)
@@ -81,7 +81,7 @@ jobs:
       - name: Один раз зібрати незалежний pinned REPL
         run: |
           set -euo pipefail
-          test "$(git -C sens-oracle rev-parse HEAD)" = ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+          test "$(git -C sens-oracle rev-parse HEAD)" = 15f49791ee6b84021e07101ec0629f9ecf324308
           (cd sens-oracle && timeout 2100s cargo build --locked -p sens-cli --bin sens)
           test -x sens-oracle/target/debug/sens
       - name: 16 незалежних SENS D5 oracle і 16 виконаних ELF

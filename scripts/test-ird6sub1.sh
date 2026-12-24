@@ -5,7 +5,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 ./scripts/check-pin.sh
 ./scripts/check-no-lcl.sh
-test "$(git -C external/sens rev-parse HEAD)" = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
+test "$(git -C external/sens rev-parse HEAD)" = "15f49791ee6b84021e07101ec0629f9ecf324308"
 # Sparse authority містить лише потрібні таблиці, НЕ весь CPU-профіль.
 # Читаємо обидва pinned свідки з повного незалежного git checkout,
 # з exact SHA нижче, ніколи не вимагаємо зайвого файлу у sparse.
@@ -21,7 +21,7 @@ ORACLE=$(printenv SENS_ORACLE_BIN || true)
 [[ -n "$ORACLE" && -x "$ORACLE" ]] || {
   echo 'D6-ВІДНЯТИ-1-БЛОК: немає незалежного pinned SENS' >&2;exit 127;
 }
-test "$(git -C sens-oracle rev-parse HEAD)" = "ea2fa0e9584ff5bc160aaf975357895ba6f3be5f"
+test "$(git -C sens-oracle rev-parse HEAD)" = "15f49791ee6b84021e07101ec0629f9ecf324308"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 UNITS="$ROOT/build/m0.2/ird6sub1/units"

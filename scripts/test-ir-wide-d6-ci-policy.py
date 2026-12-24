@@ -64,7 +64,7 @@ def verify(content: str) -> None:
     daily = re.fullmatch(r"'([0-9]{1,2}) ([0-9]{1,2}) \* \* \*'", crons[0].strip())
     require(daily is not None and int(daily.group(1)) < 60 and int(daily.group(2)) < 24,
             "нічний розклад має бути рівно один раз за добу")
-    require("ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f" in content,
+    require("ref: 15f49791ee6b84021e07101ec0629f9ecf324308" in content,
             "змінено pinned SENS semantic authority")
     require("scripts/test-irwidefront-d6-kroky.sh" in content, "втрачено тест ELF64")
     require("SENS_ORACLE_BIN: ./sens-oracle/target/debug/sens" in content,
@@ -111,7 +111,7 @@ def mutation_tests(content: str) -> int:
     tests.append(content.replace("cargo build --locked -p sens-cli --bin sens", "echo mock-oracle", 1))
     tests.append(content.replace("timeout 600s bash scripts/test-irwidefront-d6-kroky.sh",
                                  "echo mock-native", 1))
-    tests.append(content.replace("ref: ea2fa0e9584ff5bc160aaf975357895ba6f3be5f",
+    tests.append(content.replace("ref: 15f49791ee6b84021e07101ec0629f9ecf324308",
                                  "ref: main", 1))
     cron_line = re.search(r"(?m)^    - cron: .+$", content)
     require(cron_line is not None, "відсутній добовий cron для негативів")

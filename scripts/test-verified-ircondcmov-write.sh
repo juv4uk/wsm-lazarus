@@ -24,7 +24,7 @@ for tool in fpc timeout git cmp grep mktemp readelf tail chmod; do
 done
 timeout 90s bash scripts/check-pin.sh
 test "$(git -C external/sens rev-parse HEAD)" = \
-  ea2fa0e9584ff5bc160aaf975357895ba6f3be5f
+  15f49791ee6b84021e07101ec0629f9ecf324308
 
 TMP="$(mktemp -d)"
 cleanup() {
