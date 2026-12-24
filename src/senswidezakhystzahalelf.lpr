@@ -64,8 +64,9 @@ begin
   raise EWideGuardFrontCLI.Create('потрібен x86-64');
   {$ENDIF}
   Source:=ReadPhysical(ParamStr(2));
-  Image:=RequireCompleteNativeWrite(
-    BuildVerifiedWideELF(Source,'external/sens'));
+  Image:=BuildVerifiedWideELF(Source,'external/sens');
+  if not HasCheckedNativeWrite(Image) then
+    Image:=RequireCompleteNativeWrite(Image);
   PublishNewELF64(ParamStr(3),Image,3,G);
   Say(UA('ЕЛЬФ-ОБЄДНАНИЙ-ГОТОВО: байтів=')+IntToStr(G.FileBytes)+
       ' machine=pinned-exact-WideIR stdout=T5M write=checked',False);

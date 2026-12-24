@@ -58,7 +58,9 @@ begin
   raise EWriteGuardCLI.Create('потрібен x86-64');
   {$ENDIF}
   Source:=LoadPhysical(ParamStr(2));
-  ELF:=RequireCompleteNativeWrite(BuildIRWideNegELF(Source,'external/sens'));
+  ELF:=BuildIRWideNegELF(Source,'external/sens');
+  if not HasCheckedNativeWrite(ELF) then
+    ELF:=RequireCompleteNativeWrite(ELF);
   PublishNewELF64(ParamStr(3),ELF,3,G);
   Send(UA('ЕЛФ-D6-ЗНАК-ГОТОВО: байтів=')+IntToStr(G.FileBytes)+
     ' machine=NEG stdout=T5M-D12-D24 write=checked',False);

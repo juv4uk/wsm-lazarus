@@ -7,6 +7,9 @@ interface
 uses SysUtils;
 type EELFWriteGuardError=class(Exception);
 function RequireCompleteNativeWrite(const Original:RawByteString):RawByteString;
+{ True, якщо ELF уже сам перевіряє повний запис: деякі WideIR emitters
+  додають cmp rax,n після sys_write. Тоді другий postpass не потрібен. }
+function HasCheckedNativeWrite(const Image:RawByteString):Boolean;
 implementation
 uses wsm.elfgeometry;
 const
@@ -37,6 +40,28 @@ end;
   3) Як зберігається байтове розташування усіх RIP-relative tables?
   4) Чому signed -errno гарантує відмінність EAX від EDX?
   5) Хто володіє Result після перевірки ELF geometry? }
+{ Image — borrowed ELF64, без алокацій і без змін; результат — host Boolean.
+  Вимагаємо ТОЧНУ послідовність: mov edx,n; syscall; cmp rax,n; jne +9;
+  exit(0); exit(2), рівно один раз і з тим самим n. Будь-що інше — False,
+  і тоді RequireCompleteNativeWrite далі сам приймає або відхиляє образ.
+  Питання: чому n має збігтися в mov і cmp? Чому збіг рівно один? }
+function HasCheckedNativeWrite(const Image:RawByteString):Boolean;
+const
+  Tail:RawByteString=#$75#$09#$B8#$3C#0#0#0#$31#$FF#$0F#$05+
+    #$B8#$3C#0#0#0#$BF#$02#0#0#0#$0F#$05;
+var I,Found:SizeInt;N:AnsiChar;
+begin
+  Found:=0;
+  for I:=HeaderBytes+1 to Length(Image)-11-Length(Tail)+1 do
+    if (Image[I]=#$BA) and (Copy(Image,I+2,5)=#0#0#0#$0F#$05) and
+       (Copy(Image,I+7,3)=#$48#$83#$F8) then begin
+      N:=Image[I+1];
+      if (Image[I+10]=N) and (Copy(Image,I+11,Length(Tail))=Tail) then
+        Inc(Found);
+    end;
+  Result:=Found=1;
+end;
+
 function RequireCompleteNativeWrite(const Original:RawByteString):RawByteString;
 var G:TELFGeometry;I,At,Found,NewSize:SizeInt;
     Distance:Int64;U:LongWord;J:Integer;

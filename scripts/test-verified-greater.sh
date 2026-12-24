@@ -73,7 +73,8 @@ while IFS=$'\t' read -r label left right expected;do
     timeout 60s "$SENS_ORACLE_BIN" "$TMP/physical/$label.sens" \
       >"$TMP/$label.oracle.log" 2>"$TMP/$label.oracle.err"
     test ! -s "$TMP/$label.oracle.err"
-    printf '%s\n' "$expected" >"$TMP/$label.want"
+    case "$expected" in 1) spoken=так;; 0) spoken=ні;; *) exit 72;; esac
+    printf '%s\n' "$spoken" >"$TMP/$label.want"
     cmp "$TMP/$label.want" "$TMP/$label.oracle.log"
     ORACLE=$((ORACLE+1))
   fi

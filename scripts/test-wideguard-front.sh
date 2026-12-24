@@ -109,7 +109,11 @@ while IFS=$'\t' read -r label kind a b expected width;do
     timeout 60s "$ORACLE" "$TMP/$label.lisp" \
       >"$TMP/$label.oracle" 2>"$TMP/$label.oracle.err"
     test ! -s "$TMP/$label.oracle.err"
-    printf '%s\n' "$expected" >"$TMP/$label.expected.oracle"
+    spoken="$expected"  # D1 SENS друкує словом, числа — цифрами
+    if [[ "$kind" != abs ]]; then
+      case "$expected" in 1) spoken=так;; 0) spoken=ні;; *) exit 72;; esac
+    fi
+    printf '%s\n' "$spoken" >"$TMP/$label.expected.oracle"
     cmp "$TMP/$label.expected.oracle" "$TMP/$label.oracle"
     ORACLE_PASS=$((ORACLE_PASS+1))
   fi

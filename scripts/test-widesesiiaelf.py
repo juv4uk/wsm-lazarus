@@ -61,7 +61,10 @@ def oracle_case(binary: Path, human: Path, kind: str, a: str, b: str,
     out = subprocess.run([str(binary), str(human)], capture_output=True,
                          timeout=70, check=False)
     assert out.returncode == 0 and not out.stderr, (kind, out.stderr)
-    assert out.stdout == (expected + "\n").encode(), (kind, out.stdout)
+    spoken = expected  # D1 SENS друкує словом, числа — цифрами
+    if kind != "abs":
+        spoken = {"1": "так", "0": "ні"}[expected]
+    assert out.stdout == (spoken + "\n").encode(), (kind, out.stdout)
 
 
 def terminal_case(exe: Path, label: str, data: bytes, expected_code: int = 2):
