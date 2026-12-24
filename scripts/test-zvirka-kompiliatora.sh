@@ -8,7 +8,14 @@ set -eu
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir "$work/t"; : >"$work/t/a.sens"; : >"$work/t/a.lisp"; : >"$work/t/reject_b.sens"
-printf '#!/bin/sh\necho 5\n' >"$work/oracle"
+cat >"$work/oracle" <<'ORACLE'
+#!/bin/sh
+if [ "${MODE:-}" = oracle_nonzero ]; then
+  printf '5\n'
+  exit 23
+fi
+echo 5
+ORACLE
 # Відповідь 5 у D12 — байти 0, 1, 53 (вісімкою \000\001\065).
 cat >"$work/compiler" <<'FAKE'
 #!/bin/sh
@@ -27,7 +34,9 @@ run ok 0
 run output 1
 run code 1
 run stderr 1
+run oracle_nonzero 1
+grep -q 'оракул завершився з кодом 23' "$work/log" || { cat "$work/log"; echo "ПРОВАЛ: не збережено код завершення оракула" >&2; exit 1; }
 run accepts 1
 run leaves 1
 printf '#!/bin/sh\necho так\n' >"$work/oracle"; run ok 1
-echo 'ЗВІРКА-САМОПЕРЕВІРКА-ГАРАЗД режимів=7'
+echo 'ЗВІРКА-САМОПЕРЕВІРКА-ГАРАЗД режимів=8'

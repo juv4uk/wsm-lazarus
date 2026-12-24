@@ -40,7 +40,18 @@ for dir in "$@"; do
     if ! "$compiler" --скомпілювати-фізичну-форму "$source" "$elf" >"$work/$name.log" 2>&1; then
       fail "$name" "компілятор відмовив: $(head -n1 "$work/$name.log")"; continue
     fi
-    said=$("$oracle" "${source%.sens}.lisp" 2>"$work/$name.oracle.err" | tr -d '\r')
+    oracle_out="$work/$name.oracle.out"
+    if "$oracle" "${source%.sens}.lisp" >"$oracle_out" 2>"$work/$name.oracle.err"; then
+      if ! said=$(tr -d '\r' <"$oracle_out"); then
+        fail "$name" "не вдалося прочитати відповідь оракула"; continue
+      fi
+    else
+      rc=$?
+      oracle_error=$(head -n1 "$work/$name.oracle.err")
+      detail="оракул завершився з кодом $rc"
+      [ -n "$oracle_error" ] && detail="$detail: $oracle_error"
+      fail "$name" "$detail"; continue
+    fi
     if ! [[ $said =~ ^-?[0-9]+$ ]] || ((said < -2048 || said > 2047)); then
       fail "$name" "оракул не дав числа D12: $said"; continue
     fi
