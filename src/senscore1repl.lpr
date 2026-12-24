@@ -345,7 +345,8 @@ begin
       end;
       Push('10');
       Stack[Depth] := Count - 1;
-      IsQuote[Depth] := False;
+      { Усе всередині «як-є» — дані, на будь-якій глибині. }
+      IsQuote[Depth] := (Depth > 0) and IsQuote[Depth - 1];
       First[Depth] := True;
       ExpectName[Depth] := False;
       ExpectParams[Depth] := False;

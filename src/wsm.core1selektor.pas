@@ -83,6 +83,8 @@ type
     function CallD3(const Head: RawByteString; const A: TCore1Value): TCore1Value;
     function SelectMarked(const Head: RawByteString; const A: TCore1Value;
       out Picked: TCore1Value): Boolean;
+    function ConsMarked(const A, B: TCore1Value;
+      out Joined: TCore1Value): Boolean;
     function CallCons(const A, B: TCore1Value): TCore1Value;
     function ApplyNot(const A: TCore1Value): TCore1Value;
     function ApplyEq(const A, B: TCore1Value): TCore1Value;
@@ -943,93 +945,127 @@ begin
     Result := Copy(Value.Words, 0, Length(Value.Words));
 end;
 
-{ «перше» і «решта» для списку з широкими словами (числа D12/D24).
-  Читач TBinaryExecutor приймає слова лише до 9 біт, тому кожен елемент
-  верхнього рівня на час виклику замінюється 7-бітною міткою свого номера.
-  «Перше» й «решту» далі виконує той самий механізм D3; мітки у відповіді
+{ Мітки широких слів. Читач TBinaryExecutor приймає слова лише до 9 біт, а
+  числа D12/D24 ширші. Тому на час виклику кожне дане замінюється 7-бітною
+  міткою свого номера, механізм D3 працює з мітками, а у відповіді вони
   розгортаються назад у ті самі слова без тлумачення.
-  Вхід: borrowed A. Marked і Items — локальні managed масиви, FPC звільняє
-  їх сам; Picked — нова копія слів. False (вузькі слова, атом, порожній
-  список, понад 128 елементів) лишає звичайний шлях без змін.
+  Items — managed масив даних, позичений на один виклик; FPC звільняє сам. }
+type
+  TMarkItems = array of TExactWords;
+
+procedure AppendWord(var Target: TExactWords; const Word: RawByteString);
+begin
+  SetLength(Target, Length(Target) + 1);
+  Target[High(Target)] := Word;
+end;
+
+function HasWideWord(const Words: TExactWords): Boolean;
+var
+  I: SizeInt;
+begin
+  Result := False;
+  for I := 0 to High(Words) do
+    if Length(Words[I]) > 9 then Exit(True);
+end;
+
+{ Дописує Datum в Items і його мітку в Marked. False — понад 128 даних. }
+function AddMark(var Items: TMarkItems; const Datum: TExactWords;
+  var Marked: TExactWords): Boolean;
+var
+  Index, Bit: SizeInt;
+  Mark: RawByteString;
+begin
+  Index := Length(Items);
+  if Index > 127 then Exit(False);
+  SetLength(Items, Index + 1);
+  Items[Index] := Datum;
+  Mark := '0000000';
+  for Bit := 1 to 7 do
+    if (Index shr (7 - Bit)) and 1 = 1 then Mark[Bit] := '1';
+  AppendWord(Marked, Mark);
+  Result := True;
+end;
+
+{ Мітить кожен елемент верхнього рівня: атом — одне слово, вкладений список —
+  парні 10…01 разом. Крапка 11 лишається на місці. }
+function MarkElements(var Items: TMarkItems; const Words: TExactWords;
+  var Marked: TExactWords): Boolean;
+var
+  I, Start, Depth: SizeInt;
+begin
+  I := 0;
+  while I <= High(Words) do begin
+    if Words[I] = '11' then begin
+      AppendWord(Marked, '11');
+      Inc(I);
+      Continue;
+    end;
+    Start := I;
+    Depth := 0;
+    repeat
+      if I > High(Words) then Exit(False);
+      if Words[I] = '10' then Inc(Depth)
+      else if Words[I] = '01' then Dec(Depth);
+      Inc(I);
+    until Depth <= 0;
+    if Depth < 0 then Exit(False);
+    if not AddMark(Items, Copy(Words, Start, I - Start), Marked) then Exit(False);
+  end;
+  Result := True;
+end;
+
+{ Розгортає відповідь механізму. Структурні слова (2 біти) переносяться як є;
+  Found=False — у відповіді є слово, яке не є ні міткою, ні структурою. }
+function Unmark(const Items: TMarkItems; const Words: TExactWords;
+  out Found: Boolean): TExactWords;
+var
+  I, J, Index: SizeInt;
+begin
+  Result := nil;
+  Found := True;
+  for I := 0 to High(Words) do begin
+    if Length(Words[I]) = 2 then begin
+      AppendWord(Result, Words[I]);
+      Continue;
+    end;
+    Index := 0;
+    for J := 1 to Length(Words[I]) do
+      Index := Index * 2 + Ord(Words[I][J] = '1');
+    if (Length(Words[I]) <> 7) or (Index >= Length(Items)) then begin
+      Found := False;
+      Exit;
+    end;
+    for J := 0 to High(Items[Index]) do AppendWord(Result, Items[Index][J]);
+  end;
+end;
+
+{ «перше» і «решта» для списку з широкими словами.
+  False (вузькі слова, атом, порожній список, понад 128 елементів) лишає
+  звичайний шлях без змін. Picked — нова копія слів.
   Питання: чому мітка не тлумачиться як число? Чому крапка «11» лишається
   на місці? Чому вкладений список дістає одну мітку? }
 function TCore1Selektor.SelectMarked(const Head: RawByteString;
   const A: TCore1Value; out Picked: TCore1Value): Boolean;
 var
-  Items: array of TExactWords;
+  Items: TMarkItems;
   Marked, Answer: TCore1Value;
-  I, Start, Depth, Count, Bit: SizeInt;
-  Wide: Boolean;
-  Mark: RawByteString;
-
-  procedure Put(var Target: TExactWords; const Word: RawByteString);
-  begin
-    SetLength(Target, Length(Target) + 1);
-    Target[High(Target)] := Word;
-  end;
-
-  procedure Expand(const Word: RawByteString; var Target: TExactWords);
-  var
-    J, Index, K: SizeInt;
-  begin
-    if Word = '11' then begin
-      Put(Target, Word);
-      Exit;
-    end;
-    Index := 0;
-    for J := 1 to Length(Word) do Index := Index * 2 + Ord(Word[J] = '1');
-    Need((Length(Word) = 7) and (Index < Count), 'чужа мітка у відповіді D3');
-    for K := 0 to High(Items[Index]) do Put(Target, Items[Index][K]);
-  end;
-
+  Found: Boolean;
 begin
   Result := False;
   Picked.IsList := False;
   Picked.Words := nil;
-  if not A.IsList then Exit;
-  Wide := False;
-  for I := 0 to High(A.Words) do
-    if Length(A.Words[I]) > 9 then Wide := True;
-  if not Wide then Exit;
-
+  if not (A.IsList and HasWideWord(A.Words)) then Exit;
+  Items := nil;
   Marked.IsList := True;
   Marked.Words := nil;
-  Items := nil;
-  Count := 0;
-  I := 0;
-  while I <= High(A.Words) do begin
-    if A.Words[I] = '11' then begin
-      Put(Marked.Words, '11');
-      Inc(I);
-      Continue;
-    end;
-    { Елемент — одне слово або парні 10…01. }
-    Start := I;
-    Depth := 0;
-    repeat
-      if I > High(A.Words) then Exit;
-      if A.Words[I] = '10' then Inc(Depth)
-      else if A.Words[I] = '01' then Dec(Depth);
-      Inc(I);
-    until Depth <= 0;
-    if (Depth < 0) or (Count > 127) then Exit;
-    SetLength(Items, Count + 1);
-    Items[Count] := Copy(A.Words, Start, I - Start);
-    Mark := '0000000';
-    for Bit := 1 to 7 do
-      if (Count shr (7 - Bit)) and 1 = 1 then Mark[Bit] := '1';
-    Put(Marked.Words, Mark);
-    Inc(Count);
-  end;
+  if not MarkElements(Items, A.Words, Marked.Words) then Exit;
 
   Answer := CallD3(Head, Marked);
-  if Answer.IsList then begin
-    Picked.IsList := True;
-    for I := 0 to High(Answer.Words) do Expand(Answer.Words[I], Picked.Words);
-  end else begin
-    Need(Length(Answer.Words) = 1, 'D3 повернув не одну мітку');
-    Expand(Answer.Words[0], Picked.Words);
-    { Вибраний елемент сам може бути списком або порожньою структурою. }
+  Picked.IsList := Answer.IsList;
+  Picked.Words := Unmark(Items, Answer.Words, Found);
+  Need(Found, 'чужа мітка у відповіді D3');
+  { Вибраний елемент сам може бути списком або порожньою структурою. }
+  if not Answer.IsList then begin
     if (Length(Picked.Words) = 1) and (Picked.Words[0] = '000') then begin
       Picked.Words := nil;
       Picked.IsList := True;
@@ -1038,6 +1074,40 @@ begin
       Picked.IsList := True;
     end;
   end;
+  Result := True;
+end;
+
+{ «сполучити» з широкими словами: ліве дане — одна мітка; правий список —
+  мітка на кожен елемент, правий атом — одна мітка (крапкова пара). Сам виклик
+  і форму відповіді й далі визначає механізм D3:111.
+  Питання: чому ліве дане мітиться цілим? Чому порожній правий список не
+  дістає мітки? Чому після мітки повторний виклик не зациклиться? }
+function TCore1Selektor.ConsMarked(const A, B: TCore1Value;
+  out Joined: TCore1Value): Boolean;
+var
+  Items: TMarkItems;
+  Left, Right, Answer: TCore1Value;
+  Found: Boolean;
+begin
+  Result := False;
+  Joined.IsList := False;
+  Joined.Words := nil;
+  if not (HasWideWord(A.Words) or HasWideWord(B.Words)) then Exit;
+  Items := nil;
+  Left.IsList := False;
+  Left.Words := nil;
+  if not AddMark(Items, AsDatum(A), Left.Words) then Exit;
+  Right.IsList := B.IsList;
+  Right.Words := nil;
+  if B.IsList then begin
+    if not MarkElements(Items, B.Words, Right.Words) then Exit;
+  end else if not AddMark(Items, AsDatum(B), Right.Words) then
+    Exit;
+
+  Answer := CallCons(Left, Right);
+  Joined.IsList := Answer.IsList;
+  Joined.Words := Unmark(Items, Answer.Words, Found);
+  Need(Found, 'чужа мітка у відповіді D3');
   Result := True;
 end;
 
@@ -1072,6 +1142,7 @@ var
   Call, Left, Right: TExactWords;
   I, P: SizeInt;
 begin
+  if ConsMarked(A, B, Result) then Exit;
   Left := AsDatum(A);
   Right := AsDatum(B);
   SetLength(Call, Length(Left) + Length(Right) + 9);
