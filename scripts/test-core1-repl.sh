@@ -162,9 +162,26 @@ else
   cat "$WORK/elf-witness.log"
 fi
 
+# Числа D24 ширші за 9 біт, які читає TBinaryExecutor. «Третє» в pinned core1
+# складене з «решта» й «перше», тож без міток селектора список чисел
+# відхилявся. Відповіді ті самі, що дає SENS.
+printf '%s\n' '(третє (як-є (2 3 4)))' '(четверте (як-є (2 3 4 5)))' \
+  '(перше (як-є ((7 8) 9)))' '(решта (як-є (2)))' ':quit' \
+  | "$WORK/repl" "$ROOT" 2>&1 \
+  | grep -vE '^(SENS Core1 REPL|Допущених визначень|Двійковий літерал|Команди:)' \
+  | sed 's/^сенс> //' \
+  > "$WORK/wide.body"
+printf '%s\n' '(001 4)' '(001 5)' '((001 7)(001 8))' '()' > "$WORK/wide.expected"
+if head -n 4 "$WORK/wide.body" | diff -q "$WORK/wide.expected" - > /dev/null; then
+  ok "селектори на списках чисел"
+else
+  bad "селектори на списках чисел"
+  diff "$WORK/wide.expected" "$WORK/wide.body" || true
+fi
+
 if [ "$FAIL" -ne 0 ]; then
   echo "CORE1-REPL-FAIL"
   exit 1
 fi
-echo "CORE1-REPL-PASS checks=10"
+echo "CORE1-REPL-PASS checks=11"
 echo "CORE1-REPL-LIMIT=not-full-SENS-depth-32-limits-fib-to-10-no-GC"

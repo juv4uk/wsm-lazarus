@@ -81,6 +81,8 @@ type
     function ValueFromPhysical(const Physical: RawByteString): TCore1Value;
     function AsDatum(const Value: TCore1Value): TExactWords;
     function CallD3(const Head: RawByteString; const A: TCore1Value): TCore1Value;
+    function SelectMarked(const Head: RawByteString; const A: TCore1Value;
+      out Picked: TCore1Value): Boolean;
     function CallCons(const A, B: TCore1Value): TCore1Value;
     function ApplyNot(const A: TCore1Value): TCore1Value;
     function ApplyEq(const A, B: TCore1Value): TCore1Value;
@@ -941,6 +943,104 @@ begin
     Result := Copy(Value.Words, 0, Length(Value.Words));
 end;
 
+{ «перше» і «решта» для списку з широкими словами (числа D12/D24).
+  Читач TBinaryExecutor приймає слова лише до 9 біт, тому кожен елемент
+  верхнього рівня на час виклику замінюється 7-бітною міткою свого номера.
+  «Перше» й «решту» далі виконує той самий механізм D3; мітки у відповіді
+  розгортаються назад у ті самі слова без тлумачення.
+  Вхід: borrowed A. Marked і Items — локальні managed масиви, FPC звільняє
+  їх сам; Picked — нова копія слів. False (вузькі слова, атом, порожній
+  список, понад 128 елементів) лишає звичайний шлях без змін.
+  Питання: чому мітка не тлумачиться як число? Чому крапка «11» лишається
+  на місці? Чому вкладений список дістає одну мітку? }
+function TCore1Selektor.SelectMarked(const Head: RawByteString;
+  const A: TCore1Value; out Picked: TCore1Value): Boolean;
+var
+  Items: array of TExactWords;
+  Marked, Answer: TCore1Value;
+  I, Start, Depth, Count, Bit: SizeInt;
+  Wide: Boolean;
+  Mark: RawByteString;
+
+  procedure Put(var Target: TExactWords; const Word: RawByteString);
+  begin
+    SetLength(Target, Length(Target) + 1);
+    Target[High(Target)] := Word;
+  end;
+
+  procedure Expand(const Word: RawByteString; var Target: TExactWords);
+  var
+    J, Index, K: SizeInt;
+  begin
+    if Word = '11' then begin
+      Put(Target, Word);
+      Exit;
+    end;
+    Index := 0;
+    for J := 1 to Length(Word) do Index := Index * 2 + Ord(Word[J] = '1');
+    Need((Length(Word) = 7) and (Index < Count), 'чужа мітка у відповіді D3');
+    for K := 0 to High(Items[Index]) do Put(Target, Items[Index][K]);
+  end;
+
+begin
+  Result := False;
+  Picked.IsList := False;
+  Picked.Words := nil;
+  if not A.IsList then Exit;
+  Wide := False;
+  for I := 0 to High(A.Words) do
+    if Length(A.Words[I]) > 9 then Wide := True;
+  if not Wide then Exit;
+
+  Marked.IsList := True;
+  Marked.Words := nil;
+  Items := nil;
+  Count := 0;
+  I := 0;
+  while I <= High(A.Words) do begin
+    if A.Words[I] = '11' then begin
+      Put(Marked.Words, '11');
+      Inc(I);
+      Continue;
+    end;
+    { Елемент — одне слово або парні 10…01. }
+    Start := I;
+    Depth := 0;
+    repeat
+      if I > High(A.Words) then Exit;
+      if A.Words[I] = '10' then Inc(Depth)
+      else if A.Words[I] = '01' then Dec(Depth);
+      Inc(I);
+    until Depth <= 0;
+    if (Depth < 0) or (Count > 127) then Exit;
+    SetLength(Items, Count + 1);
+    Items[Count] := Copy(A.Words, Start, I - Start);
+    Mark := '0000000';
+    for Bit := 1 to 7 do
+      if (Count shr (7 - Bit)) and 1 = 1 then Mark[Bit] := '1';
+    Put(Marked.Words, Mark);
+    Inc(Count);
+  end;
+
+  Answer := CallD3(Head, Marked);
+  if Answer.IsList then begin
+    Picked.IsList := True;
+    for I := 0 to High(Answer.Words) do Expand(Answer.Words[I], Picked.Words);
+  end else begin
+    Need(Length(Answer.Words) = 1, 'D3 повернув не одну мітку');
+    Expand(Answer.Words[0], Picked.Words);
+    { Вибраний елемент сам може бути списком або порожньою структурою. }
+    if (Length(Picked.Words) = 1) and (Picked.Words[0] = '000') then begin
+      Picked.Words := nil;
+      Picked.IsList := True;
+    end else if (Length(Picked.Words) >= 2) and (Picked.Words[0] = '10') then begin
+      Picked.Words := Copy(Picked.Words, 1, Length(Picked.Words) - 2);
+      Picked.IsList := True;
+    end;
+  end;
+  Result := True;
+end;
+
 { D3-форма з одним аргументом-даним: (10 <голова> (10 001 <дане> 01) 01).
   Виконує наявний TBinaryExecutor; тут немає другої семантики D3.
   Питання: чому аргумент цитовано? Чому голова — точні біти? }
@@ -951,6 +1051,8 @@ var
   Datum: TExactWords;
   I: SizeInt;
 begin
+  if ((Head = '100') or (Head = '011')) and SelectMarked(Head, A, Result) then
+    Exit;
   Datum := AsDatum(A);
   SetLength(Call, Length(Datum) + 6);
   Call[0] := '10'; Call[1] := Head; Call[2] := '10'; Call[3] := '001';
