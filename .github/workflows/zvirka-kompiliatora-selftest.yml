@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Звірка компілятора — самотест
+
+on:
+  push:
+    paths:
+      - scripts/zvirka-kompiliatora.sh
+      - scripts/test-zvirka-kompiliatora.sh
+      - .github/workflows/zvirka-kompiliatora-selftest.yml
+  pull_request:
+    paths:
+      - scripts/zvirka-kompiliatora.sh
+      - scripts/test-zvirka-kompiliatora.sh
+      - .github/workflows/zvirka-kompiliatora-selftest.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zvirka-kompiliatora-selftest-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  selftest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Отримати код без підмодулів і облікових даних
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Перевірити синтаксис обох сценаріїв
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/zvirka-kompiliatora.sh
+          bash -n scripts/test-zvirka-kompiliatora.sh
+
+      - name: Перевірити позитивні та негативні випадки
+        shell: bash
+        run: timeout 60s bash scripts/test-zvirka-kompiliatora.sh
