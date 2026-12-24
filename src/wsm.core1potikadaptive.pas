@@ -62,7 +62,9 @@ begin
   Reference:=BuildVerifiedDynamicD12AddELF(Anchor,Authority);
   Demand(Existing=Reference,
     'порушено byte-exact provenance Core1 / pinned WideIR');
-  Result:=BuildAdaptiveD12AddStreamELF(Anchor,Authority);
+  { Host stdin може віддати шість байтів частинами: той самий frame-префікс,
+    що й у CLI донора (G6.240). }
+  Result:=BuildAdaptiveD12AddFramedELF(Anchor,Authority);
   VerifySENSELF64(Result,Geom);
   Demand((Geom.Kind=3) and (Geom.Entry=120) and
          (Geom.MachineBytes>0) and (Geom.FileBytes=Length(Result)),

@@ -432,7 +432,7 @@ begin
   Need(not FileExists(SecondOut),'другий файл уже існує');
   FPhysical.Text:=Good; FHuman.Text:=Human;
   FOpen.Click; { реальна LCL-кнопка й той самий loader }
-  Need(Length(FRoots)=96,'не всі 96 фізичних Core1 форм прочитано');
+  Need(Length(FRoots)=153,'не всі 153 фізичні Core1 форм прочитано');
   Need(FRoots[0].Head='W4:0011','не фізична перша голова D4:0011');
   Need((FRoots[0].WordStart=1) and
     (FRoots[0].WordAfter>FRoots[0].WordStart) and
@@ -468,7 +468,7 @@ begin
   Need(Pos('Форма Core1: 2',FDetails.Text)>0,
     'вибір іншого кореня не перемкнув адресу');
   { G1.50: зміна ще НЕ ЗАВАНТАЖЕНОГО шляху має негайно сховати
-    ВСІ старі 96 фізичних коренів, деталі та укр текст. Два незалежні
+    ВСІ старі 153 фізичні коренів, деталі та укр текст. Два незалежні
     OnChange: канонічний .sens і лише людська проєкція .lisp. }
   FPhysical.Text:=Bad;
   Need((not FSave.Enabled) and (FPhysicalBytes=''),
@@ -482,7 +482,7 @@ begin
   Need(not ExportRoot(1,StaleOut) and (not FileExists(StaleOut)) and
     (Pos('ВІДМОВА',FState.Caption)=1),
     'застарілий snapshot було експортовано');
-  Need(LoadCore1(Good,Human) and (Length(FRoots)=96),
+  Need(LoadCore1(Good,Human) and (Length(FRoots)=153),
     'після редагування фізичного шляху немає відновлення');
   FHuman.Text:=InvalidHuman;
   Need((not FSave.Enabled) and (FPhysicalBytes=''),
@@ -491,7 +491,7 @@ begin
     (FDetails.Text='') and (FGrid.Cells[1,1]='') and
     (Pos('Шлях змінено',FState.Caption)=1),
     'після редагування .lisp видно застарілу фізичну відповідь');
-  Need(LoadCore1(Good,Human) and (Length(FRoots)=96),
+  Need(LoadCore1(Good,Human) and (Length(FRoots)=153),
     'після редагування укр шляху немає відновлення');
   Need(not LoadCore1(Bad,Human),'пошкоджений хвіст T5M допущено');
   Need((not FSave.Enabled) and (FPhysicalBytes=''),
@@ -503,15 +503,15 @@ begin
     'недійсна укр проєкція прийнята');
   Need((Length(FRoots)=0) and (FProjection.Text='') and
     (FDetails.Text=''),'після хибного .lisp частина даних видима');
-  Need(LoadCore1(Good,Human) and (Length(FRoots)=96),
+  Need(LoadCore1(Good,Human) and (Length(FRoots)=153),
     'Core1 не відновився після відмови');
   Need(not LoadCore1(Good,Human+'.немає'),
     'відсутній файл проєкції прийнято');
   Need((Length(FRoots)=0) and (FProjection.Text='') and
     (FDetails.Text=''),'старі дані після відсутнього .lisp');
-  Need(LoadCore1(Good,Human) and (Length(FRoots)=96),
+  Need(LoadCore1(Good,Human) and (Length(FRoots)=153),
     'після відсутньої проєкції Core1 не відновився');
-  OutputUtf8('LCL-CORE1-ФІЗИЧНИЙ-ОГЛЯД-ГАРАЗД форм=96 перша-D4=0011 '+
+  OutputUtf8('LCL-CORE1-ФІЗИЧНИЙ-ОГЛЯД-ГАРАЗД форм=153 перша-D4=0011 '+
     'T5M=канон укр=проєкція редагування=2 відмова=очищено відновлення=так '+
     'Core1-виконання=НЕ-ПЕРЕВІРЕНО експорт=2 no-clobber=так '+ 
     'не-лісп=так приватний-файл=0600');
