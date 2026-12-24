@@ -161,6 +161,26 @@ begin
       if Json.JSONType <> jtObject then
         raise Exception.Create('корінь профілю мусить бути об''єктом');
       Root := TJSONObject(Json);
+      { Офіційний файл wsm-target-contract/wasi-profile.json: ім'я модуля й
+        експорти лежать у module_shape, а дозволені імпорти в полі
+        <рівень>_allowed_imports. Знімок нижче має власну будову. }
+      if Root.Find('module_shape') <> nil then
+      begin
+        TierObject := RequireObject(Root, 'module_shape');
+        Profile.ImportModule := RequireString(TierObject, 'import_module');
+        Profile.RequiredExports :=
+          RequireStringArray(TierObject, 'required_exports');
+        if Root.Find(Tier + '_allowed_imports') = nil then
+        begin
+          UnknownTier := True;
+          ErrorText := 'невідомий рівень: ' + Tier;
+          Exit;
+        end;
+        Profile.AllowedImports :=
+          RequireStringArray(Root, Tier + '_allowed_imports');
+        Profile.Tier := Tier;
+        Exit(True);
+      end;
       Profile.ImportModule := RequireString(Root, 'import_module');
       Profile.RequiredExports := RequireStringArray(Root, 'required_exports');
       Tiers := RequireObject(Root, 'tiers');
