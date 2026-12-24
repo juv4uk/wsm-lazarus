@@ -72,5 +72,12 @@ jobs:
           set -euo pipefail
           timeout 900s bash scripts/test-irwidefront-mixed-d5.sh
           timeout 900s bash scripts/test-irarithderevo.sh
+      - name: Звірка компілятора з SENS без вписаних очікувань
+        run: |
+          set -euo pipefail
+          timeout 60s bash scripts/test-zvirka-kompiliatora.sh
+          out=$(mktemp -d)
+          timeout 300s fpc -B -Mobjfpc -Fusrc -FU"$out" -FE"$out" src/senswidefrontelf.lpr
+          timeout 300s bash scripts/zvirka-kompiliatora.sh "$out/senswidefrontelf" "$PWD/sens-oracle/target/debug/sens"
       - name: Чесно позначити відсутність вимірювання енергії
         run: echo ENERGY_NOT_MEASURED
