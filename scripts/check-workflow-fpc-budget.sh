@@ -60,6 +60,36 @@ triggers() {
   done < "$file"
 }
 
+# A cache helper in one job does not cover a separate job that still installs FPC.
+# Join shell backslash continuations so multiline apt commands are detected too.
+has_apt_fpc_install() {
+  awk '
+    {
+      line = $0
+      sub(/[[:space:]]+#.*/, "", line)
+      if (pending != "") pending = pending " " line
+      else pending = line
+
+      if (pending ~ /\\[[:space:]]*$/) {
+        sub(/\\[[:space:]]*$/, "", pending)
+        next
+      }
+
+      if (pending ~ /apt-get[[:space:]]+install/ &&
+          pending ~ /(^|[[:space:]])fp-compiler([[:space:]]|$)/) {
+        found = 1
+      }
+      pending = ""
+    }
+    END {
+      if (pending != "" &&
+          pending ~ /apt-get[[:space:]]+install/ &&
+          pending ~ /(^|[[:space:]])fp-compiler([[:space:]]|$)/) found = 1
+      exit found ? 0 : 1
+    }
+  ' "$1"
+}
+
 for f in .github/workflows/*.yml .github/workflows/*.yaml; do
   [ -e "$f" ] || continue
   # Рахуємо лише ті workflow, що справді встановлюють fp-compiler.
@@ -83,9 +113,9 @@ for f in .github/workflows/*.yml .github/workflows/*.yaml; do
   case $'\n'"$t"$'\n' in
     *$'\nschedule\n'*)
       sched_count=$((sched_count + 1))
-      # "кешований" = встановлення йде через scripts/fpc-restore.sh, тобто
-      # apt-get install виконується лише за холодного кеша, а не щоночі.
-      if grep -q 'scripts/fpc-restore.sh' "$f"; then
+      # Кеш покриває весь workflow лише якщо helper є і жодна job
+      # окремо не встановлює fp-compiler через apt (наприклад, Lazarus/LCL job).
+      if grep -q 'scripts/fpc-restore.sh' "$f" && ! has_apt_fpc_install "$f"; then
         sched_cached=$((sched_cached + 1))
         sched_cached_files="$sched_cached_files $f"
       else
