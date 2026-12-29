@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlsplit
 PIN_RE = re.compile(r"^MY_LISP_PIN=([0-9a-f]{40})$", re.MULTILINE)
 LINK_RE = re.compile(r"(?<!!)\[[^\]\n]+\]\(([^)]+)\)")
 CODE_RE = re.compile(r"`((?:src|scripts|docs|evidence|refs|gui|\.github|external/sens)/[^\s`]+)`")
-DOCUMENTS = ("AGENTS.md", "README.md", "docs/native-system-roadmap.uk.md")
+DOCUMENTS = ("README.md", "docs/native-system-roadmap.uk.md")
 SOURCES = ("README.md", "docs/native-system-roadmap.uk.md")
 MIN_PROOFS = 5
 

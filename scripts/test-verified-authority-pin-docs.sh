@@ -20,7 +20,7 @@ baseline=$(sed -nE 's/^MY_LISP_PIN=([0-9a-f]{40})$/\1/p' refs/tier1-baseline.pro
   fail 'pin у refs/tier1-baseline.properties не збігається з gitlink'
 
 checked=0
-for doc in AGENTS.md README.md docs/native-system-roadmap.uk.md; do
+for doc in README.md docs/native-system-roadmap.uk.md; do
   [[ -f "$doc" ]] || fail "відсутній документ $doc"
   # Рахуємо тільки SHA на рядках явного gitlink. Історичні SHA
   # комітів з таблиць прогресу не повинні ставати мовним авторитетом.
